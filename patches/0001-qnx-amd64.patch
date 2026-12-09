@@ -1,6 +1,6 @@
 diff --git a/src/archive/tar/stat_actime_qnx.go b/src/archive/tar/stat_actime_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..9f013ab85e4e4af7eb2e7864949dab95caddf1a8
+index 00000000..9f013ab8
 --- /dev/null
 +++ b/src/archive/tar/stat_actime_qnx.go
 @@ -0,0 +1,18 @@
@@ -23,7 +23,7 @@ index 0000000000000000000000000000000000000000..9f013ab85e4e4af7eb2e7864949dab95
 +	return time.Unix(st.Ctim.Sec, st.Ctim.Nsec)
 +}
 diff --git a/src/cmd/cgo/gcc.go b/src/cmd/cgo/gcc.go
-index b8b8d6baec65543f239ccacf88d4ec8919a80ebb..34824c384cfee4d6ecb31fa078ce71fa9d361d20 100644
+index b8b8d6ba..34824c38 100644
 --- a/src/cmd/cgo/gcc.go
 +++ b/src/cmd/cgo/gcc.go
 @@ -1758,8 +1758,12 @@ func checkGCCBaseCmd() ([]string, error) {
@@ -41,7 +41,7 @@ index b8b8d6baec65543f239ccacf88d4ec8919a80ebb..34824c384cfee4d6ecb31fa078ce71fa
  		return []string{"-m64"}
  	case "arm64":
 diff --git a/src/cmd/dist/build.go b/src/cmd/dist/build.go
-index 78d55bec559987a6b38c6828de433b7fbee5173d..f6d2bf338bb246154ddb58fb6c996055449bda26 100644
+index 78d55bec..f6d2bf33 100644
 --- a/src/cmd/dist/build.go
 +++ b/src/cmd/dist/build.go
 @@ -96,6 +96,7 @@ var okgoos = []string{
@@ -102,7 +102,7 @@ index 78d55bec559987a6b38c6828de433b7fbee5173d..f6d2bf338bb246154ddb58fb6c996055
  
  // List of platforms which are first class ports. See go.dev/issue/38874.
 diff --git a/src/cmd/dist/buildgo.go b/src/cmd/dist/buildgo.go
-index 6bd8a9ce8dfa6bf2a15f221a15fc244db3141d8d..371ae491805536c1d2e42d9b709280b9764399f4 100644
+index 6bd8a9ce..371ae491 100644
 --- a/src/cmd/dist/buildgo.go
 +++ b/src/cmd/dist/buildgo.go
 @@ -81,6 +81,13 @@ func defaultCCFunc(name string, defaultcc map[string]string) string {
@@ -120,7 +120,7 @@ index 6bd8a9ce8dfa6bf2a15f221a15fc244db3141d8d..371ae491805536c1d2e42d9b709280b9
  	if cc := defaultcc[""]; cc != "" {
  		fmt.Fprintf(&buf, "\treturn %s\n", quote(cc))
 diff --git a/src/cmd/go/internal/work/exec.go b/src/cmd/go/internal/work/exec.go
-index a1647e56a4a681919fa8acf37dea1bce56371c6b..382b594d6a595315e705daf13afb349918dd4164 100644
+index a1647e56..382b594d 100644
 --- a/src/cmd/go/internal/work/exec.go
 +++ b/src/cmd/go/internal/work/exec.go
 @@ -2486,9 +2486,10 @@ func (b *Builder) compilerCmd(compiler []string, incdir, workdir string) []strin
@@ -162,7 +162,7 @@ index a1647e56a4a681919fa8acf37dea1bce56371c6b..382b594d6a595315e705daf13afb3499
  		return []string{"-m64"}
  	case "arm64":
 diff --git a/src/cmd/internal/obj/x86/asm6.go b/src/cmd/internal/obj/x86/asm6.go
-index 64617303b54ee2c1f4523dc66fbca56abd856b08..d0c1d30b0c7e5fa301d841a14b8fb19d76672dc9 100644
+index 64617303..d0c1d30b 100644
 --- a/src/cmd/internal/obj/x86/asm6.go
 +++ b/src/cmd/internal/obj/x86/asm6.go
 @@ -2563,6 +2563,7 @@ func prefixof(ctxt *obj.Link, a *obj.Addr) int {
@@ -174,7 +174,7 @@ index 64617303b54ee2c1f4523dc66fbca56abd856b08..d0c1d30b0c7e5fa301d841a14b8fb19d
  				return 0x64 // FS
  
 diff --git a/src/cmd/internal/objabi/head.go b/src/cmd/internal/objabi/head.go
-index 3109b5cb23f12ae3e7a89edd9c37cfe3c036df7b..22a616bca13b85a621883f97b56c2d996d458f4a 100644
+index 3109b5cb..22a616bc 100644
 --- a/src/cmd/internal/objabi/head.go
 +++ b/src/cmd/internal/objabi/head.go
 @@ -49,6 +49,7 @@ const (
@@ -204,7 +204,7 @@ index 3109b5cb23f12ae3e7a89edd9c37cfe3c036df7b..22a616bca13b85a621883f97b56c2d99
  		return "solaris"
  	case Hwasip1:
 diff --git a/src/cmd/link/internal/amd64/obj.go b/src/cmd/link/internal/amd64/obj.go
-index 3a6141b9091eb6068821c9bfbcea3265491bd0a1..d2bad6f642976cf70758d04b3c4ba9aa346388c1 100644
+index 3a6141b9..d2bad6f6 100644
 --- a/src/cmd/link/internal/amd64/obj.go
 +++ b/src/cmd/link/internal/amd64/obj.go
 @@ -107,6 +107,7 @@ func archinit(ctxt *ld.Link) {
@@ -216,7 +216,7 @@ index 3a6141b9091eb6068821c9bfbcea3265491bd0a1..d2bad6f642976cf70758d04b3c4ba9aa
  		ld.Elfinit(ctxt)
  
 diff --git a/src/cmd/link/internal/ld/asmb.go b/src/cmd/link/internal/ld/asmb.go
-index 2088e13be1233a379efa1cb8d97f1e59a807fb9a..604f23484587d8748f84a8c4aeaeb6f12e246059 100644
+index 2088e13b..604f2348 100644
 --- a/src/cmd/link/internal/ld/asmb.go
 +++ b/src/cmd/link/internal/ld/asmb.go
 @@ -111,6 +111,7 @@ func asmb2(ctxt *Link) {
@@ -228,7 +228,7 @@ index 2088e13be1233a379efa1cb8d97f1e59a807fb9a..604f23484587d8748f84a8c4aeaeb6f1
  		asmbElf(ctxt)
  	}
 diff --git a/src/cmd/link/internal/ld/data.go b/src/cmd/link/internal/ld/data.go
-index 4a27db5a42ef881a3197fddbbf452c635d869580..683def956157e40476c7b4bb7a318012c5e8ff48 100644
+index 4a27db5a..683def95 100644
 --- a/src/cmd/link/internal/ld/data.go
 +++ b/src/cmd/link/internal/ld/data.go
 @@ -251,8 +251,8 @@ func (st *relocSymState) relocsym(s loader.Sym, P []byte) {
@@ -243,7 +243,7 @@ index 4a27db5a42ef881a3197fddbbf452c635d869580..683def956157e40476c7b4bb7a318012
  				st.err.Errorf(s, "unhandled relocation for %s (type %d (%s) rtype %d (%s))", ldr.SymName(rs), rst, rst, rt, sym.RelocName(target.Arch, rt))
  			}
 diff --git a/src/cmd/link/internal/ld/lib.go b/src/cmd/link/internal/ld/lib.go
-index cb88f49686292a6f93520bd24057e4a861f372a7..5b65a3356cac292fb3e768b391ea94b443641dcf 100644
+index cb88f496..5b65a335 100644
 --- a/src/cmd/link/internal/ld/lib.go
 +++ b/src/cmd/link/internal/ld/lib.go
 @@ -490,6 +490,8 @@ func (ctxt *Link) extld() []string {
@@ -331,7 +331,7 @@ index cb88f49686292a6f93520bd24057e4a861f372a7..5b65a3356cac292fb3e768b391ea94b4
  		return []string{"-m64"}
  	case sys.S390X:
 diff --git a/src/cmd/link/internal/ld/sym.go b/src/cmd/link/internal/ld/sym.go
-index 6ae110602e4946db0946d40a9fc170f1ce95a0a6..b6bdb5c95e2699ece36c4ab3da9c6297d7941036 100644
+index 6ae11060..b6bdb5c9 100644
 --- a/src/cmd/link/internal/ld/sym.go
 +++ b/src/cmd/link/internal/ld/sym.go
 @@ -82,6 +82,7 @@ func (ctxt *Link) computeTLSOffset() {
@@ -343,7 +343,7 @@ index 6ae110602e4946db0946d40a9fc170f1ce95a0a6..b6bdb5c95e2699ece36c4ab3da9c6297
  		objabi.Hsolaris:
  		/*
 diff --git a/src/cmd/link/internal/ld/target.go b/src/cmd/link/internal/ld/target.go
-index d0ce99f3e9f9efcde873b19ed6810adb1a37a2e0..61abca639ddacf4dbd2f21e9e4e875c75767350e 100644
+index d0ce99f3..61abca63 100644
 --- a/src/cmd/link/internal/ld/target.go
 +++ b/src/cmd/link/internal/ld/target.go
 @@ -198,7 +198,7 @@ func (t *Target) IsBigEndian() bool {
@@ -356,7 +356,7 @@ index d0ce99f3e9f9efcde873b19ed6810adb1a37a2e0..61abca639ddacf4dbd2f21e9e4e875c7
  		return true
  	}
 diff --git a/src/crypto/internal/fips140/drbg/entropy_fips140.go b/src/crypto/internal/fips140/drbg/entropy_fips140.go
-index 9f936a37b89ec1a077bdf1ad2887eac08d95bdfc..e4f29bac44b69192fef0048b400de2ef4c5bbd12 100644
+index 9f936a37..e4f29bac 100644
 --- a/src/crypto/internal/fips140/drbg/entropy_fips140.go
 +++ b/src/crypto/internal/fips140/drbg/entropy_fips140.go
 @@ -7,9 +7,12 @@
@@ -376,7 +376,7 @@ index 9f936a37b89ec1a077bdf1ad2887eac08d95bdfc..e4f29bac44b69192fef0048b400de2ef
  
 diff --git a/src/crypto/internal/fips140/drbg/entropy_qnx.go b/src/crypto/internal/fips140/drbg/entropy_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..959560a90a717aea130b4bd8362e9fb7f4b04942
+index 00000000..959560a9
 --- /dev/null
 +++ b/src/crypto/internal/fips140/drbg/entropy_qnx.go
 @@ -0,0 +1,9 @@
@@ -390,7 +390,7 @@ index 0000000000000000000000000000000000000000..959560a90a717aea130b4bd8362e9fb7
 +	panic("FIPS 140-3 entropy generation is not supported on QNX")
 +}
 diff --git a/src/crypto/internal/fips140/fips140.go b/src/crypto/internal/fips140/fips140.go
-index 2f981bf7b1201b83df9d0cba4ddc6f8f83fe99e0..f366bb69d67e655b8d8c4ef232f27e3a6c014c7a 100644
+index 2f981bf7..f366bb69 100644
 --- a/src/crypto/internal/fips140/fips140.go
 +++ b/src/crypto/internal/fips140/fips140.go
 @@ -55,7 +55,10 @@ func Supported() error {
@@ -406,7 +406,7 @@ index 2f981bf7b1201b83df9d0cba4ddc6f8f83fe99e0..f366bb69d67e655b8d8c4ef232f27e3a
  	}
  
 diff --git a/src/crypto/internal/sysrand/rand.go b/src/crypto/internal/sysrand/rand.go
-index 5f3977aaddfe9c68334a4f93738e2ab7b4e429c3..12eaeb0593294418d37b3ac496277e563907af17 100644
+index 5f3977aa..12eaeb05 100644
 --- a/src/crypto/internal/sysrand/rand.go
 +++ b/src/crypto/internal/sysrand/rand.go
 @@ -53,7 +53,7 @@ func Read(b []byte) {
@@ -420,7 +420,7 @@ index 5f3977aaddfe9c68334a4f93738e2ab7b4e429c3..12eaeb0593294418d37b3ac496277e56
  var urandomFile *os.File
 diff --git a/src/crypto/internal/sysrand/rand_qnx.go b/src/crypto/internal/sysrand/rand_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..77a9dc63fac78e9f41f60a390cecb68cce1bbcf9
+index 00000000..77a9dc63
 --- /dev/null
 +++ b/src/crypto/internal/sysrand/rand_qnx.go
 @@ -0,0 +1,10 @@
@@ -435,7 +435,7 @@ index 0000000000000000000000000000000000000000..77a9dc63fac78e9f41f60a390cecb68c
 +	return urandomRead(b)
 +}
 diff --git a/src/crypto/internal/sysrand/rand_test.go b/src/crypto/internal/sysrand/rand_test.go
-index 1e81974b2f43ac6c78226d659dae3e51b6d5abfd..8633e35a57b53b6a759ff01d152a9142ebc500da 100644
+index 1e81974b..8633e35a 100644
 --- a/src/crypto/internal/sysrand/rand_test.go
 +++ b/src/crypto/internal/sysrand/rand_test.go
 @@ -73,8 +73,8 @@ func TestConcurrentRead(t *testing.T) {
@@ -451,7 +451,7 @@ index 1e81974b2f43ac6c78226d659dae3e51b6d5abfd..8633e35a57b53b6a759ff01d152a9142
  	if os.Getenv("GO_GETRANDOM_DISABLED") == "1" {
 diff --git a/src/crypto/x509/root_qnx.go b/src/crypto/x509/root_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..8a6a130f9b1123d144e15c35071196f107d56bf2
+index 00000000..271b3062
 --- /dev/null
 +++ b/src/crypto/x509/root_qnx.go
 @@ -0,0 +1,16 @@
@@ -461,7 +461,7 @@ index 0000000000000000000000000000000000000000..8a6a130f9b1123d144e15c35071196f1
 +
 +package x509
 +
-+// QNX 6.5 ships OpenSSL with its directory at /etc/openssl; these are
++// QNX ships OpenSSL with its directory at /etc/openssl; these are
 +// OpenSSL's default names under it. QNX installs no CA certificates, so
 +// they are typically provided with SSL_CERT_FILE or SSL_CERT_DIR.
 +var certFiles = []string{
@@ -472,7 +472,7 @@ index 0000000000000000000000000000000000000000..8a6a130f9b1123d144e15c35071196f1
 +	"/etc/openssl/certs",
 +}
 diff --git a/src/crypto/x509/root_unix.go b/src/crypto/x509/root_unix.go
-index 3f84b55f9ffcf30f1220bd3fe93b6802fb3e8201..e875781c29b0c3b196f2813f5dea4e472a2c8a4e 100644
+index 3f84b55f..e875781c 100644
 --- a/src/crypto/x509/root_unix.go
 +++ b/src/crypto/x509/root_unix.go
 @@ -2,7 +2,7 @@
@@ -485,7 +485,7 @@ index 3f84b55f9ffcf30f1220bd3fe93b6802fb3e8201..e875781c29b0c3b196f2813f5dea4e47
  package x509
  
 diff --git a/src/go/build/build_test.go b/src/go/build/build_test.go
-index 09fbeebdc701b1ba1c5f63d18697945b10387643..e06fca5da9531f3df1eae7ccb64b88bd14729a85 100644
+index 09fbeebd..e06fca5d 100644
 --- a/src/go/build/build_test.go
 +++ b/src/go/build/build_test.go
 @@ -428,6 +428,7 @@ func TestImportCmd(t *testing.T) {
@@ -497,7 +497,7 @@ index 09fbeebdc701b1ba1c5f63d18697945b10387643..e06fca5da9531f3df1eae7ccb64b88bd
  	p, err := Import("cmd/internal/objfile", "", 0)
  	if err != nil {
 diff --git a/src/internal/goos/zgoos_aix.go b/src/internal/goos/zgoos_aix.go
-index 24e05c933e5e752cadea93db410ef012ee137562..7a22688282dc59cd26a949fd078de706e0f0db34 100644
+index 24e05c93..7a226882 100644
 --- a/src/internal/goos/zgoos_aix.go
 +++ b/src/internal/goos/zgoos_aix.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -509,7 +509,7 @@ index 24e05c933e5e752cadea93db410ef012ee137562..7a22688282dc59cd26a949fd078de706
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_android.go b/src/internal/goos/zgoos_android.go
-index 3c4a318590a8bb903588994922bf5f772c774562..f2e39ade5d07045d4d1db91f66b19f1ba68ddec8 100644
+index 3c4a3185..f2e39ade 100644
 --- a/src/internal/goos/zgoos_android.go
 +++ b/src/internal/goos/zgoos_android.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -521,7 +521,7 @@ index 3c4a318590a8bb903588994922bf5f772c774562..f2e39ade5d07045d4d1db91f66b19f1b
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_darwin.go b/src/internal/goos/zgoos_darwin.go
-index 10b14998955126a439dca5a1d223fb6356df22c7..22bed031d6214ab51b39fb7c7292d2d048125ecb 100644
+index 10b14998..22bed031 100644
 --- a/src/internal/goos/zgoos_darwin.go
 +++ b/src/internal/goos/zgoos_darwin.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -533,7 +533,7 @@ index 10b14998955126a439dca5a1d223fb6356df22c7..22bed031d6214ab51b39fb7c7292d2d0
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_dragonfly.go b/src/internal/goos/zgoos_dragonfly.go
-index b92d1269f1f2864a80f41620d237711e54fc325f..73d1aaeaed30813f95177816a5d8f0523b043343 100644
+index b92d1269..73d1aaea 100644
 --- a/src/internal/goos/zgoos_dragonfly.go
 +++ b/src/internal/goos/zgoos_dragonfly.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -545,7 +545,7 @@ index b92d1269f1f2864a80f41620d237711e54fc325f..73d1aaeaed30813f95177816a5d8f052
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_freebsd.go b/src/internal/goos/zgoos_freebsd.go
-index f547591ab1e521268fce6897cfd80f8f8a8ff3cd..10d5903b520a4b1eb720c513fb67f8fe44edbc69 100644
+index f547591a..10d5903b 100644
 --- a/src/internal/goos/zgoos_freebsd.go
 +++ b/src/internal/goos/zgoos_freebsd.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -557,7 +557,7 @@ index f547591ab1e521268fce6897cfd80f8f8a8ff3cd..10d5903b520a4b1eb720c513fb67f8fe
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_hurd.go b/src/internal/goos/zgoos_hurd.go
-index 1189d65d74599e7eb03d3b10196d72e53693905b..7775364cd4a4ce4d3b53b8bd944b804a124401e4 100644
+index 1189d65d..7775364c 100644
 --- a/src/internal/goos/zgoos_hurd.go
 +++ b/src/internal/goos/zgoos_hurd.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -569,7 +569,7 @@ index 1189d65d74599e7eb03d3b10196d72e53693905b..7775364cd4a4ce4d3b53b8bd944b804a
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_illumos.go b/src/internal/goos/zgoos_illumos.go
-index 4f0254081c31f1ccd572d99b760813b86c4b51e6..fbb73d60def98d47b10ac778ecf1d978d704208e 100644
+index 4f025408..fbb73d60 100644
 --- a/src/internal/goos/zgoos_illumos.go
 +++ b/src/internal/goos/zgoos_illumos.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -581,7 +581,7 @@ index 4f0254081c31f1ccd572d99b760813b86c4b51e6..fbb73d60def98d47b10ac778ecf1d978
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_ios.go b/src/internal/goos/zgoos_ios.go
-index 02f3586fa4017755f8e74cbe1a7be5182e9c22d8..337deb3bde679ae3c172c732db268e5830e567b7 100644
+index 02f3586f..337deb3b 100644
 --- a/src/internal/goos/zgoos_ios.go
 +++ b/src/internal/goos/zgoos_ios.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -593,7 +593,7 @@ index 02f3586fa4017755f8e74cbe1a7be5182e9c22d8..337deb3bde679ae3c172c732db268e58
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_js.go b/src/internal/goos/zgoos_js.go
-index 481874189199116e973c1ae562648ff6ef060c8a..62145b0b05eb53755ba40b952c48861b97ec2431 100644
+index 48187418..62145b0b 100644
 --- a/src/internal/goos/zgoos_js.go
 +++ b/src/internal/goos/zgoos_js.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -605,7 +605,7 @@ index 481874189199116e973c1ae562648ff6ef060c8a..62145b0b05eb53755ba40b952c48861b
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_linux.go b/src/internal/goos/zgoos_linux.go
-index 6f4d4e07530a92a6d9ef8eeb62e65cb5ed145e14..14ee88ecafc70027d27f32167bbae263d7ba66a0 100644
+index 6f4d4e07..14ee88ec 100644
 --- a/src/internal/goos/zgoos_linux.go
 +++ b/src/internal/goos/zgoos_linux.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -617,7 +617,7 @@ index 6f4d4e07530a92a6d9ef8eeb62e65cb5ed145e14..14ee88ecafc70027d27f32167bbae263
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_netbsd.go b/src/internal/goos/zgoos_netbsd.go
-index 948603df0df73bcc7c6243e0e30495cc59418bd3..de00ae53ccbf6f580f3d537aa0b60e227b93381f 100644
+index 948603df..de00ae53 100644
 --- a/src/internal/goos/zgoos_netbsd.go
 +++ b/src/internal/goos/zgoos_netbsd.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -629,7 +629,7 @@ index 948603df0df73bcc7c6243e0e30495cc59418bd3..de00ae53ccbf6f580f3d537aa0b60e22
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_openbsd.go b/src/internal/goos/zgoos_openbsd.go
-index f4b201457b59a41315657a98bb6409057836b941..5be96761e244d68ecabfe3d7fa3019fdd51aa6e9 100644
+index f4b20145..5be96761 100644
 --- a/src/internal/goos/zgoos_openbsd.go
 +++ b/src/internal/goos/zgoos_openbsd.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -641,7 +641,7 @@ index f4b201457b59a41315657a98bb6409057836b941..5be96761e244d68ecabfe3d7fa3019fd
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_plan9.go b/src/internal/goos/zgoos_plan9.go
-index 95572dff37067da0cdbd00df59ec34de9f997e57..3a594323ed518dcc74e4d6d4b0e7f1907c2dc815 100644
+index 95572dff..3a594323 100644
 --- a/src/internal/goos/zgoos_plan9.go
 +++ b/src/internal/goos/zgoos_plan9.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -654,7 +654,7 @@ index 95572dff37067da0cdbd00df59ec34de9f997e57..3a594323ed518dcc74e4d6d4b0e7f190
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_qnx.go b/src/internal/goos/zgoos_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..176707bb2af3ee8f2bbe807dccf475cd06bfb5f8
+index 00000000..176707bb
 --- /dev/null
 +++ b/src/internal/goos/zgoos_qnx.go
 @@ -0,0 +1,27 @@
@@ -686,7 +686,7 @@ index 0000000000000000000000000000000000000000..176707bb2af3ee8f2bbe807dccf475cd
 +const IsWindows = 0
 +const IsZos = 0
 diff --git a/src/internal/goos/zgoos_solaris.go b/src/internal/goos/zgoos_solaris.go
-index c7058260f8e0d166817ed8a7daa20696bfbe3ded..4546d826c4f8b5650c8c735b2980303efe3279d8 100644
+index c7058260..4546d826 100644
 --- a/src/internal/goos/zgoos_solaris.go
 +++ b/src/internal/goos/zgoos_solaris.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -698,7 +698,7 @@ index c7058260f8e0d166817ed8a7daa20696bfbe3ded..4546d826c4f8b5650c8c735b2980303e
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_wasip1.go b/src/internal/goos/zgoos_wasip1.go
-index ae35eebac6142b817ff4bb80333c3caa7286376a..9f6e0498f1827b48113c777c80bbf54b33754c07 100644
+index ae35eeba..9f6e0498 100644
 --- a/src/internal/goos/zgoos_wasip1.go
 +++ b/src/internal/goos/zgoos_wasip1.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -710,7 +710,7 @@ index ae35eebac6142b817ff4bb80333c3caa7286376a..9f6e0498f1827b48113c777c80bbf54b
  const IsWasip1 = 1
  const IsWindows = 0
 diff --git a/src/internal/goos/zgoos_windows.go b/src/internal/goos/zgoos_windows.go
-index f89f4cf82946594325e8b4221a27ce68c2faf806..717a038eed3cd171a210297f7299148242ae85c0 100644
+index f89f4cf8..717a038e 100644
 --- a/src/internal/goos/zgoos_windows.go
 +++ b/src/internal/goos/zgoos_windows.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -722,7 +722,7 @@ index f89f4cf82946594325e8b4221a27ce68c2faf806..717a038eed3cd171a210297f72991482
  const IsWasip1 = 0
  const IsWindows = 1
 diff --git a/src/internal/goos/zgoos_zos.go b/src/internal/goos/zgoos_zos.go
-index 29fb0f8babbbd0110366839ce261b98016b4c9e6..b8df53a5c159f240bb18e8b3c5810dc8a3061e26 100644
+index 29fb0f8b..b8df53a5 100644
 --- a/src/internal/goos/zgoos_zos.go
 +++ b/src/internal/goos/zgoos_zos.go
 @@ -20,6 +20,7 @@ const IsNacl = 0
@@ -734,7 +734,7 @@ index 29fb0f8babbbd0110366839ce261b98016b4c9e6..b8df53a5c159f240bb18e8b3c5810dc8
  const IsWasip1 = 0
  const IsWindows = 0
 diff --git a/src/internal/platform/supported.go b/src/internal/platform/supported.go
-index 321733a4032d2733c90685dd92511d54a1ffce68..0229eb4a2eaa9de63a8a64eada2d067d164fc5dc 100644
+index 321733a4..0229eb4a 100644
 --- a/src/internal/platform/supported.go
 +++ b/src/internal/platform/supported.go
 @@ -99,6 +99,10 @@ func FuzzInstrumented(goos, goarch string) bool {
@@ -749,7 +749,7 @@ index 321733a4032d2733c90685dd92511d54a1ffce68..0229eb4a2eaa9de63a8a64eada2d067d
  		switch goarch {
  		case "mips", "mipsle", "mips64", "mips64le":
 diff --git a/src/internal/platform/zosarch.go b/src/internal/platform/zosarch.go
-index ec6368e8b0531701c758b8a81f91a4cb3d172b96..93dd1164ecc87e5435287a161ab8050062d8752d 100644
+index ec6368e8..93dd1164 100644
 --- a/src/internal/platform/zosarch.go
 +++ b/src/internal/platform/zosarch.go
 @@ -52,6 +52,7 @@ var List = []OSArch{
@@ -769,7 +769,7 @@ index ec6368e8b0531701c758b8a81f91a4cb3d172b96..93dd1164ecc87e5435287a161ab80500
  	{"wasip1", "wasm"}:     {},
  	{"windows", "386"}:     {CgoSupported: true, FirstClass: true},
 diff --git a/src/internal/poll/fd_fsync_posix.go b/src/internal/poll/fd_fsync_posix.go
-index 469ca75b628ca727fe845dd3383c7d95763ad3cc..faf21bf8d46dc5a315fcacae29bdb51745ace65c 100644
+index 469ca75b..faf21bf8 100644
 --- a/src/internal/poll/fd_fsync_posix.go
 +++ b/src/internal/poll/fd_fsync_posix.go
 @@ -2,7 +2,7 @@
@@ -781,65 +781,8 @@ index 469ca75b628ca727fe845dd3383c7d95763ad3cc..faf21bf8d46dc5a315fcacae29bdb517
  
  package poll
  
-diff --git a/src/internal/poll/fd_posix.go b/src/internal/poll/fd_posix.go
-index 12f138644b38afa2bc083b2312ee54f97ea002c4..e2518fcbd4e1dcc26c16aa2fe2d9c6ba58c80501 100644
---- a/src/internal/poll/fd_posix.go
-+++ b/src/internal/poll/fd_posix.go
-@@ -26,6 +26,8 @@ func (fd *FD) Shutdown(how int) error {
- 		return err
- 	}
- 	defer fd.decref()
-+	fd.sockRLock()
-+	defer fd.sockRUnlock()
- 	return syscall.Shutdown(fd.Sysfd, how)
- }
- 
-diff --git a/src/internal/poll/fd_unix.go b/src/internal/poll/fd_unix.go
-index bebf01a86385bc12f76fc43f4031f4a6e343fdf3..57331a41d5f707ffc3ecbcb8b287ec0821dd70db 100644
---- a/src/internal/poll/fd_unix.go
-+++ b/src/internal/poll/fd_unix.go
-@@ -79,7 +79,9 @@ func (fd *FD) destroy() error {
- 	// so this must be executed before CloseFunc.
- 	fd.pd.close()
- 
-+	fd.sockRLock()
- 	err := fd.SysFile.destroy(fd.Sysfd)
-+	fd.sockRUnlock()
- 
- 	fd.Sysfd = -1
- 	runtime_Semrelease(&fd.csema)
-@@ -127,6 +129,8 @@ func (fd *FD) SetBlocking() error {
- 	// do not cause a race condition. isBlocking only ever goes
- 	// from 0 to 1 so there is no real race here.
- 	atomic.StoreUint32(&fd.isBlocking, 1)
-+	fd.sockRLock()
-+	defer fd.sockRUnlock()
- 	return syscall.SetNonblock(fd.Sysfd, false)
- }
- 
-@@ -606,7 +610,9 @@ func (fd *FD) Accept() (int, syscall.Sockaddr, string, error) {
- 		return -1, nil, "", err
- 	}
- 	for {
-+		fd.sockRLock()
- 		s, rsa, errcall, err := accept(fd.Sysfd)
-+		fd.sockRUnlock()
- 		if err == nil {
- 			return s, rsa, "", err
- 		}
-@@ -680,6 +686,10 @@ func (fd *FD) Dup() (int, string, error) {
- 		return -1, "", err
- 	}
- 	defer fd.decref()
-+	// On qnx, dup of a socket is a request to io-pkt, so it takes the
-+	// socket lock (see socklock_qnx.go).
-+	fd.sockRLock()
-+	defer fd.sockRUnlock()
- 	return DupCloseOnExec(fd.Sysfd)
- }
- 
 diff --git a/src/internal/poll/fd_writev_libc.go b/src/internal/poll/fd_writev_libc.go
-index a9531f6e5ed95341f789e0d81c202dd16e49544c..ee4862736cebbf49cbc7701db3430b6d44dd9b68 100644
+index a9531f6e..ee486273 100644
 --- a/src/internal/poll/fd_writev_libc.go
 +++ b/src/internal/poll/fd_writev_libc.go
 @@ -2,7 +2,7 @@
@@ -852,7 +795,7 @@ index a9531f6e5ed95341f789e0d81c202dd16e49544c..ee4862736cebbf49cbc7701db3430b6d
  package poll
  
 diff --git a/src/internal/poll/fstatat_unix.go b/src/internal/poll/fstatat_unix.go
-index cde8551a775de40d71ab83b14331edbc692068ff..f06ca549c9cd82fc9f806458f3ffd3207d274023 100644
+index cde8551a..f06ca549 100644
 --- a/src/internal/poll/fstatat_unix.go
 +++ b/src/internal/poll/fstatat_unix.go
 @@ -2,7 +2,7 @@
@@ -865,7 +808,7 @@ index cde8551a775de40d71ab83b14331edbc692068ff..f06ca549c9cd82fc9f806458f3ffd320
  package poll
  
 diff --git a/src/internal/poll/iovec_unix.go b/src/internal/poll/iovec_unix.go
-index 3f2833e728dace621fe1239cb64a59233fb62036..33237193c7e07100d2e39161f1127cbe43ae9679 100644
+index 3f2833e7..33237193 100644
 --- a/src/internal/poll/iovec_unix.go
 +++ b/src/internal/poll/iovec_unix.go
 @@ -2,7 +2,7 @@
@@ -877,283 +820,8 @@ index 3f2833e728dace621fe1239cb64a59233fb62036..33237193c7e07100d2e39161f1127cbe
  
  package poll
  
-diff --git a/src/internal/poll/socklock_other.go b/src/internal/poll/socklock_other.go
-new file mode 100644
-index 0000000000000000000000000000000000000000..24aa678dc19dc574f1d37e1fb3b036be9e0d008e
---- /dev/null
-+++ b/src/internal/poll/socklock_other.go
-@@ -0,0 +1,18 @@
-+// Copyright 2026 The Go Authors. All rights reserved.
-+// Use of this source code is governed by a BSD-style
-+// license that can be found in the LICENSE file.
-+
-+//go:build !qnx
-+
-+package poll
-+
-+// The socket lock is only needed on qnx; see socklock_qnx.go.
-+
-+func (fd *FD) sockRLock()   {}
-+func (fd *FD) sockRUnlock() {}
-+
-+// SockRLock does nothing: see socklock_qnx.go.
-+func SockRLock() {}
-+
-+// SockRUnlock does nothing: see socklock_qnx.go.
-+func SockRUnlock() {}
-diff --git a/src/internal/poll/socklock_qnx.go b/src/internal/poll/socklock_qnx.go
-new file mode 100644
-index 0000000000000000000000000000000000000000..3f9e3dd8a5bb4a134fdfc753330e13a66b182724
---- /dev/null
-+++ b/src/internal/poll/socklock_qnx.go
-@@ -0,0 +1,141 @@
-+// Copyright 2026 The Go Authors. All rights reserved.
-+// Use of this source code is governed by a BSD-style
-+// license that can be found in the LICENSE file.
-+
-+package poll
-+
-+import (
-+	"sync"
-+	"syscall"
-+)
-+
-+// qnxSockLock works around a bug in io-pkt, QNX 6.5's network stack: if the
-+// name of a Unix socket is unlinked while io-pkt serves another socket
-+// request, of any protocol, io-pkt stops answering for good, and every
-+// process that sends it a request blocks. UnlinkSocket holds qnxSockLock
-+// exclusively, and the calls that make, configure, connect, accept, shut
-+// down and close sockets hold it shared, so that within this process no
-+// unlink of a socket name overlaps one of them.
-+//
-+// Reads and writes on sockets are left out, because they do not trigger the
-+// bug: in a C reproducer, 444,857 unlocked reads and writes overlapping
-+// 20,000 locked unlinks, and 700,440 with a poller in poll(2) and unlocked
-+// reads as well, never wedged io-pkt. The poller's poll(2) is left out for
-+// the same reason.
-+//
-+// os.Remove (and so os.RemoveAll, and os.Root's Remove and RemoveAll) of
-+// a socket name goes through UnlinkSocket too. Not covered: other
-+// processes; sockets used through os.File, whose FDs are files to this
-+// package; calls made by C code, including the cgo resolver; and a
-+// RawConn's Control, Read and Write functions.
-+//
-+// A second hazard is beyond any lock: removing the name of a Unix socket
-+// at all, whether the socket is open or closed and whichever program
-+// removes it (rm included), can hang io-pkt the same way, until a
-+// reboot, with a small chance each time. Removing the name after the
-+// socket is closed did so more often. Sockets without names (socketpair,
-+// unbound sockets) did not trigger it. So programs that create and remove
-+// many named Unix sockets should prefer socketpair or loopback TCP, and
-+// where they must remove a name, remove it while the socket is open.
-+//
-+// io-pkt keeps every socket name until it is removed, closed sockets'
-+// included, about a thousand at most; after that, bind fails with
-+// EMFILE. It also lets a second socket bind a name that is in use.
-+//
-+// Only the system call itself is covered, never a wait for readiness in
-+// the poller: a non-blocking socket call returns at once, so an unlink
-+// waits for at most one system call on each other socket. A socket made
-+// blocking holds the lock for as long as its call blocks, and an unlink
-+// waits for it.
-+//
-+// The lock is taken only where the system's io-pkt is known to need it:
-+// see sockLockNeeded. On BlackBerry 10, whose system reports release
-+// 8.0.0, neither hazard above reproduced: 35,205 removals of socket names
-+// with no lock on 2 October 2026, and 41,376 more on 3 October with
-+// other threads blocked in accept and recv meanwhile, left io-pkt
-+// healthy, where QNX 6.5 hung within 33,000 removals in every run.
-+//
-+// Lock order: qnxSockLock (shared), then syscall.ForkLock (shared, in
-+// net's sysSocket) or syscall's close lock (shared, inside
-+// syscall.Close). Whoever holds either of those exclusively must make no
-+// socket call. No shared hold of qnxSockLock may nest inside another: an
-+// UnlinkSocket waiting for the lock blocks new shared holders, so the
-+// inner one would wait forever.
-+var qnxSockLock sync.RWMutex
-+
-+var (
-+	sockLockOnce sync.Once
-+	sockLockOn   bool
-+)
-+
-+// sockLockNeeded reports whether qnxSockLock is taken on this system. It
-+// is, unless uname reports a release of 8 or later. 8.0.0 is the number
-+// BlackBerry 10 reports, and BlackBerry 10 is the only such system on
-+// which the hazards were measured; a later QNX 8, which this port does
-+// not target, would skip the lock too, without evidence. A release that
-+// cannot be read or parsed keeps the lock.
-+func sockLockNeeded() bool {
-+	sockLockOnce.Do(func() {
-+		var u syscall.Utsname
-+		sockLockOn = syscall.Uname(&u) != nil || releaseMajor(u.Release[:]) < 8
-+	})
-+	return sockLockOn
-+}
-+
-+// releaseMajor returns the leading number of a uname release such as
-+// "6.5.0", or -1 if there is none.
-+func releaseMajor(r []int8) int {
-+	n := -1
-+	for _, c := range r {
-+		if c < '0' || c > '9' {
-+			break
-+		}
-+		if n < 0 {
-+			n = 0
-+		}
-+		n = n*10 + int(c-'0')
-+		if n > 1000 {
-+			return -1
-+		}
-+	}
-+	return n
-+}
-+
-+// sockRLock takes qnxSockLock shared if fd is a socket.
-+func (fd *FD) sockRLock() {
-+	if !fd.isFile && sockLockNeeded() {
-+		qnxSockLock.RLock()
-+	}
-+}
-+
-+// sockRUnlock releases what sockRLock took.
-+func (fd *FD) sockRUnlock() {
-+	if !fd.isFile && sockLockNeeded() {
-+		qnxSockLock.RUnlock()
-+	}
-+}
-+
-+// SockRLock takes the socket lock shared, for socket calls that package
-+// net makes outside an FD.
-+func SockRLock() {
-+	if sockLockNeeded() {
-+		qnxSockLock.RLock()
-+	}
-+}
-+
-+// SockRUnlock releases what SockRLock took.
-+func SockRUnlock() {
-+	if sockLockNeeded() {
-+		qnxSockLock.RUnlock()
-+	}
-+}
-+
-+// UnlinkSocket removes the name of a Unix socket, with no other socket
-+// call of this process in progress where the lock is needed.
-+func UnlinkSocket(path string) error {
-+	if sockLockNeeded() {
-+		qnxSockLock.Lock()
-+		defer qnxSockLock.Unlock()
-+	}
-+	return syscall.Unlink(path)
-+}
-diff --git a/src/internal/poll/socklock_unlink.go b/src/internal/poll/socklock_unlink.go
-new file mode 100644
-index 0000000000000000000000000000000000000000..6a1521af5858c8555117cff03dd7de65d5019149
---- /dev/null
-+++ b/src/internal/poll/socklock_unlink.go
-@@ -0,0 +1,14 @@
-+// Copyright 2026 The Go Authors. All rights reserved.
-+// Use of this source code is governed by a BSD-style
-+// license that can be found in the LICENSE file.
-+
-+//go:build !qnx && !plan9
-+
-+package poll
-+
-+import "syscall"
-+
-+// UnlinkSocket removes the name of a Unix socket.
-+func UnlinkSocket(path string) error {
-+	return syscall.Unlink(path)
-+}
-diff --git a/src/internal/poll/sockopt.go b/src/internal/poll/sockopt.go
-index a87a9e64135a430c36c6ea13fb6ea69942fd8c11..bf21b8e365a65c80ada2a17d9e7e00a32df01baf 100644
---- a/src/internal/poll/sockopt.go
-+++ b/src/internal/poll/sockopt.go
-@@ -14,6 +14,8 @@ func (fd *FD) SetsockoptInt(level, name, arg int) error {
- 		return err
- 	}
- 	defer fd.decref()
-+	fd.sockRLock()
-+	defer fd.sockRUnlock()
- 	return syscall.SetsockoptInt(fd.Sysfd, level, name, arg)
- }
- 
-@@ -23,6 +25,8 @@ func (fd *FD) SetsockoptInet4Addr(level, name int, arg [4]byte) error {
- 		return err
- 	}
- 	defer fd.decref()
-+	fd.sockRLock()
-+	defer fd.sockRUnlock()
- 	return syscall.SetsockoptInet4Addr(fd.Sysfd, level, name, arg)
- }
- 
-@@ -32,6 +36,8 @@ func (fd *FD) SetsockoptLinger(level, name int, l *syscall.Linger) error {
- 		return err
- 	}
- 	defer fd.decref()
-+	fd.sockRLock()
-+	defer fd.sockRUnlock()
- 	return syscall.SetsockoptLinger(fd.Sysfd, level, name, l)
- }
- 
-@@ -41,5 +47,7 @@ func (fd *FD) GetsockoptInt(level, name int) (int, error) {
- 		return -1, err
- 	}
- 	defer fd.decref()
-+	fd.sockRLock()
-+	defer fd.sockRUnlock()
- 	return syscall.GetsockoptInt(fd.Sysfd, level, name)
- }
-diff --git a/src/internal/poll/sockopt_linux.go b/src/internal/poll/sockopt_linux.go
-index bc79c350aceb92522aeb3d00f913236900edb891..ac7520da780c0e3e9106159044f12a69aff1e8e6 100644
---- a/src/internal/poll/sockopt_linux.go
-+++ b/src/internal/poll/sockopt_linux.go
-@@ -12,5 +12,7 @@ func (fd *FD) SetsockoptIPMreqn(level, name int, mreq *syscall.IPMreqn) error {
- 		return err
- 	}
- 	defer fd.decref()
-+	fd.sockRLock()
-+	defer fd.sockRUnlock()
- 	return syscall.SetsockoptIPMreqn(fd.Sysfd, level, name, mreq)
- }
-diff --git a/src/internal/poll/sockopt_unix.go b/src/internal/poll/sockopt_unix.go
-index 9cba44da9d139884b37bf4c25419e4890d54a6b8..9918e79f87d2dcbb7333a9a6cf81b3755b57aef4 100644
---- a/src/internal/poll/sockopt_unix.go
-+++ b/src/internal/poll/sockopt_unix.go
-@@ -14,5 +14,7 @@ func (fd *FD) SetsockoptByte(level, name int, arg byte) error {
- 		return err
- 	}
- 	defer fd.decref()
-+	fd.sockRLock()
-+	defer fd.sockRUnlock()
- 	return syscall.SetsockoptByte(fd.Sysfd, level, name, arg)
- }
-diff --git a/src/internal/poll/sockoptip.go b/src/internal/poll/sockoptip.go
-index 41955e1fda0403d5a162736a40adcf1f063fe15a..878bc9e858fdf7ae1a331b5d30b4ceecc837bb81 100644
---- a/src/internal/poll/sockoptip.go
-+++ b/src/internal/poll/sockoptip.go
-@@ -14,6 +14,8 @@ func (fd *FD) SetsockoptIPMreq(level, name int, mreq *syscall.IPMreq) error {
- 		return err
- 	}
- 	defer fd.decref()
-+	fd.sockRLock()
-+	defer fd.sockRUnlock()
- 	return syscall.SetsockoptIPMreq(fd.Sysfd, level, name, mreq)
- }
- 
-@@ -23,5 +25,7 @@ func (fd *FD) SetsockoptIPv6Mreq(level, name int, mreq *syscall.IPv6Mreq) error
- 		return err
- 	}
- 	defer fd.decref()
-+	fd.sockRLock()
-+	defer fd.sockRUnlock()
- 	return syscall.SetsockoptIPv6Mreq(fd.Sysfd, level, name, mreq)
- }
 diff --git a/src/internal/poll/sys_cloexec.go b/src/internal/poll/sys_cloexec.go
-index 2c5da7d3fe548de916de4ffdc4b2d32c6759b543..0745703618d47c77b8dde87de387be2fb9b82cc3 100644
+index 2c5da7d3..07457036 100644
 --- a/src/internal/poll/sys_cloexec.go
 +++ b/src/internal/poll/sys_cloexec.go
 @@ -5,7 +5,7 @@
@@ -1167,7 +835,7 @@ index 2c5da7d3fe548de916de4ffdc4b2d32c6759b543..0745703618d47c77b8dde87de387be2f
  
 diff --git a/src/internal/syscall/unix/asm_qnx.s b/src/internal/syscall/unix/asm_qnx.s
 new file mode 100644
-index 0000000000000000000000000000000000000000..62460993d0da04304e2c8e540d2c496dbdcc8b96
+index 00000000..62460993
 --- /dev/null
 +++ b/src/internal/syscall/unix/asm_qnx.s
 @@ -0,0 +1,20 @@
@@ -1193,7 +861,7 @@ index 0000000000000000000000000000000000000000..62460993d0da04304e2c8e540d2c496d
 +	JMP	libc_freeifmaddrs(SB)
 diff --git a/src/internal/syscall/unix/at_qnx.go b/src/internal/syscall/unix/at_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..04e4daf3140d0f851a5d2e09b8633089afc0183b
+index 00000000..04e4daf3
 --- /dev/null
 +++ b/src/internal/syscall/unix/at_qnx.go
 @@ -0,0 +1,48 @@
@@ -1247,7 +915,7 @@ index 0000000000000000000000000000000000000000..04e4daf3140d0f851a5d2e09b8633089
 +}
 diff --git a/src/internal/syscall/unix/cmdname_qnx.go b/src/internal/syscall/unix/cmdname_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..6f560094c9ab104b8dbe2e9b8b5f8cfec817c7fb
+index 00000000..6f560094
 --- /dev/null
 +++ b/src/internal/syscall/unix/cmdname_qnx.go
 @@ -0,0 +1,36 @@
@@ -1289,7 +957,7 @@ index 0000000000000000000000000000000000000000..6f560094c9ab104b8dbe2e9b8b5f8cfe
 +}
 diff --git a/src/internal/syscall/unix/confstr_qnx.go b/src/internal/syscall/unix/confstr_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..e39cad01df8a4fc0c681acc866078754f26522f8
+index 00000000..e39cad01
 --- /dev/null
 +++ b/src/internal/syscall/unix/confstr_qnx.go
 @@ -0,0 +1,40 @@
@@ -1335,7 +1003,7 @@ index 0000000000000000000000000000000000000000..e39cad01df8a4fc0c681acc866078754
 +}
 diff --git a/src/internal/syscall/unix/ifaddrs_qnx.go b/src/internal/syscall/unix/ifaddrs_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..faaa87559ccecebaa4c8899e0178262a2b021b65
+index 00000000..faaa8755
 --- /dev/null
 +++ b/src/internal/syscall/unix/ifaddrs_qnx.go
 @@ -0,0 +1,60 @@
@@ -1400,7 +1068,7 @@ index 0000000000000000000000000000000000000000..faaa87559ccecebaa4c8899e0178262a
 +	syscall_syscall(abi.FuncPCABI0(libc_freeifmaddrs_trampoline), uintptr(unsafe.Pointer(ifma)), 0, 0)
 +}
 diff --git a/src/internal/syslist/syslist.go b/src/internal/syslist/syslist.go
-index 2349b6ea64a6d3ae1cc8b8a92820c4a78d38ba1e..8cb5936956148f02f39343e9ee7113c47dc4ef66 100644
+index 2349b6ea..8cb59369 100644
 --- a/src/internal/syslist/syslist.go
 +++ b/src/internal/syslist/syslist.go
 @@ -29,6 +29,7 @@ var KnownOS = map[string]bool{
@@ -1421,7 +1089,7 @@ index 2349b6ea64a6d3ae1cc8b8a92820c4a78d38ba1e..8cb5936956148f02f39343e9ee7113c4
  
 diff --git a/src/net/cgo_qnx.go b/src/net/cgo_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..1a9e1c8c29ddbf0dfb631f4c0e7cb74b87e01b01
+index 00000000..1a9e1c8c
 --- /dev/null
 +++ b/src/net/cgo_qnx.go
 @@ -0,0 +1,17 @@
@@ -1443,7 +1111,7 @@ index 0000000000000000000000000000000000000000..1a9e1c8c29ddbf0dfb631f4c0e7cb74b
 +// friends) live in libsocket, and it has no AI_V4MAPPED or AI_ALL.
 +const cgoAddrInfoFlags = C.AI_CANONNAME
 diff --git a/src/net/cgo_resnew.go b/src/net/cgo_resnew.go
-index 3f21c5c4c4fd5bb899cbe9a174b681c905f45c5a..8dcc18ffe44cd7612d37eb576fc8f7dbcd7056fa 100644
+index 3f21c5c4..8dcc18ff 100644
 --- a/src/net/cgo_resnew.go
 +++ b/src/net/cgo_resnew.go
 @@ -2,7 +2,7 @@
@@ -1456,7 +1124,7 @@ index 3f21c5c4c4fd5bb899cbe9a174b681c905f45c5a..8dcc18ffe44cd7612d37eb576fc8f7db
  package net
  
 diff --git a/src/net/cgo_sockold.go b/src/net/cgo_sockold.go
-index d0a99e073d82c2b98c812b01969cba08761a1350..12000d93db80aea00c73173439a046895b215670 100644
+index d0a99e07..12000d93 100644
 --- a/src/net/cgo_sockold.go
 +++ b/src/net/cgo_sockold.go
 @@ -2,7 +2,7 @@
@@ -1469,7 +1137,7 @@ index d0a99e073d82c2b98c812b01969cba08761a1350..12000d93db80aea00c73173439a04689
  package net
  
 diff --git a/src/net/cgo_unix_cgo_resn.go b/src/net/cgo_unix_cgo_resn.go
-index 4fc747b5a339079a086b85cc54f29b1b04e7b84f..c144c753648549887846018f49b6f3b0816cb1b0 100644
+index 4fc747b5..c144c753 100644
 --- a/src/net/cgo_unix_cgo_resn.go
 +++ b/src/net/cgo_unix_cgo_resn.go
 @@ -18,14 +18,24 @@ package net
@@ -1500,7 +1168,7 @@ index 4fc747b5a339079a086b85cc54f29b1b04e7b84f..c144c753648549887846018f49b6f3b0
  }
  
 diff --git a/src/net/dnsclient_unix.go b/src/net/dnsclient_unix.go
-index 6e749882c25c6aff08e764277266e1fe4b30fd77..dfc9ff8523117bbee929a43b049518903df42d31 100644
+index 6e749882..dfc9ff85 100644
 --- a/src/net/dnsclient_unix.go
 +++ b/src/net/dnsclient_unix.go
 @@ -442,6 +442,12 @@ func (conf *resolverConfig) tryUpdate(name string) {
@@ -1517,7 +1185,7 @@ index 6e749882c25c6aff08e764277266e1fe4b30fd77..dfc9ff8523117bbee929a43b04951890
  		var mtime time.Time
  		if fi, err := os.Stat(name); err == nil {
 diff --git a/src/net/dnsconfig.go b/src/net/dnsconfig.go
-index 647509b028d81a28e34c01f4d4bf8ec64a5d9b9a..9703f248acaa3309457da2ec7e91c9770fe51ab3 100644
+index 647509b0..9703f248 100644
 --- a/src/net/dnsconfig.go
 +++ b/src/net/dnsconfig.go
 @@ -44,6 +44,7 @@ type dnsConfig struct {
@@ -1530,7 +1198,7 @@ index 647509b028d81a28e34c01f4d4bf8ec64a5d9b9a..9703f248acaa3309457da2ec7e91c977
  	useTCP        bool          // force usage of TCP for DNS resolutions
 diff --git a/src/net/dnsconfig_file.go b/src/net/dnsconfig_file.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..474da05151693ed9874fdced20d4eb08f1afa18b
+index 00000000..474da051
 --- /dev/null
 +++ b/src/net/dnsconfig_file.go
 @@ -0,0 +1,12 @@
@@ -1548,7 +1216,7 @@ index 0000000000000000000000000000000000000000..474da05151693ed9874fdced20d4eb08
 +}
 diff --git a/src/net/dnsconfig_notqnx.go b/src/net/dnsconfig_notqnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..38ff6df5f6b217392018f6378f4dc06647432e24
+index 00000000..38ff6df5
 --- /dev/null
 +++ b/src/net/dnsconfig_notqnx.go
 @@ -0,0 +1,10 @@
@@ -1564,7 +1232,7 @@ index 0000000000000000000000000000000000000000..38ff6df5f6b217392018f6378f4dc066
 +func qnxResolvConfChanged(name string, dc *dnsConfig) bool { return true }
 diff --git a/src/net/dnsconfig_qnx.go b/src/net/dnsconfig_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..d0d2a417ac1cab6dc77148dbf9b997d225351ae7
+index 00000000..d0d2a417
 --- /dev/null
 +++ b/src/net/dnsconfig_qnx.go
 @@ -0,0 +1,58 @@
@@ -1627,7 +1295,7 @@ index 0000000000000000000000000000000000000000..d0d2a417ac1cab6dc77148dbf9b997d2
 +	return !mtime.Equal(dc.mtime)
 +}
 diff --git a/src/net/dnsconfig_unix.go b/src/net/dnsconfig_unix.go
-index 0fcf2c6cc38426c735f5ca0404c39218a5f8f1eb..fc4c5010cc80aac855990b754225efa55b9ae598 100644
+index 0fcf2c6c..fc4c5010 100644
 --- a/src/net/dnsconfig_unix.go
 +++ b/src/net/dnsconfig_unix.go
 @@ -22,7 +22,7 @@ func dnsReadConfig(filename string) *dnsConfig {
@@ -1651,105 +1319,8 @@ index 0fcf2c6cc38426c735f5ca0404c39218a5f8f1eb..fc4c5010cc80aac855990b754225efa5
  		conf.mtime = fi.ModTime()
  	} else {
  		conf.servers = defaultNS
-diff --git a/src/net/fd_unix.go b/src/net/fd_unix.go
-index e16eeabb61a1d2755d6d3432f85b58bebd43ba8a..771e26c70f337932269b9c98ffc553a7f561a9ed 100644
---- a/src/net/fd_unix.go
-+++ b/src/net/fd_unix.go
-@@ -44,7 +44,10 @@ func (fd *netFD) connect(ctx context.Context, la, ra syscall.Sockaddr) (rsa sysc
- 	// Do not need to call fd.writeLock here,
- 	// because fd is not yet accessible to user,
- 	// so no concurrent operations are possible.
--	switch err := connectFunc(fd.pfd.Sysfd, ra); err {
-+	poll.SockRLock()
-+	err := connectFunc(fd.pfd.Sysfd, ra)
-+	poll.SockRUnlock()
-+	switch err {
- 	case syscall.EINPROGRESS, syscall.EALREADY, syscall.EINTR:
- 	case nil, syscall.EISCONN:
- 		select {
-@@ -123,7 +126,9 @@ func (fd *netFD) connect(ctx context.Context, la, ra syscall.Sockaddr) (rsa sysc
- 			}
- 			return nil, err
- 		}
-+		poll.SockRLock()
- 		nerr, err := getsockoptIntFunc(fd.pfd.Sysfd, syscall.SOL_SOCKET, syscall.SO_ERROR)
-+		poll.SockRUnlock()
- 		if err != nil {
- 			return nil, os.NewSyscallError("getsockopt", err)
- 		}
-@@ -135,7 +140,10 @@ func (fd *netFD) connect(ctx context.Context, la, ra syscall.Sockaddr) (rsa sysc
- 			// The runtime poller can wake us up spuriously;
- 			// see issues 14548 and 19289. Check that we are
- 			// really connected; if not, wait again.
--			if rsa, err := syscall.Getpeername(fd.pfd.Sysfd); err == nil {
-+			poll.SockRLock()
-+			rsa, err := syscall.Getpeername(fd.pfd.Sysfd)
-+			poll.SockRUnlock()
-+			if err == nil {
- 				return rsa, nil
- 			}
- 		default:
-@@ -159,7 +167,9 @@ func (fd *netFD) accept() (netfd *netFD, err error) {
- 		netfd.Close()
- 		return nil, err
- 	}
-+	poll.SockRLock()
- 	lsa, _ := syscall.Getsockname(netfd.pfd.Sysfd)
-+	poll.SockRUnlock()
- 	netfd.setAddr(netfd.addrFunc()(lsa), netfd.addrFunc()(rsa))
- 	return netfd, nil
- }
-diff --git a/src/net/file_posix.go b/src/net/file_posix.go
-index de71ca15ec71ea8cb26cad65ba1b2090964dcebf..7ce289ec487b135c145c682a210683cd50badb41 100644
---- a/src/net/file_posix.go
-+++ b/src/net/file_posix.go
-@@ -18,17 +18,21 @@ func newFileFD(f *os.File) (*netFD, error) {
- 		return nil, err
- 	}
- 	family := syscall.AF_UNSPEC
-+	poll.SockRLock()
- 	sotype, err := syscall.GetsockoptInt(s, syscall.SOL_SOCKET, _SO_TYPE)
- 	if err != nil {
- 		poll.CloseFunc(s)
-+		poll.SockRUnlock()
- 		return nil, os.NewSyscallError("getsockopt", err)
- 	}
- 	lsa, err := syscall.Getsockname(s)
- 	if err != nil {
- 		poll.CloseFunc(s)
-+		poll.SockRUnlock()
- 		return nil, os.NewSyscallError("getsockname", err)
- 	}
- 	rsa, _ := syscall.Getpeername(s)
-+	poll.SockRUnlock()
- 	switch lsa.(type) {
- 	case *syscall.SockaddrInet4:
- 		family = syscall.AF_INET
-@@ -37,7 +41,9 @@ func newFileFD(f *os.File) (*netFD, error) {
- 	case *syscall.SockaddrUnix:
- 		family = syscall.AF_UNIX
- 	default:
-+		poll.SockRLock()
- 		poll.CloseFunc(s)
-+		poll.SockRUnlock()
- 		return nil, syscall.EPROTONOSUPPORT
- 	}
- 	fd := newFD(s, family, sotype, "")
-diff --git a/src/net/file_unix.go b/src/net/file_unix.go
-index d56da9003747ab0f94b10b175ec5719a7d5fe8df..a3069c1ab23efcd85d8205fcef8592b7b4aafebe 100644
---- a/src/net/file_unix.go
-+++ b/src/net/file_unix.go
-@@ -15,6 +15,8 @@ import (
- const _SO_TYPE = syscall.SO_TYPE
- 
- func dupFileSocket(f *os.File) (int, error) {
-+	poll.SockRLock()
-+	defer poll.SockRUnlock()
- 	s, call, err := poll.DupCloseOnExec(int(f.Fd()))
- 	if err != nil {
- 		if call != "" {
 diff --git a/src/net/hosts.go b/src/net/hosts.go
-index 73e6fcc7a4ae7dfbab02a44d6b4fb0e531beb8c9..197aa7c1a58896fd5eb85438517f4809107a5702 100644
+index 73e6fcc7..197aa7c1 100644
 --- a/src/net/hosts.go
 +++ b/src/net/hosts.go
 @@ -9,6 +9,7 @@ import (
@@ -1835,10 +1406,10 @@ index 73e6fcc7a4ae7dfbab02a44d6b4fb0e531beb8c9..197aa7c1a58896fd5eb85438517f4809
  			}
 diff --git a/src/net/interface_qnx.go b/src/net/interface_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..acef1c321151bffbff3790df4c64792d55f38e03
+index 00000000..e1bf1546
 --- /dev/null
 +++ b/src/net/interface_qnx.go
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,218 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -1846,7 +1417,6 @@ index 0000000000000000000000000000000000000000..acef1c321151bffbff3790df4c64792d
 +package net
 +
 +import (
-+	"internal/poll"
 +	"internal/syscall/unix"
 +	"os"
 +	"syscall"
@@ -1860,11 +1430,7 @@ index 0000000000000000000000000000000000000000..acef1c321151bffbff3790df4c64792d
 +
 +// ifaddrsList returns a copy of what getifaddrs reports.
 +func ifaddrsList() ([]ifaddr, error) {
-+	// getifaddrs makes requests to io-pkt of its own, so it takes the
-+	// socket lock (see internal/poll's socklock_qnx.go).
-+	poll.SockRLock()
 +	head, err := unix.Getifaddrs()
-+	poll.SockRUnlock()
 +	if err != nil {
 +		return nil, os.NewSyscallError("getifaddrs", err)
 +	}
@@ -2032,9 +1598,7 @@ index 0000000000000000000000000000000000000000..acef1c321151bffbff3790df4c64792d
 +
 +// interfaceMulticastAddrTable returns the IP multicast memberships of ifi.
 +func interfaceMulticastAddrTable(ifi *Interface) ([]Addr, error) {
-+	poll.SockRLock()
 +	head, err := unix.Getifmaddrs()
-+	poll.SockRUnlock()
 +	if err != nil {
 +		return nil, os.NewSyscallError("getifmaddrs", err)
 +	}
@@ -2064,47 +1628,8 @@ index 0000000000000000000000000000000000000000..acef1c321151bffbff3790df4c64792d
 +	}
 +	return addrs, nil
 +}
-diff --git a/src/net/ipsock_posix.go b/src/net/ipsock_posix.go
-index 1d5e8ef226127cd9feea7b036afb74e5abe16dcb..f8b76035dde27712e6aff6973aeb70a1f0072ed1 100644
---- a/src/net/ipsock_posix.go
-+++ b/src/net/ipsock_posix.go
-@@ -39,7 +39,9 @@ func (p *ipStackCapabilities) probe() {
- 	switch err {
- 	case syscall.EAFNOSUPPORT, syscall.EPROTONOSUPPORT:
- 	case nil:
-+		poll.SockRLock()
- 		poll.CloseFunc(s)
-+		poll.SockRUnlock()
- 		p.ipv4Enabled = true
- 	}
- 	var probes = []struct {
-@@ -63,13 +65,22 @@ func (p *ipStackCapabilities) probe() {
- 		if err != nil {
- 			continue
- 		}
--		defer poll.CloseFunc(s)
-+		defer func() {
-+			poll.SockRLock()
-+			poll.CloseFunc(s)
-+			poll.SockRUnlock()
-+		}()
-+		poll.SockRLock()
- 		syscall.SetsockoptInt(s, syscall.IPPROTO_IPV6, syscall.IPV6_V6ONLY, probes[i].value)
-+		poll.SockRUnlock()
- 		sa, err := probes[i].laddr.sockaddr(syscall.AF_INET6)
- 		if err != nil {
- 			continue
- 		}
--		if err := syscall.Bind(s, sa); err != nil {
-+		poll.SockRLock()
-+		err = syscall.Bind(s, sa)
-+		poll.SockRUnlock()
-+		if err != nil {
- 			// If the bind was denied by a security policy (BPF, seccomp,
- 			// SELinux, etc.), the kernel still supports IPv6 — the socket
- 			// was created and setsockopt succeeded. Only treat errors like
 diff --git a/src/net/protoconn_test.go b/src/net/protoconn_test.go
-index a617470580d5288b517fa3753d874dfb8193952d..2135e65f220ff545a6d0e59a90c9dd62733daa4c 100644
+index a6174705..2135e65f 100644
 --- a/src/net/protoconn_test.go
 +++ b/src/net/protoconn_test.go
 @@ -247,6 +247,12 @@ func TestUnixConnSpecificMethods(t *testing.T) {
@@ -2153,127 +1678,8 @@ index a617470580d5288b517fa3753d874dfb8193952d..2135e65f220ff545a6d0e59a90c9dd62
  
  	wb := []byte("UNIXCONN TEST")
  	rb1 := make([]byte, 128)
-diff --git a/src/net/sock_posix.go b/src/net/sock_posix.go
-index cc812e3137b5ca3d520c97975d216e0836414ccb..c3e23c3880df788265d6d625fded74ce9e10758a 100644
---- a/src/net/sock_posix.go
-+++ b/src/net/sock_posix.go
-@@ -20,8 +20,13 @@ func socket(ctx context.Context, net string, family, sotype, proto int, ipv6only
- 	if err != nil {
- 		return nil, err
- 	}
--	if err = setDefaultSockopts(s, family, sotype, ipv6only); err != nil {
-+	poll.SockRLock()
-+	err = setDefaultSockopts(s, family, sotype, ipv6only)
-+	if err != nil {
- 		poll.CloseFunc(s)
-+	}
-+	poll.SockRUnlock()
-+	if err != nil {
- 		return nil, err
- 	}
- 	fd = newFD(s, family, sotype, net)
-@@ -107,7 +112,10 @@ func (fd *netFD) dial(ctx context.Context, laddr, raddr sockaddr, ctrlCtxFn func
- 		if lsa, err = laddr.sockaddr(fd.family); err != nil {
- 			return err
- 		} else if lsa != nil {
--			if err = syscall.Bind(fd.pfd.Sysfd, lsa); err != nil {
-+			poll.SockRLock()
-+			err = syscall.Bind(fd.pfd.Sysfd, lsa)
-+			poll.SockRUnlock()
-+			if err != nil {
- 				return os.NewSyscallError("bind", err)
- 			}
- 		}
-@@ -133,10 +141,15 @@ func (fd *netFD) dial(ctx context.Context, laddr, raddr sockaddr, ctrlCtxFn func
- 	// 1) the one returned by the connect method, if any; or
- 	// 2) the one from Getpeername, if it succeeds; or
- 	// 3) the one passed to us as the raddr parameter.
-+	poll.SockRLock()
- 	lsa, _ = syscall.Getsockname(fd.pfd.Sysfd)
-+	if crsa == nil {
-+		rsa, _ = syscall.Getpeername(fd.pfd.Sysfd)
-+	}
-+	poll.SockRUnlock()
- 	if crsa != nil {
- 		fd.setAddr(fd.addrFunc()(lsa), fd.addrFunc()(crsa))
--	} else if rsa, _ = syscall.Getpeername(fd.pfd.Sysfd); rsa != nil {
-+	} else if rsa != nil {
- 		fd.setAddr(fd.addrFunc()(lsa), fd.addrFunc()(rsa))
- 	} else {
- 		fd.setAddr(fd.addrFunc()(lsa), raddr)
-@@ -146,7 +159,10 @@ func (fd *netFD) dial(ctx context.Context, laddr, raddr sockaddr, ctrlCtxFn func
- 
- func (fd *netFD) listenStream(ctx context.Context, laddr sockaddr, backlog int, ctrlCtxFn func(context.Context, string, string, syscall.RawConn) error) error {
- 	var err error
--	if err = setDefaultListenerSockopts(fd.pfd.Sysfd); err != nil {
-+	poll.SockRLock()
-+	err = setDefaultListenerSockopts(fd.pfd.Sysfd)
-+	poll.SockRUnlock()
-+	if err != nil {
- 		return err
- 	}
- 	var lsa syscall.Sockaddr
-@@ -161,16 +177,24 @@ func (fd *netFD) listenStream(ctx context.Context, laddr sockaddr, backlog int,
- 		}
- 	}
- 
--	if err = syscall.Bind(fd.pfd.Sysfd, lsa); err != nil {
-+	poll.SockRLock()
-+	err = syscall.Bind(fd.pfd.Sysfd, lsa)
-+	poll.SockRUnlock()
-+	if err != nil {
- 		return os.NewSyscallError("bind", err)
- 	}
--	if err = listenFunc(fd.pfd.Sysfd, backlog); err != nil {
-+	poll.SockRLock()
-+	err = listenFunc(fd.pfd.Sysfd, backlog)
-+	poll.SockRUnlock()
-+	if err != nil {
- 		return os.NewSyscallError("listen", err)
- 	}
- 	if err = fd.init(); err != nil {
- 		return err
- 	}
-+	poll.SockRLock()
- 	lsa, _ = syscall.Getsockname(fd.pfd.Sysfd)
-+	poll.SockRUnlock()
- 	fd.setAddr(fd.addrFunc()(lsa), nil)
- 	return nil
- }
-@@ -186,7 +210,10 @@ func (fd *netFD) listenDatagram(ctx context.Context, laddr sockaddr, ctrlCtxFn f
- 		// multiple UDP listeners that listen on the same UDP
- 		// port to join the same group address.
- 		if addr.IP != nil && addr.IP.IsMulticast() {
--			if err := setDefaultMulticastSockopts(fd.pfd.Sysfd); err != nil {
-+			poll.SockRLock()
-+			err := setDefaultMulticastSockopts(fd.pfd.Sysfd)
-+			poll.SockRUnlock()
-+			if err != nil {
- 				return err
- 			}
- 			addr := *addr
-@@ -211,13 +238,18 @@ func (fd *netFD) listenDatagram(ctx context.Context, laddr sockaddr, ctrlCtxFn f
- 			return err
- 		}
- 	}
--	if err = syscall.Bind(fd.pfd.Sysfd, lsa); err != nil {
-+	poll.SockRLock()
-+	err = syscall.Bind(fd.pfd.Sysfd, lsa)
-+	poll.SockRUnlock()
-+	if err != nil {
- 		return os.NewSyscallError("bind", err)
- 	}
- 	if err = fd.init(); err != nil {
- 		return err
- 	}
-+	poll.SockRLock()
- 	lsa, _ = syscall.Getsockname(fd.pfd.Sysfd)
-+	poll.SockRUnlock()
- 	fd.setAddr(fd.addrFunc()(lsa), nil)
- 	return nil
- }
 diff --git a/src/net/sock_stub.go b/src/net/sock_stub.go
-index fd86fa92dc81586d4092f3786b50560f969bfe0b..0a10354b187264f2516bcd651bbd2f37c29f606b 100644
+index fd86fa92..0a10354b 100644
 --- a/src/net/sock_stub.go
 +++ b/src/net/sock_stub.go
 @@ -2,7 +2,7 @@
@@ -2286,7 +1692,7 @@ index fd86fa92dc81586d4092f3786b50560f969bfe0b..0a10354b187264f2516bcd651bbd2f37
  package net
  
 diff --git a/src/net/sockopt_bsd.go b/src/net/sockopt_bsd.go
-index ff998119808e48d67a2bfbdd8116f65768133d9f..368114d247568987e974e25a7528934f6f7648bd 100644
+index ff998119..368114d2 100644
 --- a/src/net/sockopt_bsd.go
 +++ b/src/net/sockopt_bsd.go
 @@ -2,7 +2,7 @@
@@ -2299,7 +1705,7 @@ index ff998119808e48d67a2bfbdd8116f65768133d9f..368114d247568987e974e25a7528934f
  package net
  
 diff --git a/src/net/sockoptip4_bsdvar.go b/src/net/sockoptip4_bsdvar.go
-index 3e9ba1ee7867e75746d460ab926055d1e668e35d..ea74b5c2ae6348f05e7230774dc83c4157312217 100644
+index 3e9ba1ee..ea74b5c2 100644
 --- a/src/net/sockoptip4_bsdvar.go
 +++ b/src/net/sockoptip4_bsdvar.go
 @@ -2,7 +2,7 @@
@@ -2312,7 +1718,7 @@ index 3e9ba1ee7867e75746d460ab926055d1e668e35d..ea74b5c2ae6348f05e7230774dc83c41
  package net
  
 diff --git a/src/net/sys_cloexec.go b/src/net/sys_cloexec.go
-index 6e61d40c1925314751e531999cd45a53b9ee9ebf..ecd44b21c88ca06f6d2dd4861b53be2af8cf5c9c 100644
+index 6e61d40c..fa9c449a 100644
 --- a/src/net/sys_cloexec.go
 +++ b/src/net/sys_cloexec.go
 @@ -5,7 +5,7 @@
@@ -2324,17 +1730,8 @@ index 6e61d40c1925314751e531999cd45a53b9ee9ebf..ecd44b21c88ca06f6d2dd4861b53be2a
  
  package net
  
-@@ -18,6 +18,8 @@ import (
- // Wrapper around the socket system call that marks the returned file
- // descriptor as nonblocking and close-on-exec.
- func sysSocket(family, sotype, proto int) (int, error) {
-+	poll.SockRLock()
-+	defer poll.SockRUnlock()
- 	// See ../syscall/exec_unix.go for description of ForkLock.
- 	syscall.ForkLock.RLock()
- 	s, err := socketFunc(family, sotype, proto)
 diff --git a/src/net/tcpsockopt_unix.go b/src/net/tcpsockopt_unix.go
-index 1f7617897a4d9c35c9ac8019d67f1eb61060e764..0fc2a3e65f28f91b23c5a5442993e5ec3fc1acb9 100644
+index 1f761789..0fc2a3e6 100644
 --- a/src/net/tcpsockopt_unix.go
 +++ b/src/net/tcpsockopt_unix.go
 @@ -2,7 +2,7 @@
@@ -2346,29 +1743,8 @@ index 1f7617897a4d9c35c9ac8019d67f1eb61060e764..0fc2a3e65f28f91b23c5a5442993e5ec
  
  package net
  
-diff --git a/src/net/unixsock_posix.go b/src/net/unixsock_posix.go
-index dc01b3874a6ea3339487f0667ccf72045b4eed21..204ee31e9af009cf2a9734e15474e6a0c033ea82 100644
---- a/src/net/unixsock_posix.go
-+++ b/src/net/unixsock_posix.go
-@@ -9,6 +9,7 @@ package net
- import (
- 	"context"
- 	"errors"
-+	"internal/poll"
- 	"os"
- 	"syscall"
- )
-@@ -190,7 +191,7 @@ func (ln *UnixListener) close() error {
- 	// Even if there are racy calls to Close, we want to unlink only for the first one.
- 	ln.unlinkOnce.Do(func() {
- 		if ln.path[0] != '@' && ln.unlink {
--			syscall.Unlink(ln.path)
-+			poll.UnlinkSocket(ln.path)
- 		}
- 	})
- 	return ln.fd.Close()
 diff --git a/src/net/unixsock_readmsg_cloexec.go b/src/net/unixsock_readmsg_cloexec.go
-index fa4fd7d9331f422bdad34e3efbb24786df5739f3..6e43530432b5975a44104b6f34a7b7ce81842f7c 100644
+index fa4fd7d9..6e435304 100644
 --- a/src/net/unixsock_readmsg_cloexec.go
 +++ b/src/net/unixsock_readmsg_cloexec.go
 @@ -2,7 +2,7 @@
@@ -2381,7 +1757,7 @@ index fa4fd7d9331f422bdad34e3efbb24786df5739f3..6e43530432b5975a44104b6f34a7b7ce
  package net
  
 diff --git a/src/net/writev_test.go b/src/net/writev_test.go
-index e4e88c4fac0354296d1607b6b45915478df5d4ea..142975d1ea30b61d67cd9183ea5479a6098d4827 100644
+index e4e88c4f..142975d1 100644
 --- a/src/net/writev_test.go
 +++ b/src/net/writev_test.go
 @@ -151,7 +151,7 @@ func testBuffer_writeTo(t *testing.T, chunks int, useCopy bool) {
@@ -2395,7 +1771,7 @@ index e4e88c4fac0354296d1607b6b45915478df5d4ea..142975d1ea30b61d67cd9183ea5479a6
  			v := chunks
 diff --git a/src/os/dir_qnx.go b/src/os/dir_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..d3dedbca0b121fa40405cb0e14f840699fd2f660
+index 00000000..d3dedbca
 --- /dev/null
 +++ b/src/os/dir_qnx.go
 @@ -0,0 +1,200 @@
@@ -2601,7 +1977,7 @@ index 0000000000000000000000000000000000000000..d3dedbca0b121fa40405cb0e14f84069
 +func rewinddir(dir uintptr)
 diff --git a/src/os/executable_qnx.go b/src/os/executable_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..2b522ea10d25287046a0db795a9858bfb36178ca
+index 00000000..2b522ea1
 --- /dev/null
 +++ b/src/os/executable_qnx.go
 @@ -0,0 +1,18 @@
@@ -2625,7 +2001,7 @@ index 0000000000000000000000000000000000000000..2b522ea10d25287046a0db795a9858bf
 +}
 diff --git a/src/os/file_open_qnx.go b/src/os/file_open_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..a14984578a80d4733db8b3a11ece8c2d1c5fb75c
+index 00000000..a1498457
 --- /dev/null
 +++ b/src/os/file_open_qnx.go
 @@ -0,0 +1,44 @@
@@ -2675,7 +2051,7 @@ index 0000000000000000000000000000000000000000..a14984578a80d4733db8b3a11ece8c2d
 +}
 diff --git a/src/os/file_open_qnx_test.go b/src/os/file_open_qnx_test.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..92beb329225a463f4722ecc34bf7c99235a720bb
+index 00000000..92beb329
 --- /dev/null
 +++ b/src/os/file_open_qnx_test.go
 @@ -0,0 +1,57 @@
@@ -2737,7 +2113,7 @@ index 0000000000000000000000000000000000000000..92beb329225a463f4722ecc34bf7c992
 +	}
 +}
 diff --git a/src/os/file_open_unix.go b/src/os/file_open_unix.go
-index a3336eac81a5d1871cfa8e1f1a8ce9c1357f4439..807dbc298471f3d64b5002450fcde4940b017ece 100644
+index a3336eac..807dbc29 100644
 --- a/src/os/file_open_unix.go
 +++ b/src/os/file_open_unix.go
 @@ -2,7 +2,7 @@
@@ -2751,7 +2127,7 @@ index a3336eac81a5d1871cfa8e1f1a8ce9c1357f4439..807dbc298471f3d64b5002450fcde494
  
 diff --git a/src/os/file_seek_unix.go b/src/os/file_seek_unix.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..713e808ef444ca88ee4e13f347ac6339bf67af97
+index 00000000..713e808e
 --- /dev/null
 +++ b/src/os/file_seek_unix.go
 @@ -0,0 +1,11 @@
@@ -2767,7 +2143,7 @@ index 0000000000000000000000000000000000000000..713e808ef444ca88ee4e13f347ac6339
 +	return f.seekWithDirReset(offset, whence)
 +}
 diff --git a/src/os/file_unix.go b/src/os/file_unix.go
-index 6f9cab788b556005ff4ced5e62b9dd6ac5c5ce14..b6efdf10cf2f45741556bd36103729b22d5992bd 100644
+index 6f9cab78..e13d47d3 100644
 --- a/src/os/file_unix.go
 +++ b/src/os/file_unix.go
 @@ -295,6 +295,20 @@ func openDirNolog(name string) (*File, error) {
@@ -2804,17 +2180,17 @@ index 6f9cab788b556005ff4ced5e62b9dd6ac5c5ce14..b6efdf10cf2f45741556bd36103729b2
  	if info := f.dirinfo.Swap(nil); info != nil {
  		// Free cached dirinfo, so we allocate a new one if we
  		// access this file as a directory again. See #35767 and #37161.
-@@ -360,7 +370,7 @@ func Remove(name string) error {
- 	// Try both: it is cheaper on average than
- 	// doing a Stat plus the right one.
- 	e := ignoringEINTR(func() error {
--		return syscall.Unlink(name)
-+		return unlink(name)
- 	})
- 	if e == nil {
- 		return nil
+@@ -373,7 +383,7 @@ func Remove(name string) error {
+ 	}
+ 
+ 	// Both failed: figure out which error to return.
+-	// OS X and Linux differ on whether unlink(dir)
++	// OS X and Linux differ on whether syscall.Unlink(dir)
+ 	// returns EISDIR, so can't use that. However,
+ 	// both agree that rmdir(file) returns ENOTDIR,
+ 	// so we can use that to decide which error is real.
 diff --git a/src/os/pipe_unix.go b/src/os/pipe_unix.go
-index 5c1a953fda4c659b47792a7952b5eb372b8f8ab6..3acbd291c5122c37ded6dc8e7644e9b3280e9c00 100644
+index 5c1a953f..3acbd291 100644
 --- a/src/os/pipe_unix.go
 +++ b/src/os/pipe_unix.go
 @@ -2,7 +2,7 @@
@@ -2827,7 +2203,7 @@ index 5c1a953fda4c659b47792a7952b5eb372b8f8ab6..3acbd291c5122c37ded6dc8e7644e9b3
  package os
  
 diff --git a/src/os/removeall_at.go b/src/os/removeall_at.go
-index 9a7cea613bd0668a35e3ae2d366075deac08f194..b45b9dee2ffbcb81cc796cbe72bf4dd3f7ad6ed5 100644
+index 9a7cea61..b45b9dee 100644
 --- a/src/os/removeall_at.go
 +++ b/src/os/removeall_at.go
 @@ -2,7 +2,7 @@
@@ -2840,7 +2216,7 @@ index 9a7cea613bd0668a35e3ae2d366075deac08f194..b45b9dee2ffbcb81cc796cbe72bf4dd3
  package os
  
 diff --git a/src/os/removeall_noat.go b/src/os/removeall_noat.go
-index 8e23df94af42ff3bb0e1850a10bcf5a39d2e2ee5..7b0370c0cac8cc24ad26b1d55ad151b23b596d30 100644
+index 8e23df94..7b0370c0 100644
 --- a/src/os/removeall_noat.go
 +++ b/src/os/removeall_noat.go
 @@ -2,7 +2,7 @@
@@ -2853,7 +2229,7 @@ index 8e23df94af42ff3bb0e1850a10bcf5a39d2e2ee5..7b0370c0cac8cc24ad26b1d55ad151b2
  package os
  
 diff --git a/src/os/removeall_unix.go b/src/os/removeall_unix.go
-index 61e848d5a547c452ddf3a146b33980157cee8f95..61342258ef9211195b51186c81eac09fdb37e020 100644
+index 61e848d5..61342258 100644
 --- a/src/os/removeall_unix.go
 +++ b/src/os/removeall_unix.go
 @@ -2,7 +2,7 @@
@@ -2866,10 +2242,10 @@ index 61e848d5a547c452ddf3a146b33980157cee8f95..61342258ef9211195b51186c81eac09f
  package os
  
 diff --git a/src/os/root_noopenat.go b/src/os/root_noopenat.go
-index f2513182f6f7573d394286f69b7969dd6d6d72d0..473b2e5c3442da33dc86bd746c82ead60386549e 100644
+index f2513182..9477fdfe 100644
 --- a/src/os/root_noopenat.go
 +++ b/src/os/root_noopenat.go
-@@ -2,7 +2,7 @@
+@@ -2,12 +2,13 @@
  // Use of this source code is governed by a BSD-style
  // license that can be found in the LICENSE file.
  
@@ -2878,335 +2254,24 @@ index f2513182f6f7573d394286f69b7969dd6d6d72d0..473b2e5c3442da33dc86bd746c82ead6
  
  package os
  
-@@ -10,6 +10,7 @@ import (
+ import (
  	"errors"
++	"runtime"
  	"internal/filepathlite"
  	"internal/stringslite"
-+	"runtime"
  	"sync/atomic"
- 	"syscall"
- 	"time"
-@@ -24,6 +25,12 @@ type root struct {
+@@ -24,6 +25,9 @@ type root struct {
  
  // openRootNolog is OpenRoot.
  func openRootNolog(name string) (*Root, error) {
-+	// QNX resolves the *at APIs by pathname and permits intermediate
-+	// directory replacement. Refuse to expose a root with race-prone
-+	// containment guarantees.
 +	if runtime.GOOS == "qnx" {
 +		return nil, &PathError{Op: "open", Path: name, Err: syscall.ENOTSUP}
 +	}
  	r, err := newRoot(name)
  	if err != nil {
  		return nil, &PathError{Op: "open", Path: name, Err: err}
-@@ -33,10 +40,11 @@ func openRootNolog(name string) (*Root, error) {
- 
- // openRootInRoot is Root.OpenRoot.
- func openRootInRoot(r *Root, name string) (*Root, error) {
--	if err := checkPathEscapes(r, name); err != nil {
-+	path, err := rootPath(r, name)
-+	if err != nil {
- 		return nil, &PathError{Op: "openat", Path: name, Err: err}
- 	}
--	r, err := newRoot(joinPath(r.root.name, name))
-+	r, err = newRoot(path)
- 	if err != nil {
- 		return nil, &PathError{Op: "openat", Path: name, Err: err}
- 	}
-@@ -69,10 +77,11 @@ func (r *root) Name() string {
- 
- // rootOpenFileNolog is Root.OpenFile.
- func rootOpenFileNolog(r *Root, name string, flag int, perm FileMode) (*File, error) {
--	if err := checkPathEscapes(r, name); err != nil {
-+	path, err := rootOpenPath(r, name, flag)
-+	if err != nil {
- 		return nil, &PathError{Op: "openat", Path: name, Err: err}
- 	}
--	f, err := openFileNolog(joinPath(r.root.name, name), flag, perm)
-+	f, err := openFileNolog(path, flag, perm)
- 	if err != nil {
- 		return nil, &PathError{Op: "openat", Path: name, Err: underlyingError(err)}
- 	}
-@@ -81,72 +90,83 @@ func rootOpenFileNolog(r *Root, name string, flag int, perm FileMode) (*File, er
- 
- func rootStat(r *Root, name string, lstat bool) (FileInfo, error) {
- 	var fi FileInfo
-+	var path string
- 	var err error
- 	if lstat {
--		err = checkPathEscapesLstat(r, name)
-+		path, err = rootPathLstat(r, name)
- 		if err == nil {
--			fi, err = Lstat(joinPath(r.root.name, name))
-+			fi, err = Lstat(path)
- 		}
- 	} else {
--		err = checkPathEscapes(r, name)
-+		path, err = rootPath(r, name)
- 		if err == nil {
--			fi, err = Stat(joinPath(r.root.name, name))
-+			fi, err = Stat(path)
- 		}
- 	}
- 	if err != nil {
- 		return nil, &PathError{Op: "statat", Path: name, Err: underlyingError(err)}
- 	}
-+	if fs, ok := fi.(*fileStat); ok {
-+		// The name of the file as the caller gave it, not of what
-+		// path resolved to.
-+		fs.name = filepathlite.Base(joinPath(r.root.name, name))
-+	}
- 	return fi, nil
- }
- 
- func rootChmod(r *Root, name string, mode FileMode) error {
--	if err := checkPathEscapes(r, name); err != nil {
-+	path, err := rootPath(r, name)
-+	if err != nil {
- 		return &PathError{Op: "chmodat", Path: name, Err: err}
- 	}
--	if err := Chmod(joinPath(r.root.name, name), mode); err != nil {
-+	if err := Chmod(path, mode); err != nil {
- 		return &PathError{Op: "chmodat", Path: name, Err: underlyingError(err)}
- 	}
- 	return nil
- }
- 
- func rootChown(r *Root, name string, uid, gid int) error {
--	if err := checkPathEscapes(r, name); err != nil {
-+	path, err := rootPath(r, name)
-+	if err != nil {
- 		return &PathError{Op: "chownat", Path: name, Err: err}
- 	}
--	if err := Chown(joinPath(r.root.name, name), uid, gid); err != nil {
-+	if err := Chown(path, uid, gid); err != nil {
- 		return &PathError{Op: "chownat", Path: name, Err: underlyingError(err)}
- 	}
- 	return nil
- }
- 
- func rootLchown(r *Root, name string, uid, gid int) error {
--	if err := checkPathEscapesLstat(r, name); err != nil {
-+	path, err := rootPathLstat(r, name)
-+	if err != nil {
- 		return &PathError{Op: "lchownat", Path: name, Err: err}
- 	}
--	if err := Lchown(joinPath(r.root.name, name), uid, gid); err != nil {
-+	if err := Lchown(path, uid, gid); err != nil {
- 		return &PathError{Op: "lchownat", Path: name, Err: underlyingError(err)}
- 	}
- 	return nil
- }
- 
- func rootChtimes(r *Root, name string, atime time.Time, mtime time.Time) error {
--	if err := checkPathEscapes(r, name); err != nil {
-+	path, err := rootPath(r, name)
-+	if err != nil {
- 		return &PathError{Op: "chtimesat", Path: name, Err: err}
- 	}
--	if err := Chtimes(joinPath(r.root.name, name), atime, mtime); err != nil {
-+	if err := Chtimes(path, atime, mtime); err != nil {
- 		return &PathError{Op: "chtimesat", Path: name, Err: underlyingError(err)}
- 	}
- 	return nil
- }
- 
- func rootMkdir(r *Root, name string, perm FileMode) error {
--	if err := checkPathEscapes(r, name); err != nil {
-+	path, err := rootPathLstat(r, name)
-+	if err != nil {
- 		return &PathError{Op: "mkdirat", Path: name, Err: err}
- 	}
- 	if name == "" {
- 		return &PathError{Op: "mkdirat", Path: name, Err: syscall.ENOENT}
- 	}
--	if err := Mkdir(joinPath(r.root.name, name), perm); err != nil {
-+	if err := Mkdir(path, perm); err != nil {
- 		return &PathError{Op: "mkdirat", Path: name, Err: underlyingError(err)}
- 	}
- 	return nil
-@@ -158,14 +178,21 @@ func rootMkdirAll(r *Root, name string, perm FileMode) error {
- 	// we let MkdirAll generate the error.
- 	// MkdirAll will return a PathError referencing the exact location of the error,
- 	// and we want to preserve that property.
--	if err := checkPathEscapes(r, name); err == errPathEscapes {
-+	path, err := rootMkdirAllPath(r, name)
-+	if err == errPathEscapes || err == syscall.EEXIST {
- 		return &PathError{Op: "mkdirat", Path: name, Err: err}
- 	}
- 	if name == "" {
- 		return &PathError{Op: "mkdirat", Path: name, Err: syscall.ENOENT}
- 	}
- 	prefix := r.root.name + string(PathSeparator)
--	if err := MkdirAll(prefix+name, perm); err != nil {
-+	if err != nil {
-+		if !rootMkdirAllRawFallback(name) {
-+			return &PathError{Op: "mkdirat", Path: name, Err: err}
-+		}
-+		path = prefix + name
-+	}
-+	if err := MkdirAll(path, perm); err != nil {
- 		if pe, ok := err.(*PathError); ok {
- 			pe.Op = "mkdirat"
- 			pe.Path = stringslite.TrimPrefix(pe.Path, prefix)
-@@ -177,7 +204,8 @@ func rootMkdirAll(r *Root, name string, perm FileMode) error {
- }
- 
- func rootRemove(r *Root, name string) error {
--	if err := checkPathEscapesLstat(r, name); err != nil {
-+	path, err := rootPathLstat(r, name)
-+	if err != nil {
- 		return &PathError{Op: "removeat", Path: name, Err: err}
- 	}
- 	if endsWithDot(name) {
-@@ -186,7 +214,7 @@ func rootRemove(r *Root, name string) error {
- 			return &PathError{Op: "removeat", Path: name, Err: errPathEscapes}
- 		}
- 	}
--	if err := Remove(joinPath(r.root.name, name)); err != nil {
-+	if err := Remove(path); err != nil {
- 		return &PathError{Op: "removeat", Path: name, Err: underlyingError(err)}
- 	}
- 	return nil
-@@ -202,7 +230,8 @@ func rootRemoveAll(r *Root, name string) error {
- 		// Consistency with os.RemoveAll: Return EINVAL when trying to remove .
- 		return &PathError{Op: "RemoveAll", Path: name, Err: syscall.EINVAL}
- 	}
--	if err := checkPathEscapesLstat(r, name); err != nil {
-+	path, err := rootPathLstat(r, name)
-+	if err != nil {
- 		if err == syscall.ENOTDIR {
- 			// Some intermediate path component is not a directory.
- 			// RemoveAll treats this as success (since the target doesn't exist).
-@@ -210,17 +239,18 @@ func rootRemoveAll(r *Root, name string) error {
- 		}
- 		return &PathError{Op: "RemoveAll", Path: name, Err: err}
- 	}
--	if err := RemoveAll(joinPath(r.root.name, name)); err != nil {
-+	if err := RemoveAll(path); err != nil {
- 		return &PathError{Op: "RemoveAll", Path: name, Err: underlyingError(err)}
- 	}
- 	return nil
- }
- 
- func rootReadlink(r *Root, name string) (string, error) {
--	if err := checkPathEscapesLstat(r, name); err != nil {
-+	path, err := rootPathLstat(r, name)
-+	if err != nil {
- 		return "", &PathError{Op: "readlinkat", Path: name, Err: err}
- 	}
--	name, err := Readlink(joinPath(r.root.name, name))
-+	name, err = Readlink(path)
- 	if err != nil {
- 		return "", &PathError{Op: "readlinkat", Path: name, Err: underlyingError(err)}
- 	}
-@@ -228,13 +258,15 @@ func rootReadlink(r *Root, name string) (string, error) {
- }
- 
- func rootRename(r *Root, oldname, newname string) error {
--	if err := checkPathEscapesLstat(r, oldname); err != nil {
-+	oldpath, err := rootPathLstat(r, oldname)
-+	if err != nil {
- 		return &PathError{Op: "renameat", Path: oldname, Err: err}
- 	}
--	if err := checkPathEscapesLstat(r, newname); err != nil {
-+	newpath, err := rootPathLstat(r, newname)
-+	if err != nil {
- 		return &PathError{Op: "renameat", Path: newname, Err: err}
- 	}
--	err := Rename(joinPath(r.root.name, oldname), joinPath(r.root.name, newname))
-+	err = Rename(oldpath, newpath)
- 	if err != nil {
- 		return &LinkError{"renameat", oldname, newname, underlyingError(err)}
- 	}
-@@ -242,17 +274,18 @@ func rootRename(r *Root, oldname, newname string) error {
- }
- 
- func rootLink(r *Root, oldname, newname string) error {
--	if err := checkPathEscapesLstat(r, oldname); err != nil {
-+	fullOldName, err := rootPathLstat(r, oldname)
-+	if err != nil {
- 		return &PathError{Op: "linkat", Path: oldname, Err: err}
- 	}
--	fullOldName := joinPath(r.root.name, oldname)
- 	if fs, err := Lstat(fullOldName); err == nil && fs.Mode()&ModeSymlink != 0 {
- 		return &PathError{Op: "linkat", Path: oldname, Err: errors.New("cannot create a hard link to a symlink")}
- 	}
--	if err := checkPathEscapesLstat(r, newname); err != nil {
-+	newpath, err := rootPathLstat(r, newname)
-+	if err != nil {
- 		return &PathError{Op: "linkat", Path: newname, Err: err}
- 	}
--	err := Link(fullOldName, joinPath(r.root.name, newname))
-+	err = Link(fullOldName, newpath)
- 	if err != nil {
- 		return &LinkError{"linkat", oldname, newname, underlyingError(err)}
- 	}
-@@ -260,10 +293,11 @@ func rootLink(r *Root, oldname, newname string) error {
- }
- 
- func rootSymlink(r *Root, oldname, newname string) error {
--	if err := checkPathEscapesLstat(r, newname); err != nil {
-+	newpath, err := rootPathLstat(r, newname)
-+	if err != nil {
- 		return &PathError{Op: "symlinkat", Path: newname, Err: err}
- 	}
--	err := Symlink(oldname, joinPath(r.root.name, newname))
-+	err = Symlink(oldname, newpath)
- 	if err != nil {
- 		return &LinkError{"symlinkat", oldname, newname, underlyingError(err)}
- 	}
-diff --git a/src/os/root_noopenat_path.go b/src/os/root_noopenat_path.go
-new file mode 100644
-index 0000000000000000000000000000000000000000..07200edcd0b6ce82725c5b574a73d8fa966ce9e0
---- /dev/null
-+++ b/src/os/root_noopenat_path.go
-@@ -0,0 +1,43 @@
-+// Copyright 2026 The Go Authors. All rights reserved.
-+// Use of this source code is governed by a BSD-style
-+// license that can be found in the LICENSE file.
-+
-+//go:build (js && wasm) || plan9
-+
-+package os
-+
-+// rootPath checks that name does not escape the root, and returns the
-+// path to use for it. See root_qnx.go for a system where the path the
-+// check resolved must be used instead of name.
-+func rootPath(r *Root, name string) (string, error) {
-+	if err := checkPathEscapes(r, name); err != nil {
-+		return "", err
-+	}
-+	return joinPath(r.root.name, name), nil
-+}
-+
-+// rootMkdirAllRawFallback reports whether MkdirAll may use name as it is
-+// when checking it failed for a reason other than an escape, so that
-+// MkdirAll reports the error.
-+func rootMkdirAllRawFallback(name string) bool {
-+	return true
-+}
-+
-+// rootMkdirAllPath is rootPathLstat for MkdirAll.
-+func rootMkdirAllPath(r *Root, name string) (string, error) {
-+	return rootPathLstat(r, name)
-+}
-+
-+// rootOpenPath is rootPath for OpenFile with flag.
-+func rootOpenPath(r *Root, name string, flag int) (string, error) {
-+	return rootPath(r, name)
-+}
-+
-+// rootPathLstat is rootPath, without resolving a symlink in the final
-+// path component.
-+func rootPathLstat(r *Root, name string) (string, error) {
-+	if err := checkPathEscapesLstat(r, name); err != nil {
-+		return "", err
-+	}
-+	return joinPath(r.root.name, name), nil
-+}
 diff --git a/src/os/root_openat.go b/src/os/root_openat.go
-index ee786176ce1fb66935f78a7ae87db365d8085619..5ced6de55ea31b29b8e9e78a04cdc559403e3877 100644
+index ee786176..5ced6de5 100644
 --- a/src/os/root_openat.go
 +++ b/src/os/root_openat.go
 @@ -2,7 +2,7 @@
@@ -3218,219 +2283,8 @@ index ee786176ce1fb66935f78a7ae87db365d8085619..5ced6de55ea31b29b8e9e78a04cdc559
  
  package os
  
-diff --git a/src/os/root_qnx.go b/src/os/root_qnx.go
-new file mode 100644
-index 0000000000000000000000000000000000000000..06d1acce00cdf33e8d8ff30d81b91ce8dfd773eb
---- /dev/null
-+++ b/src/os/root_qnx.go
-@@ -0,0 +1,205 @@
-+// Copyright 2026 The Go Authors. All rights reserved.
-+// Use of this source code is governed by a BSD-style
-+// license that can be found in the LICENSE file.
-+
-+// This is root_js.go for QNX 6.5, which also has no openat: Root is
-+// implemented by resolving each path under the root with Lstat and
-+// Readlink, with the TOCTOU caveat noted below.
-+
-+package os
-+
-+import (
-+	"errors"
-+	"slices"
-+	"syscall"
-+)
-+
-+// QNX resolves ".." in a path lexically, before following symlinks: with
-+// a => b/c, "a/../x" is "x", not "b/x". So a name checked by walking it
-+// component by component, as below, must not be handed to the kernel as
-+// it is: the kernel could resolve it to another file, even outside the
-+// root ("a/../../x" is outside, while the walk finds root/x). rootPath
-+// returns the path the walk resolved, with no symlink and no ".." left
-+// in its directories, which the kernel resolves the same way.
-+//
-+// Operations that follow a symlink in the final component use rootPath,
-+// which resolves it too: OpenFile, OpenRoot, Stat, Chmod, Chown and
-+// Chtimes. Operations on the final component itself use rootPathLstat,
-+// which leaves it as it is: Lstat, Readlink, Remove, RemoveAll, Rename,
-+// Link, Symlink, Lchown, Mkdir and MkdirAll.
-+//
-+// rootPathLstat leaves a final "." for the kernel, and QNX's rename accepts
-+// it: Rename("d/.", n) renames d, where Linux fails with EBUSY. That stays
-+// inside the root, as no ".." reaches the kernel. Rename(".", n) fails, as
-+// the root cannot move into itself.
-+//
-+// Due to the lack of openat, this is subject to TOCTOU races when
-+// symlinks change during the resolution process.
-+
-+// rootPath checks that name does not escape the root, and returns the
-+// path to use for it.
-+func rootPath(r *Root, name string) (string, error) {
-+	return resolveInRoot(r, name, false)
-+}
-+
-+// rootPathLstat is rootPath, without resolving a symlink in the final
-+// path component.
-+func rootPathLstat(r *Root, name string) (string, error) {
-+	return resolveInRoot(r, name, true)
-+}
-+
-+// rootOpenPath is rootPath for OpenFile with flag. O_CREATE|O_EXCL never
-+// follows a symlink in the final component.
-+func rootOpenPath(r *Root, name string, flag int) (string, error) {
-+	if flag&(O_CREATE|O_EXCL) == O_CREATE|O_EXCL {
-+		return rootPathLstat(r, name)
-+	}
-+	return rootPath(r, name)
-+}
-+
-+// rootMkdirAllRawFallback reports whether MkdirAll may use name as it is
-+// after checking it failed (with ENOTDIR, say), so that MkdirAll reports
-+// the error with its exact path. Only without "..": the kernel follows
-+// the same symlinks as the walk, but resolves ".." differently.
-+func rootMkdirAllRawFallback(name string) bool {
-+	parts, _, err := splitPathInRoot(name, nil, nil)
-+	if err != nil {
-+		return false
-+	}
-+	for _, p := range parts {
-+		if p == ".." {
-+			return false
-+		}
-+	}
-+	return true
-+}
-+
-+// rootMkdirAllPath returns the path for MkdirAll. A symlink as the final
-+// component is followed, as os.MkdirAll does, if it leads to a directory
-+// inside the root (MkdirAll then has nothing to do); a dangling one is
-+// an error, rather than a directory made at its target.
-+func rootMkdirAllPath(r *Root, name string) (string, error) {
-+	lpath, err := rootPathLstat(r, name)
-+	if err != nil {
-+		return "", err
-+	}
-+	if fi, err := Lstat(lpath); err != nil || fi.Mode()&ModeSymlink == 0 {
-+		return lpath, nil
-+	}
-+	path, err := rootPath(r, name)
-+	if err != nil {
-+		return "", err
-+	}
-+	if fi, err := Stat(path); err != nil || !fi.IsDir() {
-+		return "", syscall.EEXIST
-+	}
-+	return path, nil
-+}
-+
-+func checkPathEscapes(r *Root, name string) error {
-+	_, err := resolveInRoot(r, name, false)
-+	return err
-+}
-+
-+func checkPathEscapesLstat(r *Root, name string) error {
-+	_, err := resolveInRoot(r, name, true)
-+	return err
-+}
-+
-+func resolveInRoot(r *Root, name string, lstat bool) (string, error) {
-+	if r.root.closed.Load() {
-+		return "", ErrClosed
-+	}
-+	parts, endsInSlash, err := splitPathInRoot(name, nil, nil)
-+	if err != nil {
-+		return "", err
-+	}
-+
-+	i := 0
-+	symlinks := 0
-+	base := r.root.name
-+	for i < len(parts) {
-+		if parts[i] == ".." {
-+			// Resolve one or more parent ("..") path components.
-+			end := i + 1
-+			for end < len(parts) && parts[end] == ".." {
-+				end++
-+			}
-+			count := end - i
-+			if count > i {
-+				return "", errPathEscapes
-+			}
-+			parts = slices.Delete(parts, i-count, end)
-+			i -= count
-+			base = r.root.name
-+			for j := range i {
-+				base = joinPath(base, parts[j])
-+			}
-+			continue
-+		}
-+
-+		part := parts[i]
-+		if i == len(parts)-1 {
-+			if lstat && !endsInSlash {
-+				return withSlash(joinPath(base, part), endsInSlash), nil
-+			}
-+		}
-+
-+		next := joinPath(base, part)
-+		fi, err := Lstat(next)
-+		if err != nil {
-+			if IsNotExist(err) {
-+				// The rest cannot be resolved. A ".." in it would
-+				// take the kernel back out of this missing
-+				// directory (maybe out of the root) where the
-+				// walk cannot follow: fail as a physical walk
-+				// would.
-+				for _, p := range parts[i+1:] {
-+					if p == ".." {
-+						return "", syscall.ENOENT
-+					}
-+				}
-+				for _, p := range parts[i+1:] {
-+					next = joinPath(next, p)
-+				}
-+				return withSlash(next, endsInSlash), nil
-+			}
-+			return "", underlyingError(err)
-+		}
-+		if fi.Mode()&ModeSymlink != 0 {
-+			link, err := Readlink(next)
-+			if err != nil {
-+				return "", errPathEscapes
-+			}
-+			symlinks++
-+			if symlinks > rootMaxSymlinks {
-+				return "", errors.New("too many symlinks")
-+			}
-+			newparts, newEndsInSlash, err := splitPathInRoot(link, parts[:i], parts[i+1:])
-+			if err != nil {
-+				return "", err
-+			}
-+			if i == len(parts)-1 && newEndsInSlash {
-+				endsInSlash = true
-+			}
-+			parts = newparts
-+			continue
-+		}
-+		if !fi.IsDir() && i < len(parts)-1 {
-+			return "", syscall.ENOTDIR
-+		}
-+
-+		base = next
-+		i++
-+	}
-+	return withSlash(base, endsInSlash), nil
-+}
-+
-+// withSlash returns path, with a trailing slash if slash is set, so that
-+// the kernel still requires a directory there.
-+func withSlash(path string, slash bool) string {
-+	if slash && !IsPathSeparator(path[len(path)-1]) {
-+		return path + "/"
-+	}
-+	return path
-+}
 diff --git a/src/os/root_unix.go b/src/os/root_unix.go
-index 36db082e4f36d83b47cdb8d35d7ef8895f788ba5..5b936746d6d4460118f9ae596992b080aa81bccf 100644
+index 36db082e..5b936746 100644
 --- a/src/os/root_unix.go
 +++ b/src/os/root_unix.go
 @@ -2,7 +2,7 @@
@@ -3444,7 +2298,7 @@ index 36db082e4f36d83b47cdb8d35d7ef8895f788ba5..5b936746d6d4460118f9ae596992b080
  
 diff --git a/src/os/stat_qnx.go b/src/os/stat_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..c00b5e2b35ff73e6979a4d86a82177bfcbb2eac9
+index 00000000..c00b5e2b
 --- /dev/null
 +++ b/src/os/stat_qnx.go
 @@ -0,0 +1,51 @@
@@ -3500,7 +2354,7 @@ index 0000000000000000000000000000000000000000..c00b5e2b35ff73e6979a4d86a82177bf
 +	return time.Unix(ts.Sec, ts.Nsec)
 +}
 diff --git a/src/os/statat_other.go b/src/os/statat_other.go
-index 673ae21ac1fc18d45caf670dc555c7760909a847..df5a09388489aca05808e7a2201319da66a4e244 100644
+index 673ae21a..df5a0938 100644
 --- a/src/os/statat_other.go
 +++ b/src/os/statat_other.go
 @@ -2,7 +2,7 @@
@@ -3514,10 +2368,10 @@ index 673ae21ac1fc18d45caf670dc555c7760909a847..df5a09388489aca05808e7a2201319da
  
 diff --git a/src/os/sys_qnx.go b/src/os/sys_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..9e1d415824e175fa4e8bc99e0690a0652e8c6b41
+index 00000000..e3962383
 --- /dev/null
 +++ b/src/os/sys_qnx.go
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,29 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -3542,63 +2396,13 @@ index 0000000000000000000000000000000000000000..9e1d415824e175fa4e8bc99e0690a065
 +	}
 +	return string(buf[:n]), nil
 +}
-diff --git a/src/os/unlink_qnx.go b/src/os/unlink_qnx.go
-new file mode 100644
-index 0000000000000000000000000000000000000000..ee9f29201a682fb322859fc8d6a1e25695a11c8d
---- /dev/null
-+++ b/src/os/unlink_qnx.go
-@@ -0,0 +1,29 @@
-+// Copyright 2026 The Go Authors. All rights reserved.
-+// Use of this source code is governed by a BSD-style
-+// license that can be found in the LICENSE file.
 +
-+package os
-+
-+import (
-+	"internal/poll"
-+	"syscall"
-+)
-+
-+// unlink removes the name. The name of a Unix socket is removed with no
-+// other socket call of this process in progress: io-pkt stops answering
-+// for good if one is unlinked while it serves another socket request
-+// (see internal/poll/socklock_qnx.go). Go never removes the name of a
-+// datagram socket itself, so programs using one call Remove on it.
-+func unlink(name string) error {
-+	// The lstat is itself a request to io-pkt if name is a socket.
-+	var st syscall.Stat_t
-+	poll.SockRLock()
-+	err := ignoringEINTR(func() error {
-+		return syscall.Lstat(name, &st)
-+	})
-+	poll.SockRUnlock()
-+	if err == nil && st.Mode&syscall.S_IFMT == syscall.S_IFSOCK {
-+		return poll.UnlinkSocket(name)
-+	}
-+	return syscall.Unlink(name)
++func checkPathEscapes(r *Root, name string) error {
++	return errPathEscapes
 +}
-diff --git a/src/os/unlink_unix.go b/src/os/unlink_unix.go
-new file mode 100644
-index 0000000000000000000000000000000000000000..910dac87d8a1c9f65f2169434de0b2bf1a917244
---- /dev/null
-+++ b/src/os/unlink_unix.go
-@@ -0,0 +1,14 @@
-+// Copyright 2026 The Go Authors. All rights reserved.
-+// Use of this source code is governed by a BSD-style
-+// license that can be found in the LICENSE file.
-+
-+//go:build (unix && !qnx) || (js && wasm) || wasip1
-+
-+package os
-+
-+import "syscall"
-+
-+// unlink removes the name.
-+func unlink(name string) error {
-+	return syscall.Unlink(name)
-+}
++func checkPathEscapesLstat(r *Root, name string) error { return errPathEscapes }
 diff --git a/src/os/user/cgo_lookup_unix.go b/src/os/user/cgo_lookup_unix.go
-index 1c9a289672133a878ceea26a783ed025f0088ab4..92da244498cad7e591f6a215387e0dc0f615bc67 100644
+index 1c9a2896..92da2444 100644
 --- a/src/os/user/cgo_lookup_unix.go
 +++ b/src/os/user/cgo_lookup_unix.go
 @@ -68,9 +68,11 @@ func lookupUnixUid(uid int) (*User, error) {
@@ -3626,7 +2430,7 @@ index 1c9a289672133a878ceea26a783ed025f0088ab4..92da244498cad7e591f6a215387e0dc0
  	return sp
  }
 diff --git a/src/os/wait_unimp.go b/src/os/wait_unimp.go
-index 810e35da63815b54ed540c46ca77ebd95fb5f828..86934045e7d59e696bd87f7442610cc4e7f7c333 100644
+index 810e35da..86934045 100644
 --- a/src/os/wait_unimp.go
 +++ b/src/os/wait_unimp.go
 @@ -5,7 +5,7 @@
@@ -3639,7 +2443,7 @@ index 810e35da63815b54ed540c46ca77ebd95fb5f828..86934045e7d59e696bd87f7442610cc4
  package os
  
 diff --git a/src/runtime/asm_amd64.s b/src/runtime/asm_amd64.s
-index 559fe25adce6e8b5f7f5924fd87c2948e52b08cd..610f540543675d309776d90c97d72e958736e109 100644
+index 559fe25a..610f5405 100644
 --- a/src/runtime/asm_amd64.s
 +++ b/src/runtime/asm_amd64.s
 @@ -237,6 +237,10 @@ needtls:
@@ -3654,7 +2458,7 @@ index 559fe25adce6e8b5f7f5924fd87c2948e52b08cd..610f540543675d309776d90c97d72e95
  	// skip TLS setup on OpenBSD
  	JMP ok
 diff --git a/src/runtime/cgo/cgo.go b/src/runtime/cgo/cgo.go
-index 1b87fcc8ec594fc5399f9073ef39bf7492332949..cd393ff89f9d4d9abc72b7023c45dd5028543618 100644
+index 1b87fcc8..cd393ff8 100644
 --- a/src/runtime/cgo/cgo.go
 +++ b/src/runtime/cgo/cgo.go
 @@ -31,6 +31,7 @@ package cgo
@@ -3667,7 +2471,7 @@ index 1b87fcc8ec594fc5399f9073ef39bf7492332949..cd393ff89f9d4d9abc72b7023c45dd50
  */
 diff --git a/src/runtime/cgo/gcc_netpoll_qnx.c b/src/runtime/cgo/gcc_netpoll_qnx.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..5f4f8462ca0b4083419ade2e39e1b860eb43ba19
+index 00000000..5f4f8462
 --- /dev/null
 +++ b/src/runtime/cgo/gcc_netpoll_qnx.c
 @@ -0,0 +1,128 @@
@@ -3800,7 +2604,7 @@ index 0000000000000000000000000000000000000000..5f4f8462ca0b4083419ade2e39e1b860
 +	}
 +}
 diff --git a/src/runtime/cgo/gcc_unix.c b/src/runtime/cgo/gcc_unix.c
-index f606675339911cd129f527be0015fa0ca2b10aff..f7a2320333b9f294231f142a444ae94a8a2f7cd3 100644
+index f6066753..f7a23203 100644
 --- a/src/runtime/cgo/gcc_unix.c
 +++ b/src/runtime/cgo/gcc_unix.c
 @@ -23,7 +23,14 @@ _cgo_set_stacklo(G *g)
@@ -3819,7 +2623,7 @@ index f606675339911cd129f527be0015fa0ca2b10aff..f7a2320333b9f294231f142a444ae94a
  	// Sanity check the results now, rather than getting a
  	// morestack on g0 crash.
 diff --git a/src/runtime/cgo/pthread_unix.c b/src/runtime/cgo/pthread_unix.c
-index d38045fdaa30605d06020ebb7c4912d801715be1..d6afcc75adb2ecbdc1b33a94a82e11b9f8f5fe1e 100644
+index d38045fd..d6afcc75 100644
 --- a/src/runtime/cgo/pthread_unix.c
 +++ b/src/runtime/cgo/pthread_unix.c
 @@ -15,6 +15,44 @@
@@ -3878,7 +2682,7 @@ index d38045fdaa30605d06020ebb7c4912d801715be1..d6afcc75adb2ecbdc1b33a94a82e11b9
  	pthread_attr_getstack(&attr, &addr, &size); // low address
 diff --git a/src/runtime/cgo/qnxpulse_qnx.go b/src/runtime/cgo/qnxpulse_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..c185e5fc12a5cc5fa10f0b95a28d0d2f8d7738d2
+index 00000000..c185e5fc
 --- /dev/null
 +++ b/src/runtime/cgo/qnxpulse_qnx.go
 @@ -0,0 +1,15 @@
@@ -3899,7 +2703,7 @@ index 0000000000000000000000000000000000000000..c185e5fc12a5cc5fa10f0b95a28d0d2f
 +var _cgo_qnx_netpoll = &x_cgo_qnx_netpoll
 diff --git a/src/runtime/defs_qnx_amd64.go b/src/runtime/defs_qnx_amd64.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..164dbf4e3de42c2b39cc1da3eee60b946aa067fb
+index 00000000..164dbf4e
 --- /dev/null
 +++ b/src/runtime/defs_qnx_amd64.go
 @@ -0,0 +1,160 @@
@@ -4064,7 +2868,7 @@ index 0000000000000000000000000000000000000000..164dbf4e3de42c2b39cc1da3eee60b94
 +	it_value    timeval
 +}
 diff --git a/src/runtime/export_pipe_test.go b/src/runtime/export_pipe_test.go
-index 0583039982ebbc909af45356c4770f8311a1d5f2..e7e7db8dea1533f9b20407cf2790806a8aaf0880 100644
+index 05830399..e7e7db8d 100644
 --- a/src/runtime/export_pipe_test.go
 +++ b/src/runtime/export_pipe_test.go
 @@ -2,7 +2,7 @@
@@ -4077,7 +2881,7 @@ index 0583039982ebbc909af45356c4770f8311a1d5f2..e7e7db8dea1533f9b20407cf2790806a
  package runtime
  
 diff --git a/src/runtime/lock_sema.go b/src/runtime/lock_sema.go
-index 3e1b07b918b62eeca5705be699c4ae49b6ce61e1..3fed9fb4976674ef2e48bc5061b7e59d11da6e6c 100644
+index 3e1b07b9..3fed9fb4 100644
 --- a/src/runtime/lock_sema.go
 +++ b/src/runtime/lock_sema.go
 @@ -2,7 +2,7 @@
@@ -4091,7 +2895,7 @@ index 3e1b07b918b62eeca5705be699c4ae49b6ce61e1..3fed9fb4976674ef2e48bc5061b7e59d
  
 diff --git a/src/runtime/mem_qnx.go b/src/runtime/mem_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..dcae313bb6608dc3bc03f9029eda3c538cb39ece
+index 00000000..dcae313b
 --- /dev/null
 +++ b/src/runtime/mem_qnx.go
 @@ -0,0 +1,72 @@
@@ -4168,7 +2972,7 @@ index 0000000000000000000000000000000000000000..dcae313bb6608dc3bc03f9029eda3c53
 +	return true
 +}
 diff --git a/src/runtime/mmap.go b/src/runtime/mmap.go
-index 9a7b2985623d685ea2dcd2e87b3f389e29c4dfb9..24c77681ea75a0146d7beb1c77017740e882edb7 100644
+index 9a7b2985..24c77681 100644
 --- a/src/runtime/mmap.go
 +++ b/src/runtime/mmap.go
 @@ -2,7 +2,7 @@
@@ -4181,7 +2985,7 @@ index 9a7b2985623d685ea2dcd2e87b3f389e29c4dfb9..24c77681ea75a0146d7beb1c77017740
  package runtime
  
 diff --git a/src/runtime/nbpipe_pipe.go b/src/runtime/nbpipe_pipe.go
-index 408e1ec410fec434b125060d6470fe597d71b01a..6698f513c79320ce3c39436f0308b7dac29a1db8 100644
+index 408e1ec4..6698f513 100644
 --- a/src/runtime/nbpipe_pipe.go
 +++ b/src/runtime/nbpipe_pipe.go
 @@ -2,7 +2,7 @@
@@ -4194,7 +2998,7 @@ index 408e1ec410fec434b125060d6470fe597d71b01a..6698f513c79320ce3c39436f0308b7da
  package runtime
  
 diff --git a/src/runtime/netpoll.go b/src/runtime/netpoll.go
-index fab921e2d385bf3f6c99b3e1fe12caf5c4d51cab..8fcebeaa64ab8217831bdb4d0f81d50c31eb8846 100644
+index fab921e2..8fcebeaa 100644
 --- a/src/runtime/netpoll.go
 +++ b/src/runtime/netpoll.go
 @@ -345,7 +345,7 @@ func poll_runtime_pollWait(pd *pollDesc, mode int) int {
@@ -4208,7 +3012,7 @@ index fab921e2d385bf3f6c99b3e1fe12caf5c4d51cab..8fcebeaa64ab8217831bdb4d0f81d50c
  	for !netpollblock(pd, int32(mode), false) {
 diff --git a/src/runtime/netpoll_pulse_qnx.go b/src/runtime/netpoll_pulse_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..2e294c424f6062f64386eb3707ff9ca5715910a9
+index 00000000..2e294c42
 --- /dev/null
 +++ b/src/runtime/netpoll_pulse_qnx.go
 @@ -0,0 +1,200 @@
@@ -4414,7 +3218,7 @@ index 0000000000000000000000000000000000000000..2e294c424f6062f64386eb3707ff9ca5
 +}
 diff --git a/src/runtime/netpoll_qnx.go b/src/runtime/netpoll_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..4dbfb597650b24d17adb4adbbb104a00e2dae771
+index 00000000..4dbfb597
 --- /dev/null
 +++ b/src/runtime/netpoll_qnx.go
 @@ -0,0 +1,219 @@
@@ -4639,7 +3443,7 @@ index 0000000000000000000000000000000000000000..4dbfb597650b24d17adb4adbbb104a00
 +}
 diff --git a/src/runtime/os_qnx.go b/src/runtime/os_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..4dea38b93e50a4e7049a4f45c5017128a1996552
+index 00000000..4dea38b9
 --- /dev/null
 +++ b/src/runtime/os_qnx.go
 @@ -0,0 +1,322 @@
@@ -4965,8 +3769,22 @@ index 0000000000000000000000000000000000000000..4dea38b93e50a4e7049a4f45c5017128
 +func (tv *timeval) set_usec(value int32) {
 +	tv.tv_usec = value
 +}
+diff --git a/src/runtime/pprof/pprof_rusage.go b/src/runtime/pprof/pprof_rusage.go
+index aa429fb0..73cb93d3 100644
+--- a/src/runtime/pprof/pprof_rusage.go
++++ b/src/runtime/pprof/pprof_rusage.go
+@@ -23,6 +23,9 @@ func addMaxRSS(w io.Writer) {
+ 		rssToBytes = 1
+ 	case "illumos", "solaris":
+ 		rssToBytes = uintptr(syscall.Getpagesize())
++	case "qnx":
++		// QNX getrusage reports CPU times, not peak RSS.
++		return
+ 	default:
+ 		panic("unsupported OS")
+ 	}
 diff --git a/src/runtime/proc.go b/src/runtime/proc.go
-index b8d4d15041a54e7f60df460c58ce87582b831227..8d23f99552081ab19297bd005a531e10e6403472 100644
+index b8d4d150..8d23f995 100644
 --- a/src/runtime/proc.go
 +++ b/src/runtime/proc.go
 @@ -1843,7 +1843,7 @@ func startTheWorldWithSema(now int64, w worldStop) int64 {
@@ -4989,7 +3807,7 @@ index b8d4d15041a54e7f60df460c58ce87582b831227..8d23f99552081ab19297bd005a531e10
  	return false
 diff --git a/src/runtime/rt0_qnx_amd64.s b/src/runtime/rt0_qnx_amd64.s
 new file mode 100644
-index 0000000000000000000000000000000000000000..767a54ac91394f3b29a35f369affd99305dd1703
+index 00000000..767a54ac
 --- /dev/null
 +++ b/src/runtime/rt0_qnx_amd64.s
 @@ -0,0 +1,9 @@
@@ -5004,7 +3822,7 @@ index 0000000000000000000000000000000000000000..767a54ac91394f3b29a35f369affd993
 +	JMP _rt0_amd64(SB)
 diff --git a/src/runtime/security_qnx.go b/src/runtime/security_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..1b0b3f244b9969ff873368daecbf122e9a4a08ba
+index 00000000..1b0b3f24
 --- /dev/null
 +++ b/src/runtime/security_qnx.go
 @@ -0,0 +1,18 @@
@@ -5027,7 +3845,7 @@ index 0000000000000000000000000000000000000000..1b0b3f244b9969ff873368daecbf122e
 +	return secureMode
 +}
 diff --git a/src/runtime/signal_amd64.go b/src/runtime/signal_amd64.go
-index 8ade2088362e6c365b3d7f2d6dfea1f0f7b9e331..161fd11c7dcfd9d83f50aece5a89c2e39904b8d6 100644
+index 8ade2088..161fd11c 100644
 --- a/src/runtime/signal_amd64.go
 +++ b/src/runtime/signal_amd64.go
 @@ -2,7 +2,7 @@
@@ -5041,7 +3859,7 @@ index 8ade2088362e6c365b3d7f2d6dfea1f0f7b9e331..161fd11c7dcfd9d83f50aece5a89c2e3
  
 diff --git a/src/runtime/signal_qnx.go b/src/runtime/signal_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..cc3b99e4acc5aa2739f6ae492cb57a835ee22a65
+index 00000000..cc3b99e4
 --- /dev/null
 +++ b/src/runtime/signal_qnx.go
 @@ -0,0 +1,36 @@
@@ -5083,7 +3901,7 @@ index 0000000000000000000000000000000000000000..cc3b99e4acc5aa2739f6ae492cb57a83
 +}
 diff --git a/src/runtime/signal_qnx_amd64.go b/src/runtime/signal_qnx_amd64.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..6964f86db3310f186b50e0b5d4d291e04943ebc3
+index 00000000..6964f86d
 --- /dev/null
 +++ b/src/runtime/signal_qnx_amd64.go
 @@ -0,0 +1,52 @@
@@ -5140,7 +3958,7 @@ index 0000000000000000000000000000000000000000..6964f86db3310f186b50e0b5d4d291e0
 +func (c *sigctxt) set_rip(value uint64) { c.regs().Rip = value }
 +func (c *sigctxt) set_rsp(value uint64) { c.regs().Rsp = value }
 diff --git a/src/runtime/stubs2.go b/src/runtime/stubs2.go
-index 39bde15b1caa18093865ea1dc29e217344e47eaa..5107d2712e8887eb3d9dcfbddd1bcc673e89d893 100644
+index 39bde15b..5107d271 100644
 --- a/src/runtime/stubs2.go
 +++ b/src/runtime/stubs2.go
 @@ -2,7 +2,7 @@
@@ -5153,7 +3971,7 @@ index 39bde15b1caa18093865ea1dc29e217344e47eaa..5107d2712e8887eb3d9dcfbddd1bcc67
  package runtime
  
 diff --git a/src/runtime/stubs3.go b/src/runtime/stubs3.go
-index c3749f34eddac484519b04a749eb2572dce7c8f3..9e7aee32dcc1427eab10f60fbccde9055a6310de 100644
+index c3749f34..9e7aee32 100644
 --- a/src/runtime/stubs3.go
 +++ b/src/runtime/stubs3.go
 @@ -2,7 +2,7 @@
@@ -5166,7 +3984,7 @@ index c3749f34eddac484519b04a749eb2572dce7c8f3..9e7aee32dcc1427eab10f60fbccde905
  package runtime
  
 diff --git a/src/runtime/sys_libc.go b/src/runtime/sys_libc.go
-index 214e87931993af1983acf0f410c285396b47797e..8410e549f73c38ac7f520e48fdbcfc79e89e5d02 100644
+index 214e8793..8410e549 100644
 --- a/src/runtime/sys_libc.go
 +++ b/src/runtime/sys_libc.go
 @@ -2,7 +2,7 @@
@@ -5180,7 +3998,7 @@ index 214e87931993af1983acf0f410c285396b47797e..8410e549f73c38ac7f520e48fdbcfc79
  
 diff --git a/src/runtime/sys_qnx.go b/src/runtime/sys_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..9558199e2e50f2198387e059b937d76d35067b45
+index 00000000..9558199e
 --- /dev/null
 +++ b/src/runtime/sys_qnx.go
 @@ -0,0 +1,408 @@
@@ -5594,7 +4412,7 @@ index 0000000000000000000000000000000000000000..9558199e2e50f2198387e059b937d76d
 +//go:cgo_import_dynamic libc_posix_madvise posix_madvise "libc.so.6"
 diff --git a/src/runtime/sys_qnx_amd64.s b/src/runtime/sys_qnx_amd64.s
 new file mode 100644
-index 0000000000000000000000000000000000000000..09dd22bc364aed1bd507aa6594a1c5640e21655d
+index 00000000..09dd22bc
 --- /dev/null
 +++ b/src/runtime/sys_qnx_amd64.s
 @@ -0,0 +1,495 @@
@@ -6095,7 +4913,7 @@ index 0000000000000000000000000000000000000000..09dd22bc364aed1bd507aa6594a1c564
 +	RET
 diff --git a/src/runtime/syscall_qnx_amd64.go b/src/runtime/syscall_qnx_amd64.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..a0299c7060d7832030180bb2d878b05851c04046
+index 00000000..a0299c70
 --- /dev/null
 +++ b/src/runtime/syscall_qnx_amd64.go
 @@ -0,0 +1,161 @@
@@ -6262,7 +5080,7 @@ index 0000000000000000000000000000000000000000..a0299c7060d7832030180bb2d878b058
 +}
 diff --git a/src/runtime/syscall_qnx_amd64.s b/src/runtime/syscall_qnx_amd64.s
 new file mode 100644
-index 0000000000000000000000000000000000000000..6c6ad7fb1d5df4c905abc49627f33bbaf685930f
+index 00000000..6c6ad7fb
 --- /dev/null
 +++ b/src/runtime/syscall_qnx_amd64.s
 @@ -0,0 +1,344 @@
@@ -6611,7 +5429,7 @@ index 0000000000000000000000000000000000000000..6c6ad7fb1d5df4c905abc49627f33bba
 +	XORL	AX, AX        // no error (it's ignored anyway)
 +	RET
 diff --git a/src/runtime/timestub2.go b/src/runtime/timestub2.go
-index 336bac4b98e4ce4077329f6a2e50c62d7edce1f2..7825f77b9a503bf92eb756994b88241faa883e8b 100644
+index 336bac4b..7825f77b 100644
 --- a/src/runtime/timestub2.go
 +++ b/src/runtime/timestub2.go
 @@ -2,7 +2,7 @@
@@ -6625,20 +5443,25 @@ index 336bac4b98e4ce4077329f6a2e50c62d7edce1f2..7825f77b9a503bf92eb756994b88241f
  
 diff --git a/src/syscall/exec_qnx.go b/src/syscall/exec_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..638b9f0994ea8883c8a79fa4e49aef123e4ad1d7
+index 00000000..6da563b1
 --- /dev/null
 +++ b/src/syscall/exec_qnx.go
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,264 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
 +
 +package syscall
 +
-+import "runtime"
++import (
++	"internal/abi"
++	"runtime"
++	"unsafe"
++)
 +
-+// SysProcAttr describes process options for QNX. The spawn backend
-+// supports creating a session or setting a process group.
++// SysProcAttr describes process options for QNX. Simple launches use QNX
++// spawn(); launches with Dir, Chroot, Credential, or controlling-TTY options
++// use fork and execve.
 +type SysProcAttr struct {
 +	Chroot     string
 +	Credential *Credential
@@ -6651,14 +5474,22 @@ index 0000000000000000000000000000000000000000..638b9f0994ea8883c8a79fa4e49aef12
 +	Pgid       int
 +}
 +
++// Implemented in runtime package.
++func runtime_BeforeFork()
++func runtime_AfterFork()
++func runtime_AfterForkInChild()
++
 +func Close(fd int) error { return closeFD(fd) }
 +
 +func forkAndExecInChild(argv0 *byte, argv, envv []*byte, chroot, dir *byte, attr *ProcAttr, sys *SysProcAttr, pipe int) (int, Errno) {
-+	if chroot != nil || dir != nil || sys.Credential != nil || sys.Setctty ||
-+		sys.Noctty || sys.Foreground || (sys.Setsid && sys.Setpgid) {
-+		return 0, ENOTSUP
++	if chroot == nil && dir == nil && sys.Credential == nil && !sys.Setctty &&
++		!sys.Noctty && !sys.Foreground && !(sys.Setsid && sys.Setpgid) {
++		return spawnInChild(argv0, argv, envv, attr, sys)
 +	}
++	return forkAndExecInChildFork(argv0, argv, envv, chroot, dir, attr, sys, pipe)
++}
 +
++func spawnInChild(argv0 *byte, argv, envv []*byte, attr *ProcAttr, sys *SysProcAttr) (int, Errno) {
 +	// On QNX, a zero-length map inherits all parent descriptors without
 +	// FD_CLOEXEC. Use a closed slot to represent an empty descriptor table.
 +	fdMap := make([]int32, max(1, len(attr.Files)))
@@ -6697,9 +5528,191 @@ index 0000000000000000000000000000000000000000..638b9f0994ea8883c8a79fa4e49aef12
 +	return pid, 0
 +}
 +
++//go:norace
++func forkAndExecInChildFork(argv0 *byte, argv, envv []*byte, chroot, dir *byte, attr *ProcAttr, sys *SysProcAttr, pipe int) (pid int, err1 Errno) {
++	var (
++		r1              uintptr
++		nextfd          int
++		i               int
++		pgrp            _C_int
++		cred            *Credential
++		ngroups, groups uintptr
++	)
++
++	rlim := origRlimitNofile.Load()
++
++	fd := make([]int, len(attr.Files))
++	nextfd = len(attr.Files)
++	for i, ufd := range attr.Files {
++		if nextfd < int(ufd) {
++			nextfd = int(ufd)
++		}
++		fd[i] = int(ufd)
++	}
++	nextfd++
++
++	runtime_BeforeFork()
++	r1, _, err1 = rawSyscall(abi.FuncPCABI0(libc_fork_trampoline), 0, 0, 0)
++	if err1 != 0 {
++		runtime_AfterFork()
++		return 0, err1
++	}
++	if r1 != 0 {
++		runtime_AfterFork()
++		return int(r1), 0
++	}
++
++	// Child process: no allocations or scheduler calls from here on.
++	if sys.Setsid {
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_setsid_trampoline), 0, 0, 0)
++		if err1 != 0 {
++			goto childerror
++		}
++	}
++
++	if sys.Setpgid || sys.Foreground {
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_setpgid_trampoline), 0, uintptr(sys.Pgid), 0)
++		if err1 != 0 {
++			goto childerror
++		}
++	}
++
++	if sys.Foreground {
++		pgrp = _C_int(sys.Pgid)
++		if pgrp == 0 {
++			r1, _, err1 = rawSyscall(abi.FuncPCABI0(libc_getpid_trampoline), 0, 0, 0)
++			if err1 != 0 {
++				goto childerror
++			}
++			pgrp = _C_int(r1)
++		}
++		tiocspgrp := int32(TIOCSPGRP)
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_ioctl_trampoline), uintptr(sys.Ctty), uintptr(uint32(tiocspgrp)), uintptr(unsafe.Pointer(&pgrp)))
++		if err1 != 0 {
++			goto childerror
++		}
++	}
++
++	runtime_AfterForkInChild()
++
++	if chroot != nil {
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_chroot_trampoline), uintptr(unsafe.Pointer(chroot)), 0, 0)
++		if err1 != 0 {
++			goto childerror
++		}
++	}
++
++	if cred = sys.Credential; cred != nil {
++		ngroups = uintptr(len(cred.Groups))
++		groups = uintptr(0)
++		if ngroups > 0 {
++			groups = uintptr(unsafe.Pointer(&cred.Groups[0]))
++		}
++		if !cred.NoSetGroups {
++			_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_setgroups_trampoline), ngroups, groups, 0)
++			if err1 != 0 {
++				goto childerror
++			}
++		}
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_setgid_trampoline), uintptr(cred.Gid), 0, 0)
++		if err1 != 0 {
++			goto childerror
++		}
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_setuid_trampoline), uintptr(cred.Uid), 0, 0)
++		if err1 != 0 {
++			goto childerror
++		}
++	}
++
++	if dir != nil {
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_chdir_trampoline), uintptr(unsafe.Pointer(dir)), 0, 0)
++		if err1 != 0 {
++			goto childerror
++		}
++	}
++
++	if pipe < nextfd {
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_dup2_trampoline), uintptr(pipe), uintptr(nextfd), 0)
++		if err1 != 0 {
++			goto childerror
++		}
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_fcntl_trampoline), uintptr(nextfd), F_SETFD, FD_CLOEXEC)
++		if err1 != 0 {
++			goto childerror
++		}
++		pipe = nextfd
++		nextfd++
++	}
++	for i = 0; i < len(fd); i++ {
++		if fd[i] >= 0 && fd[i] < i {
++			if nextfd == pipe {
++				nextfd++
++			}
++			_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_dup2_trampoline), uintptr(fd[i]), uintptr(nextfd), 0)
++			if err1 != 0 {
++				goto childerror
++			}
++			_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_fcntl_trampoline), uintptr(nextfd), F_SETFD, FD_CLOEXEC)
++			if err1 != 0 {
++				goto childerror
++			}
++			fd[i] = nextfd
++			nextfd++
++		}
++	}
++
++	for i = 0; i < len(fd); i++ {
++		if fd[i] == -1 {
++			rawSyscall(abi.FuncPCABI0(libc_close_trampoline), uintptr(i), 0, 0)
++			continue
++		}
++		if fd[i] == i {
++			_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_fcntl_trampoline), uintptr(fd[i]), F_SETFD, 0)
++			if err1 != 0 {
++				goto childerror
++			}
++			continue
++		}
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_dup2_trampoline), uintptr(fd[i]), uintptr(i), 0)
++		if err1 != 0 {
++			goto childerror
++		}
++	}
++
++	for i = len(fd); i < 3; i++ {
++		rawSyscall(abi.FuncPCABI0(libc_close_trampoline), uintptr(i), 0, 0)
++	}
++
++	if sys.Noctty {
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_ioctl_trampoline), 0, uintptr(TIOCNOTTY), 0)
++		if err1 != 0 {
++			goto childerror
++		}
++	}
++
++	if sys.Setctty {
++		_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_ioctl_trampoline), uintptr(sys.Ctty), uintptr(TIOCSCTTY), 0)
++		if err1 != 0 {
++			goto childerror
++		}
++	}
++
++	if rlim != nil {
++		rawSyscall(abi.FuncPCABI0(libc_setrlimit_trampoline), uintptr(RLIMIT_NOFILE), uintptr(unsafe.Pointer(rlim)), 0)
++	}
++
++	_, _, err1 = rawSyscall(abi.FuncPCABI0(libc_execve_trampoline), uintptr(unsafe.Pointer(argv0)), uintptr(unsafe.Pointer(&argv[0])), uintptr(unsafe.Pointer(&envv[0])))
++
++childerror:
++	rawSyscall(abi.FuncPCABI0(libc_write_trampoline), uintptr(pipe), uintptr(unsafe.Pointer(&err1)), unsafe.Sizeof(err1))
++	for {
++		rawSyscall(abi.FuncPCABI0(libc__exit_trampoline), 253, 0, 0)
++	}
++}
++
 +func forkAndExecFailureCleanup(attr *ProcAttr, sys *SysProcAttr) {}
 diff --git a/src/syscall/exec_unix.go b/src/syscall/exec_unix.go
-index b830057dff80a322940e300549cb9f277de1adfd..8fa32c3320cb7e04f816b8cfbdb0ed57540687b7 100644
+index b830057d..8fa32c33 100644
 --- a/src/syscall/exec_unix.go
 +++ b/src/syscall/exec_unix.go
 @@ -290,7 +290,7 @@ func Exec(argv0 string, argv []string, envv []string) (err error) {
@@ -6713,7 +5726,7 @@ index b830057dff80a322940e300549cb9f277de1adfd..8fa32c3320cb7e04f816b8cfbdb0ed57
  
 diff --git a/src/syscall/export_qnx_test.go b/src/syscall/export_qnx_test.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..9b342068a2ee57a2a15578e4e6ce959900cf7d6d
+index 00000000..9b342068
 --- /dev/null
 +++ b/src/syscall/export_qnx_test.go
 @@ -0,0 +1,10 @@
@@ -6728,7 +5741,7 @@ index 0000000000000000000000000000000000000000..9b342068a2ee57a2a15578e4e6ce9599
 +	Tcsetpgrp = tcsetpgrp
 +)
 diff --git a/src/syscall/flock_bsd.go b/src/syscall/flock_bsd.go
-index 3be2656be7a9a6d6597a6c8fbd9700345d2af1be..84aaaac215063e8d565ae20a1e9c53950d406c62 100644
+index 3be2656b..84aaaac2 100644
 --- a/src/syscall/flock_bsd.go
 +++ b/src/syscall/flock_bsd.go
 @@ -2,7 +2,7 @@
@@ -6741,7 +5754,7 @@ index 3be2656be7a9a6d6597a6c8fbd9700345d2af1be..84aaaac215063e8d565ae20a1e9c5395
  package syscall
  
 diff --git a/src/syscall/forkpipe.go b/src/syscall/forkpipe.go
-index 1f4292f686e403de10d6f33f202cffcb5d4c408a..bb8d9589d210e3c17238040af168041a1af68a58 100644
+index 1f4292f6..bb8d9589 100644
 --- a/src/syscall/forkpipe.go
 +++ b/src/syscall/forkpipe.go
 @@ -2,7 +2,7 @@
@@ -6754,7 +5767,7 @@ index 1f4292f686e403de10d6f33f202cffcb5d4c408a..bb8d9589d210e3c17238040af168041a
  package syscall
  
 diff --git a/src/syscall/linkname_libc.go b/src/syscall/linkname_libc.go
-index f5a60f9529ff847bd75f4a14216883a5fa1afb42..ed2db7cec781cd84878affd75cab6b2f18ea2bf9 100644
+index f5a60f95..ed2db7ce 100644
 --- a/src/syscall/linkname_libc.go
 +++ b/src/syscall/linkname_libc.go
 @@ -2,7 +2,7 @@
@@ -6768,7 +5781,7 @@ index f5a60f9529ff847bd75f4a14216883a5fa1afb42..ed2db7cec781cd84878affd75cab6b2f
  
 diff --git a/src/syscall/linkname_qnx.go b/src/syscall/linkname_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..366589e013f5883b9f789ca18b0d6115af167263
+index 00000000..366589e0
 --- /dev/null
 +++ b/src/syscall/linkname_qnx.go
 @@ -0,0 +1,16 @@
@@ -6788,610 +5801,8 @@ index 0000000000000000000000000000000000000000..366589e013f5883b9f789ca18b0d6115
 +
 +// Used by internal/syscall/unix.
 +//go:linkname fchmodat
-diff --git a/src/syscall/mkall.sh b/src/syscall/mkall.sh
-index 2671fd709e3c6aaa35c96b463eb68b78c14b1a4f..0d4f9af3dcdbe906dbdb1a51e38637be968478b1 100755
---- a/src/syscall/mkall.sh
-+++ b/src/syscall/mkall.sh
-@@ -84,6 +84,9 @@ zsysctl="zsysctl_$GOOSARCH.go"
- mksysnum=
- mktypes=
- mkasm=
-+mkasserts=
-+# How to run the generator programs. They always run on the build host.
-+gorun="go run"
- run="sh"
- 
- case "$1" in
-@@ -375,6 +378,44 @@ plan9_386)
- 	mksysnum="./mksysnum_plan9.sh /n/sources/plan9/sys/src/libc/9syscall/sys.h"
- 	mktypes="XXX"
- 	;;
-+qnx_386)
-+	# Generated on a non-QNX build host: CC is a C compiler for i386 QNX
-+	# 6.5 with its headers, and GORUN runs the helper program on a QNX
-+	# machine.
-+	# 64-bit off_t, ino_t and blkcnt_t, like every other Go port. These must
-+	# be set on the command line; see types_qnx.go.
-+	mkerrors="$mkerrors -m32 -D_FILE_OFFSET_BITS=64 -D_QNX_SOURCE"
-+	mksyscall="./mksyscall.pl -l32 -qnx"
-+	mksysnum=
-+	mktypes="GOARCH=$GOARCH go tool cgo -godefs -- -fsigned-char -D_FILE_OFFSET_BITS=64 -D_QNX_SOURCE"
-+	# These files are generated on a non-QNX build host, so the helper
-+	# programs must be built for the host, not for qnx/386. (mkpost.go
-+	# only reformats for qnx.)
-+	gorun="GOOS=$(go env GOHOSTOS) GOARCH=$(go env GOHOSTARCH) go run"
-+	mkasm="$gorun mkasm.go"
-+	# Check ztypes against $CC and write the C assertion file.
-+	mkasserts="$gorun mkasserts_qnx.go -types types_qnx.go -ztypes ztypes_$GOOSARCH.go -o zasserts_$GOOSARCH.h -- -fsigned-char -D_FILE_OFFSET_BITS=64 -D_QNX_SOURCE"
-+	;;
-+qnx_arm)
-+	# Generated on a non-QNX build host from the QNX 6.5 ARM headers (the
-+	# oldest supported system): CC is a C compiler for ARM QNX 6.5 with
-+	# those headers, and GORUN runs the helper program on a QNX machine.
-+	# 64-bit off_t, ino_t and blkcnt_t, as on every Go port; set on the
-+	# command line (see types_qnx.go). ARM aligns 64-bit fields to 8
-+	# bytes, so struct offsets differ from qnx/386 even where the fields
-+	# are the same; mkasserts checks them against the headers.
-+	# The errors[] and signals[] string tables in zerrors are strerror and
-+	# signal names for numbers that do not depend on the CPU, so they are
-+	# generated on a QNX 6.5 machine of any architecture (they equal the
-+	# qnx/386 tables).
-+	mkerrors="$mkerrors -marm -D_FILE_OFFSET_BITS=64 -D_QNX_SOURCE"
-+	mksyscall="./mksyscall.pl -l32 -qnx -arm"
-+	mksysnum=
-+	mktypes="GOARCH=$GOARCH go tool cgo -godefs -- -fsigned-char -D_FILE_OFFSET_BITS=64 -D_QNX_SOURCE"
-+	gorun="GOOS=$(go env GOHOSTOS) GOARCH=$(go env GOHOSTARCH) go run"
-+	mkasm="$gorun mkasm.go"
-+	mkasserts="$gorun mkasserts_qnx.go -types types_qnx.go -ztypes ztypes_$GOOSARCH.go -o zasserts_$GOOSARCH.h -- -fsigned-char -D_FILE_OFFSET_BITS=64 -D_QNX_SOURCE"
-+	;;
- solaris_amd64)
- 	mksyscall="./mksyscall_libc.pl -solaris"
- 	mkerrors="$mkerrors -m64"
-@@ -405,7 +446,8 @@ esac
- 	if [ -n "$mktypes" ]; then
- 		# ztypes_$GOOSARCH.go could be erased before "go run mkpost.go" is called.
- 		# Therefore, "go run" tries to recompile syscall package but ztypes is empty and it fails.
--		echo "$mktypes types_$GOOS.go |go run mkpost.go >ztypes_$GOOSARCH.go.NEW && mv ztypes_$GOOSARCH.go.NEW ztypes_$GOOSARCH.go";
-+		echo "$mktypes types_$GOOS.go |$gorun mkpost.go >ztypes_$GOOSARCH.go.NEW && mv ztypes_$GOOSARCH.go.NEW ztypes_$GOOSARCH.go";
- 	fi
-+	if [ -n "$mkasserts" ]; then echo "$mkasserts"; fi
- 	if [ -n "$mkasm" ]; then echo "$mkasm $GOOS $GOARCH"; fi
- ) | $run
-diff --git a/src/syscall/mkasserts_qnx.go b/src/syscall/mkasserts_qnx.go
-new file mode 100644
-index 0000000000000000000000000000000000000000..5d64d84c76add8b8265823697b98c1dd734f93ac
---- /dev/null
-+++ b/src/syscall/mkasserts_qnx.go
-@@ -0,0 +1,527 @@
-+// Copyright 2026 The Go Authors. All rights reserved.
-+// Use of this source code is governed by a BSD-style
-+// license that can be found in the LICENSE file.
-+
-+//go:build ignore
-+
-+// mkasserts_qnx checks the struct layouts that cgo -godefs generated for QNX
-+// against the C compiler, and writes a C header of compile-time assertions so
-+// the check can be repeated by any C compiler for the target. (A header, not
-+// a .c file: the go command rejects .c files in a package that does not use
-+// cgo.)
-+//
-+//	go run mkasserts_qnx.go -types types_qnx.go -ztypes ztypes_qnx_386.go \
-+//		-o zasserts_qnx_386.h -- <C compiler flags>
-+//
-+// $CC must be a C compiler for i386 QNX 6.5 with its headers, such as
-+// the SDP's qcc.
-+//
-+// The C flags must include -D_FILE_OFFSET_BITS=64. It cannot be a #define
-+// in the types_qnx.go preamble: cgo's prolog includes <stddef.h> first, and
-+// the QNX headers fix the width of off_t, ino_t and blkcnt_t on first
-+// inclusion, so a later #define silently yields the 32-bit struct stat (60
-+// bytes in Go against 72 in C, which this program would reject).
-+//
-+// For every "type T C.x" in -types it compiles the cgo preamble with $CC -g,
-+// reads the layout of x from DWARF, and compares size, field offsets and field
-+// sizes with the Go type T as laid out by the gc compiler for GOARCH=386. Any
-+// difference is an error. It also finds 8-byte fields that Go only aligns to
-+// 4 bytes, and adds a comment to those fields in -ztypes, because they must
-+// never be passed to sync/atomic.
-+package main
-+
-+import (
-+	"bytes"
-+	"debug/dwarf"
-+	"debug/elf"
-+	"flag"
-+	"fmt"
-+	"go/ast"
-+	"go/format"
-+	"go/importer"
-+	"go/parser"
-+	"go/token"
-+	"go/types"
-+	"log"
-+	"os"
-+	"os/exec"
-+	"path/filepath"
-+	"sort"
-+	"strings"
-+)
-+
-+var (
-+	typesFile  = flag.String("types", "types_qnx.go", "cgo -godefs input")
-+	ztypesFile = flag.String("ztypes", "", "cgo -godefs output to check and annotate")
-+	outFile    = flag.String("o", "", "C assertion file to write")
-+	goarch     = flag.String("goarch", "386", "GOARCH whose layout rules apply")
-+)
-+
-+// A mapping is one "type Name C.ctype" declaration.
-+type mapping struct {
-+	goName string
-+	ctype  string // C spelling: "struct stat", "sigset_t"
-+}
-+
-+type member struct {
-+	name   string
-+	offset int64
-+	size   int64
-+}
-+
-+type clayout struct {
-+	size     int64
-+	align    int64 // 0 if DWARF does not say
-+	members  []member
-+	isStruct bool
-+}
-+
-+func main() {
-+	log.SetFlags(0)
-+	log.SetPrefix("mkasserts_qnx: ")
-+	flag.Parse()
-+	if *ztypesFile == "" || *outFile == "" {
-+		log.Fatal("need -ztypes and -o")
-+	}
-+	cflags := flag.Args()
-+
-+	preamble, maps := readTypes(*typesFile)
-+	golay := goLayouts(*ztypesFile)
-+	clay := cLayouts(preamble, maps, cflags)
-+
-+	var asserts bytes.Buffer
-+	var errs []string
-+	annot := map[string]map[string]string{} // Go type -> field -> comment
-+	n := 0
-+	chk := func(cond, what string) {
-+		n++
-+		fmt.Fprintf(&asserts, "typedef char chk_%d[(%s) ? 1 : -1]; /* %s */\n", n, cond, what)
-+	}
-+
-+	for _, m := range maps {
-+		g, ok := golay[m.goName]
-+		if !ok {
-+			continue // a constant or a type godefs did not emit
-+		}
-+		c := clay[m.goName]
-+		if g.size != c.size {
-+			errs = append(errs, fmt.Sprintf("%s: Go size %d, C sizeof(%s) %d", m.goName, g.size, m.ctype, c.size))
-+		}
-+		chk(fmt.Sprintf("sizeof(%s) == %d", m.ctype, g.size), m.goName)
-+		if !c.isStruct || g.st == nil {
-+			continue
-+		}
-+		cm := c.members
-+		for i := 0; i < g.st.NumFields(); i++ {
-+			f := g.st.Field(i)
-+			if strings.HasPrefix(f.Name(), "Pad_cgo_") || f.Name() == "_" {
-+				continue
-+			}
-+			if len(cm) == 0 {
-+				errs = append(errs, fmt.Sprintf("%s.%s: no matching C member", m.goName, f.Name()))
-+				break
-+			}
-+			mem := cm[0]
-+			cm = cm[1:]
-+			if !sameName(f.Name(), mem.name) {
-+				errs = append(errs, fmt.Sprintf("%s.%s: next C member is %s", m.goName, f.Name(), mem.name))
-+				break
-+			}
-+			goff, gsz := g.offsets[i], g.sizes[i]
-+			if goff != mem.offset || gsz != mem.size {
-+				errs = append(errs, fmt.Sprintf("%s.%s: Go offset %d size %d, C %s.%s offset %d size %d",
-+					m.goName, f.Name(), goff, gsz, m.ctype, mem.name, mem.offset, mem.size))
-+			}
-+			chk(fmt.Sprintf("offsetof(%s, %s) == %d", m.ctype, mem.name, goff), m.goName+"."+f.Name())
-+			chk(fmt.Sprintf("sizeof(((%s *)0)->%s) == %d", m.ctype, mem.name, gsz), m.goName+"."+f.Name())
-+			if gsz == 8 && is64(f.Type()) && goff%8 != 0 {
-+				setAnnot(annot, m.goName, f.Name(), "not 8-byte aligned: never use with sync/atomic")
-+			}
-+		}
-+		if len(cm) > 0 {
-+			var names []string
-+			for _, x := range cm {
-+				names = append(names, x.name)
-+			}
-+			errs = append(errs, fmt.Sprintf("%s: C members with no Go field: %s", m.goName, strings.Join(names, ", ")))
-+		}
-+		if c.align > g.align {
-+			// C places this struct on a stricter boundary than Go will.
-+			for i := 0; i < g.st.NumFields(); i++ {
-+				f := g.st.Field(i)
-+				if g.sizes[i] == 8 && is64(f.Type()) {
-+					setAnnot(annot, m.goName, f.Name(), fmt.Sprintf(
-+						"C aligns %s to %d bytes, Go to %d: never use with sync/atomic", m.ctype, c.align, g.align))
-+				}
-+			}
-+		}
-+	}
-+	if len(errs) > 0 {
-+		for _, e := range errs {
-+			log.Print(e)
-+		}
-+		log.Fatalf("%d layout mismatches between %s and $CC", len(errs), *ztypesFile)
-+	}
-+
-+	var out bytes.Buffer
-+	fmt.Fprintf(&out, "// Code generated by mkasserts_qnx.go; DO NOT EDIT.\n\n")
-+	fmt.Fprintf(&out, "// Compile-time checks that the struct layouts in %s match the C\n", filepath.Base(*ztypesFile))
-+	fmt.Fprintf(&out, "// headers. Any C compiler for the target must accept this file:\n")
-+	fmt.Fprintf(&out, "//\t$CC %s -fsyntax-only %s\n\n", strings.Join(cflags, " "), filepath.Base(*outFile))
-+	out.WriteString("#include <stddef.h>\n")
-+	out.WriteString(preamble)
-+	out.WriteString("\n")
-+	out.Write(asserts.Bytes())
-+	if err := os.WriteFile(*outFile, out.Bytes(), 0o666); err != nil {
-+		log.Fatal(err)
-+	}
-+	// Prove the file itself compiles.
-+	run(append(append([]string{}, cflags...), "-fsyntax-only", *outFile)...)
-+
-+	annotate(*ztypesFile, annot)
-+	fmt.Fprintf(os.Stderr, "mkasserts_qnx: %d types, %d assertions, %d annotated fields\n", len(maps), n, countAnnot(annot))
-+}
-+
-+func setAnnot(a map[string]map[string]string, t, f, c string) {
-+	if a[t] == nil {
-+		a[t] = map[string]string{}
-+	}
-+	if _, ok := a[t][f]; !ok {
-+		a[t][f] = c
-+	}
-+}
-+
-+func countAnnot(a map[string]map[string]string) int {
-+	n := 0
-+	for _, m := range a {
-+		n += len(m)
-+	}
-+	return n
-+}
-+
-+// sameName reports whether goName is what cgo -godefs makes of C member cname:
-+// the common prefix up to the first '_' may be dropped ("st_ino" -> "Ino"),
-+// the first letter is upper-cased, and names starting with '_' get an "X"
-+// ("__bits" -> "X__bits").
-+func sameName(goName, cname string) bool {
-+	if strings.EqualFold(goName, cname) || strings.HasPrefix(cname, "_") && goName == "X"+cname {
-+		return true
-+	}
-+	if i := strings.Index(cname, "_"); i >= 0 && strings.EqualFold(goName, cname[i+1:]) {
-+		return true
-+	}
-+	return false
-+}
-+
-+func is64(t types.Type) bool {
-+	b, ok := t.Underlying().(*types.Basic)
-+	if !ok {
-+		return false
-+	}
-+	switch b.Kind() {
-+	case types.Int64, types.Uint64, types.Float64, types.Complex64:
-+		return true
-+	}
-+	return false
-+}
-+
-+// readTypes returns the cgo preamble of the -types file and its C type mappings.
-+func readTypes(file string) (string, []mapping) {
-+	fset := token.NewFileSet()
-+	f, err := parser.ParseFile(fset, file, nil, parser.ParseComments)
-+	if err != nil {
-+		log.Fatal(err)
-+	}
-+	var preamble string
-+	for _, imp := range f.Imports {
-+		if imp.Path.Value == `"C"` {
-+			d := findGenDecl(f, imp)
-+			if d != nil && d.Doc != nil {
-+				preamble = d.Doc.Text()
-+			}
-+		}
-+	}
-+	if preamble == "" {
-+		log.Fatalf("%s: no cgo preamble", file)
-+	}
-+	var maps []mapping
-+	for _, d := range f.Decls {
-+		gd, ok := d.(*ast.GenDecl)
-+		if !ok || gd.Tok != token.TYPE {
-+			continue
-+		}
-+		for _, s := range gd.Specs {
-+			ts := s.(*ast.TypeSpec)
-+			sel, ok := ts.Type.(*ast.SelectorExpr)
-+			if !ok {
-+				continue
-+			}
-+			if x, ok := sel.X.(*ast.Ident); !ok || x.Name != "C" {
-+				continue
-+			}
-+			maps = append(maps, mapping{ts.Name.Name, cSpelling(sel.Sel.Name)})
-+		}
-+	}
-+	return preamble, maps
-+}
-+
-+func findGenDecl(f *ast.File, imp *ast.ImportSpec) *ast.GenDecl {
-+	for _, d := range f.Decls {
-+		if gd, ok := d.(*ast.GenDecl); ok {
-+			for _, s := range gd.Specs {
-+				if s == imp {
-+					return gd
-+				}
-+			}
-+		}
-+	}
-+	return nil
-+}
-+
-+func cSpelling(sel string) string {
-+	for _, p := range []string{"struct_", "union_", "enum_"} {
-+		if strings.HasPrefix(sel, p) {
-+			return strings.TrimSuffix(p, "_") + " " + sel[len(p):]
-+		}
-+	}
-+	switch sel {
-+	case "longlong":
-+		return "long long"
-+	case "ulonglong":
-+		return "unsigned long long"
-+	case "uint":
-+		return "unsigned int"
-+	case "ulong":
-+		return "unsigned long"
-+	case "ushort":
-+		return "unsigned short"
-+	case "schar":
-+		return "signed char"
-+	case "uchar":
-+		return "unsigned char"
-+	}
-+	return sel
-+}
-+
-+type golayout struct {
-+	size, align int64
-+	st          *types.Struct
-+	offsets     []int64
-+	sizes       []int64
-+}
-+
-+// goLayouts type-checks the generated file on its own and lays out every
-+// named type the way gc does for -goarch.
-+func goLayouts(file string) map[string]golayout {
-+	fset := token.NewFileSet()
-+	f, err := parser.ParseFile(fset, file, nil, 0)
-+	if err != nil {
-+		log.Fatal(err)
-+	}
-+	conf := types.Config{Importer: importer.Default(), Error: func(error) {}}
-+	pkg, _ := conf.Check("syscall", fset, []*ast.File{f}, nil)
-+	sizes := types.SizesFor("gc", *goarch)
-+	out := map[string]golayout{}
-+	for _, name := range pkg.Scope().Names() {
-+		tn, ok := pkg.Scope().Lookup(name).(*types.TypeName)
-+		if !ok {
-+			continue
-+		}
-+		t := tn.Type()
-+		l := golayout{size: sizes.Sizeof(t), align: sizes.Alignof(t)}
-+		if st, ok := t.Underlying().(*types.Struct); ok {
-+			l.st = st
-+			var fs []*types.Var
-+			for i := 0; i < st.NumFields(); i++ {
-+				fs = append(fs, st.Field(i))
-+				l.sizes = append(l.sizes, sizes.Sizeof(st.Field(i).Type()))
-+			}
-+			l.offsets = sizes.Offsetsof(fs)
-+		}
-+		out[name] = l
-+	}
-+	return out
-+}
-+
-+// cLayouts compiles the preamble plus one variable per mapped type with $CC -g
-+// and reads the layouts back from DWARF.
-+func cLayouts(preamble string, maps []mapping, cflags []string) map[string]clayout {
-+	dir, err := os.MkdirTemp("", "mkasserts")
-+	if err != nil {
-+		log.Fatal(err)
-+	}
-+	defer os.RemoveAll(dir)
-+	var src bytes.Buffer
-+	src.WriteString(preamble)
-+	for _, m := range maps {
-+		fmt.Fprintf(&src, "%s __mkasserts_%s;\n", m.ctype, m.goName)
-+	}
-+	cfile := filepath.Join(dir, "layout.c")
-+	ofile := filepath.Join(dir, "layout.o")
-+	if err := os.WriteFile(cfile, src.Bytes(), 0o666); err != nil {
-+		log.Fatal(err)
-+	}
-+	run(append(append([]string{}, cflags...), "-g", "-c", "-o", ofile, cfile)...)
-+
-+	ef, err := elf.Open(ofile)
-+	if err != nil {
-+		log.Fatal(err)
-+	}
-+	d, err := ef.DWARF()
-+	if err != nil {
-+		log.Fatal(err)
-+	}
-+	out := map[string]clayout{}
-+	r := d.Reader()
-+	for {
-+		e, err := r.Next()
-+		if err != nil {
-+			log.Fatal(err)
-+		}
-+		if e == nil {
-+			break
-+		}
-+		if e.Tag != dwarf.TagVariable {
-+			continue
-+		}
-+		name, _ := e.Val(dwarf.AttrName).(string)
-+		goName, ok := strings.CutPrefix(name, "__mkasserts_")
-+		if !ok {
-+			continue
-+		}
-+		off, _ := e.Val(dwarf.AttrType).(dwarf.Offset)
-+		t, err := d.Type(off)
-+		if err != nil {
-+			log.Fatal(err)
-+		}
-+		out[goName] = layoutOf(d, off, t)
-+	}
-+	for _, m := range maps {
-+		if _, ok := out[m.goName]; !ok {
-+			log.Fatalf("no DWARF for %s (%s)", m.goName, m.ctype)
-+		}
-+	}
-+	return out
-+}
-+
-+func layoutOf(d *dwarf.Data, off dwarf.Offset, t dwarf.Type) clayout {
-+	for {
-+		td, ok := t.(*dwarf.TypedefType)
-+		if !ok {
-+			break
-+		}
-+		t = td.Type
-+	}
-+	l := clayout{size: t.Size(), align: dwarfAlign(d, off)}
-+	st, ok := t.(*dwarf.StructType)
-+	if !ok {
-+		return l
-+	}
-+	l.isStruct = true
-+	for _, f := range st.Field {
-+		if f.BitSize != 0 {
-+			log.Fatalf("%s.%s: bit fields are not supported", st.StructName, f.Name)
-+		}
-+		l.members = append(l.members, member{f.Name, f.ByteOffset, f.Type.Size()})
-+	}
-+	sort.SliceStable(l.members, func(i, j int) bool { return l.members[i].offset < l.members[j].offset })
-+	return l
-+}
-+
-+// dwarfAlign returns the largest DW_AT_alignment on the type at off (after
-+// following typedefs) or on its members, or 0. QNX's _Int64t and _Uint64t
-+// carry aligned(8), which shows up here.
-+func dwarfAlign(d *dwarf.Data, off dwarf.Offset) int64 {
-+	r := d.Reader()
-+	var e *dwarf.Entry
-+	for {
-+		r.Seek(off)
-+		var err error
-+		if e, err = r.Next(); err != nil || e == nil {
-+			return 0
-+		}
-+		if e.Tag != dwarf.TagTypedef {
-+			break
-+		}
-+		next, ok := e.Val(dwarf.AttrType).(dwarf.Offset)
-+		if !ok {
-+			return 0
-+		}
-+		off = next
-+	}
-+	var max int64
-+	if a, ok := e.Val(dwarf.AttrAlignment).(int64); ok && a > max {
-+		max = a
-+	}
-+	if e.Tag != dwarf.TagStructType || !e.Children {
-+		return max
-+	}
-+	for {
-+		c, err := r.Next()
-+		if err != nil || c == nil || c.Tag == 0 {
-+			break
-+		}
-+		if a, ok := c.Val(dwarf.AttrAlignment).(int64); ok && a > max {
-+			max = a
-+		}
-+		if c.Children {
-+			r.SkipChildren()
-+		}
-+	}
-+	return max
-+}
-+
-+// annotate adds a line comment to each listed field in the generated Go file.
-+func annotate(file string, annot map[string]map[string]string) {
-+	if len(annot) == 0 {
-+		return
-+	}
-+	fset := token.NewFileSet()
-+	f, err := parser.ParseFile(fset, file, nil, parser.ParseComments)
-+	if err != nil {
-+		log.Fatal(err)
-+	}
-+	for _, d := range f.Decls {
-+		gd, ok := d.(*ast.GenDecl)
-+		if !ok || gd.Tok != token.TYPE {
-+			continue
-+		}
-+		for _, s := range gd.Specs {
-+			ts := s.(*ast.TypeSpec)
-+			st, ok := ts.Type.(*ast.StructType)
-+			fields := annot[ts.Name.Name]
-+			if !ok || fields == nil {
-+				continue
-+			}
-+			for _, fl := range st.Fields.List {
-+				for _, n := range fl.Names {
-+					if c, ok := fields[n.Name]; ok && fl.Comment == nil {
-+						fl.Comment = &ast.CommentGroup{List: []*ast.Comment{{Slash: fl.End(), Text: "// " + c}}}
-+						f.Comments = append(f.Comments, fl.Comment)
-+					}
-+				}
-+			}
-+		}
-+	}
-+	sort.Slice(f.Comments, func(i, j int) bool { return f.Comments[i].Pos() < f.Comments[j].Pos() })
-+	var buf bytes.Buffer
-+	if err := format.Node(&buf, fset, f); err != nil {
-+		log.Fatal(err)
-+	}
-+	if err := os.WriteFile(file, buf.Bytes(), 0o666); err != nil {
-+		log.Fatal(err)
-+	}
-+}
-+
-+func run(args ...string) {
-+	cc := os.Getenv("CC")
-+	if cc == "" {
-+		log.Fatal("$CC must be the target C compiler")
-+	}
-+	cmd := exec.Command(cc, args...)
-+	cmd.Stdout = os.Stderr
-+	cmd.Stderr = os.Stderr
-+	if err := cmd.Run(); err != nil {
-+		log.Fatalf("%s %s: %v", cc, strings.Join(args, " "), err)
-+	}
-+}
 diff --git a/src/syscall/mkerrors.sh b/src/syscall/mkerrors.sh
-index ddd55332efd5e23fcbfcd50fe32eea86639ff1ed..90f768f7abd70ef96cf92457661f5510311067a3 100755
+index ddd55332..90f768f7 100755
 --- a/src/syscall/mkerrors.sh
 +++ b/src/syscall/mkerrors.sh
 @@ -19,6 +19,10 @@ if [[ "$GOOS" -eq "solaris" ]]; then
@@ -7564,7 +5975,7 @@ index ddd55332efd5e23fcbfcd50fe32eea86639ff1ed..90f768f7abd70ef96cf92457661f5510
  	echo -E "
 diff --git a/src/syscall/mkqnx.sh b/src/syscall/mkqnx.sh
 new file mode 100755
-index 0000000000000000000000000000000000000000..59ec9f90fd4acea8cb065bb043f44b19d7cdfa07
+index 00000000..59ec9f90
 --- /dev/null
 +++ b/src/syscall/mkqnx.sh
 @@ -0,0 +1,43 @@
@@ -7612,7 +6023,7 @@ index 0000000000000000000000000000000000000000..59ec9f90fd4acea8cb065bb043f44b19
 +	cp -- "$file" "$src/$file"
 +done
 diff --git a/src/syscall/mksyscall.pl b/src/syscall/mksyscall.pl
-index 6be94c9c44f0657808baa18d5a92ae508815a429..64055e765b1bb2d31403fabd93ebaae2098e0497 100755
+index 6be94c9c..64055e76 100755
 --- a/src/syscall/mksyscall.pl
 +++ b/src/syscall/mksyscall.pl
 @@ -27,6 +27,7 @@ my $_32bit = "";
@@ -7709,7 +6120,7 @@ index 6be94c9c44f0657808baa18d5a92ae508815a429..64055e765b1bb2d31403fabd93ebaae2
  		}
  	}
 diff --git a/src/syscall/rlimit.go b/src/syscall/rlimit.go
-index 3812303febb791760b1a32c3828d1004d562ce92..c1c835634c1bf3ccbc8a7496f7255ca4e64af2c1 100644
+index 3812303f..c1c83563 100644
 --- a/src/syscall/rlimit.go
 +++ b/src/syscall/rlimit.go
 @@ -7,6 +7,7 @@
@@ -7733,7 +6144,7 @@ index 3812303febb791760b1a32c3828d1004d562ce92..c1c835634c1bf3ccbc8a7496f7255ca4
  	if err := Getrlimit(RLIMIT_NOFILE, &lim); err == nil && lim.Max > 0 && lim.Cur < lim.Max-1 {
  		origRlimitNofile.Store(&lim)
 diff --git a/src/syscall/sockcmsg_unix_other.go b/src/syscall/sockcmsg_unix_other.go
-index 845bd9df9909706db00bce26b4b2b9be74529b47..dc5a9102ff247eb037d9e837cf7c1cae3c217d46 100644
+index 845bd9df..dc5a9102 100644
 --- a/src/syscall/sockcmsg_unix_other.go
 +++ b/src/syscall/sockcmsg_unix_other.go
 @@ -2,7 +2,7 @@
@@ -7747,10 +6158,10 @@ index 845bd9df9909706db00bce26b4b2b9be74529b47..dc5a9102ff247eb037d9e837cf7c1cae
  
 diff --git a/src/syscall/syscall_qnx.go b/src/syscall/syscall_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..bda2d7c075425f4c002139b3945223fb02cdc800
+index 00000000..fe430fac
 --- /dev/null
 +++ b/src/syscall/syscall_qnx.go
-@@ -0,0 +1,759 @@
+@@ -0,0 +1,756 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -8387,10 +6798,6 @@ index 0000000000000000000000000000000000000000..bda2d7c075425f4c002139b3945223fb
 +	}
 +	msg.Iov = &iov
 +	msg.Iovlen = 1
-+	if len(oob) > 0 {
-+		// Control data may carry descriptors (SCM_RIGHTS), which io-pkt
-+		// passes on through the bracketed path; see runtime/blockop_qnx.go.
-+	}
 +	if n, err = sendmsg(fd, &msg, flags); err != nil {
 +		return 0, err
 +	}
@@ -8447,6 +6854,7 @@ index 0000000000000000000000000000000000000000..bda2d7c075425f4c002139b3945223fb
 +//sys	Fstat(fd int, stat *Stat_t) (err error) = SYS_fstat
 +//sys	Fsync(fd int) (err error)
 +//sys	Ftruncate(fd int, length int64) (err error) = SYS_ftruncate
++//sysnb	fork() (pid int, err error)
 +//sysnb	Getegid() (egid int)
 +//sysnb	Geteuid() (uid int)
 +//sysnb	Getgid() (gid int)
@@ -8512,7 +6920,7 @@ index 0000000000000000000000000000000000000000..bda2d7c075425f4c002139b3945223fb
 +//sysnb	exit(res int) (err error) = SYS__exit
 diff --git a/src/syscall/syscall_qnx_amd64.go b/src/syscall/syscall_qnx_amd64.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..8c0ec03c976e6635610a1192d991a8a7985cec4e
+index 00000000..8c0ec03c
 --- /dev/null
 +++ b/src/syscall/syscall_qnx_amd64.go
 @@ -0,0 +1,25 @@
@@ -8543,7 +6951,7 @@ index 0000000000000000000000000000000000000000..8c0ec03c976e6635610a1192d991a8a7
 +}
 diff --git a/src/syscall/syscall_qnx_test.go b/src/syscall/syscall_qnx_test.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..ccce09d2b9da825c9240d710a1fedc52593149ac
+index 00000000..ccce09d2
 --- /dev/null
 +++ b/src/syscall/syscall_qnx_test.go
 @@ -0,0 +1,19 @@
@@ -8568,7 +6976,7 @@ index 0000000000000000000000000000000000000000..ccce09d2b9da825c9240d710a1fedc52
 +}
 diff --git a/src/syscall/types_qnx.go b/src/syscall/types_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..638247d6023f07ed1cacee0535ede34da9b4ad41
+index 00000000..da9ed682
 --- /dev/null
 +++ b/src/syscall/types_qnx.go
 @@ -0,0 +1,233 @@
@@ -8757,7 +7165,7 @@ index 0000000000000000000000000000000000000000..638247d6023f07ed1cacee0535ede34d
 +
 +type FdSet C.fd_set
 +
-+// Routing and interface messages (io-pkt is derived from NetBSD)
++// Routing and interface messages
 +
 +const (
 +	SizeofIfMsghdr  = C.sizeof_struct_if_msghdr
@@ -8807,7 +7215,7 @@ index 0000000000000000000000000000000000000000..638247d6023f07ed1cacee0535ede34d
 +)
 diff --git a/src/syscall/zerrors_qnx_amd64.go b/src/syscall/zerrors_qnx_amd64.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..5f5e00ecf8f07f924d00ca6bb4406d4727467e75
+index 00000000..5f5e00ec
 --- /dev/null
 +++ b/src/syscall/zerrors_qnx_amd64.go
 @@ -0,0 +1,1566 @@
@@ -10379,10 +8787,10 @@ index 0000000000000000000000000000000000000000..5f5e00ecf8f07f924d00ca6bb4406d47
 +}
 diff --git a/src/syscall/zsyscall_qnx_amd64.go b/src/syscall/zsyscall_qnx_amd64.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..55eea2d139f33e4777bd61c4faf4ed04219cccb5
+index 00000000..e2683831
 --- /dev/null
 +++ b/src/syscall/zsyscall_qnx_amd64.go
-@@ -0,0 +1,1902 @@
+@@ -0,0 +1,1920 @@
 +// mksyscall.pl -qnx -tags qnx,amd64 syscall_qnx.go syscall_qnx_amd64.go
 +// Code generated by the command above; DO NOT EDIT.
 +
@@ -11122,6 +9530,24 @@ index 0000000000000000000000000000000000000000..55eea2d139f33e4777bd61c4faf4ed04
 +func libc_ftruncate_trampoline()
 +
 +//go:cgo_import_dynamic libc_ftruncate ftruncate "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func fork() (pid int, err error) {
++	r0, _, e1 := rawSyscall(abi.FuncPCABI0(libc_fork_trampoline), 0, 0, 0)
++	for e1 == EINTR {
++		r0, _, e1 = rawSyscall(abi.FuncPCABI0(libc_fork_trampoline), 0, 0, 0)
++	}
++	pid = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_fork_trampoline()
++
++//go:cgo_import_dynamic libc_fork fork "libc.so.6"
 +
 +// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
 +
@@ -12287,10 +10713,10 @@ index 0000000000000000000000000000000000000000..55eea2d139f33e4777bd61c4faf4ed04
 +//go:cgo_import_dynamic libc__exit _exit "libc.so.6"
 diff --git a/src/syscall/zsyscall_qnx_amd64.s b/src/syscall/zsyscall_qnx_amd64.s
 new file mode 100644
-index 0000000000000000000000000000000000000000..502c5a58fdcc0ad928fccc4a705462b77e941376
+index 00000000..10bcc215
 --- /dev/null
 +++ b/src/syscall/zsyscall_qnx_amd64.s
-@@ -0,0 +1,213 @@
+@@ -0,0 +1,215 @@
 +// go run mkasm.go qnx amd64
 +// Code generated by the command above; DO NOT EDIT.
 +#include "textflag.h"
@@ -12384,6 +10810,8 @@ index 0000000000000000000000000000000000000000..502c5a58fdcc0ad928fccc4a705462b7
 +	JMP	libc_fsync(SB)
 +TEXT ·libc_ftruncate_trampoline(SB),NOSPLIT,$0-0
 +	JMP	libc_ftruncate(SB)
++TEXT ·libc_fork_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_fork(SB)
 +TEXT ·libc_getegid_trampoline(SB),NOSPLIT,$0-0
 +	JMP	libc_getegid(SB)
 +TEXT ·libc_geteuid_trampoline(SB),NOSPLIT,$0-0
@@ -12506,7 +10934,7 @@ index 0000000000000000000000000000000000000000..502c5a58fdcc0ad928fccc4a705462b7
 +	JMP	libc__exit(SB)
 diff --git a/src/syscall/ztypes_qnx_amd64.go b/src/syscall/ztypes_qnx_amd64.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..12e55c25c31858815c408260d7ddfe8738c67d8b
+index 00000000..12e55c25
 --- /dev/null
 +++ b/src/syscall/ztypes_qnx_amd64.go
 @@ -0,0 +1,388 @@

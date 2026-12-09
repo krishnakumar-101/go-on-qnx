@@ -1,1 +1,1 @@
-Fixture staging: 582s, exit 0.
+Fixture staging: 112s, exit 0.

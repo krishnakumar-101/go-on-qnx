@@ -1,20 +1,16 @@
 # Go standard library on QNX 8.0 (`go test -short`)
 
 - Package manifest: **381** selected, **261** with test files.
-- Package outcomes: **237 pass**, 10 fail, 0 build failure, 14 with no tests passed, 120 with no test files, 0 without a terminal result, 0 runner failure.
-- Top-level test, example and fuzz-seed-driver outcomes: **7452 passed**, 110 failed, 470 skipped (subtests are not counted separately).
+- Package outcomes: **241 pass**, 6 fail, 0 build failure, 14 with no tests passed, 120 with no test files, 0 without a terminal result, 0 runner failure.
+- Top-level test, example and fuzz-seed-driver outcomes: **7508 passed**, 88 failed, 477 skipped (subtests are not counted separately).
 
 | Package | Result | Passed | Failed | Skipped | Failing tests |
 | --- | --- | ---: | ---: | ---: | --- |
-| `go/build` | fail | 4 | 0 | 0 |  |
+| `go/printer` | fail | 21 | 1 | 0 | TestFiles |
 | `go/types` | fail | 135 | 0 | 25 |  |
-| `net/http/cgi` | fail | 12 | 20 | 0 | TestCGIBasicGet, TestCGIBasicGetAbsPath, TestCGIBasicPost, TestCGIEnvIPv6, TestChildContentType, TestChildOnlyHeaders … |
-| `net/http/httptest` | fail | 16 | 0 | 0 |  |
-| `net/http/pprof` | fail | 1 | 1 | 0 | TestHandlers |
-| `os` | fail | 165 | 80 | 24 | TestAppend, TestAppendDoesntOverwrite, TestExecutable, TestFileRDWRFlags, TestGetwdDeep, TestGetwdDeepWithPWDSet … |
-| `os/exec` | fail | 36 | 3 | 3 | TestCredentialNoSetGroups, TestExplicitPWD, TestImplicitPWD |
+| `os` | fail | 167 | 78 | 24 | TestAppend, TestAppendDoesntOverwrite, TestFileRDWRFlags, TestGetwdDeep, TestGetwdDeepWithPWDSet, TestHardLink … |
 | `runtime` | fail | 355 | 2 | 123 | TestPhysPageSize, TestTracebackSystem |
-| `runtime/pprof` | fail | 2 | 1 | 0 | TestMemoryProfiler |
+| `runtime/pprof` | fail | 3 | 4 | 1 | TestCPUProfile, TestCPUProfileInlining, TestCPUProfileMultithreaded, TestCPUProfileRecursion |
 | `syscall` | fail | 19 | 3 | 3 | TestDirent, TestDirentRepeat, TestOpenFileLimit |
 | `crypto/internal/cryptotest` | no tests passed | 0 | 0 | 1 |  |
 | `crypto/internal/fips140/aes/gcm` | no tests passed | 0 | 0 | 0 |  |
@@ -118,6 +114,7 @@
 | `flag` | pass | 29 | 0 | 0 |  |
 | `fmt` | pass | 67 | 0 | 1 |  |
 | `go/ast` | pass | 20 | 0 | 0 |  |
+| `go/build` | pass | 30 | 0 | 5 |  |
 | `go/build/constraint` | pass | 11 | 0 | 0 |  |
 | `go/constant` | pass | 16 | 0 | 0 |  |
 | `go/doc` | pass | 8 | 0 | 0 |  |
@@ -126,7 +123,6 @@
 | `go/internal/gccgoimporter` | pass | 2 | 0 | 2 |  |
 | `go/internal/srcimporter` | pass | 5 | 0 | 2 |  |
 | `go/parser` | pass | 32 | 0 | 1 |  |
-| `go/printer` | pass | 22 | 0 | 0 |  |
 | `go/scanner` | pass | 16 | 0 | 0 |  |
 | `go/token` | pass | 22 | 0 | 0 |  |
 | `go/version` | pass | 3 | 0 | 0 |  |
@@ -214,13 +210,16 @@
 | `mime/quotedprintable` | pass | 7 | 0 | 0 |  |
 | `net` | pass | 251 | 0 | 45 |  |
 | `net/http` | pass | 623 | 0 | 9 |  |
+| `net/http/cgi` | pass | 32 | 0 | 0 |  |
 | `net/http/cookiejar` | pass | 18 | 0 | 0 |  |
 | `net/http/fcgi` | pass | 8 | 0 | 0 |  |
+| `net/http/httptest` | pass | 19 | 0 | 0 |  |
 | `net/http/httptrace` | pass | 2 | 0 | 0 |  |
 | `net/http/httputil` | pass | 50 | 0 | 0 |  |
 | `net/http/internal` | pass | 10 | 0 | 1 |  |
 | `net/http/internal/ascii` | pass | 2 | 0 | 0 |  |
 | `net/http/internal/http2` | pass | 396 | 0 | 5 |  |
+| `net/http/pprof` | pass | 3 | 0 | 1 |  |
 | `net/internal/cgotest` | pass | 1 | 0 | 0 |  |
 | `net/internal/socktest` | pass | 2 | 0 | 0 |  |
 | `net/mail` | pass | 14 | 0 | 0 |  |
@@ -230,6 +229,7 @@
 | `net/smtp` | pass | 15 | 0 | 0 |  |
 | `net/textproto` | pass | 27 | 0 | 0 |  |
 | `net/url` | pass | 57 | 0 | 0 |  |
+| `os/exec` | pass | 39 | 0 | 3 |  |
 | `os/exec/internal/fdtest` | pass | 1 | 0 | 0 |  |
 | `os/signal` | pass | 19 | 0 | 1 |  |
 | `os/user` | pass | 6 | 0 | 0 |  |
