@@ -37,45 +37,6 @@ goqnx_heap_alloc_bytes 178456
 == hey on guest loopback ==
 3212fbc7eb58d8b32a0b3b7b60253848c263d5e03ffa85aa7f87f7de85ccb321  out/integrated-pulse/hey
 
-Summary:
-  Total:	0.0838 secs
-  Slowest:	0.0283 secs
-  Fastest:	0.0002 secs
-  Average:	0.0075 secs
-  Requests/sec:	954.3280
-
-  Total data:	3520 bytes
-  Size/request:	44 bytes
-
-Response time histogram:
-  0.000 [1]	|■
-  0.003 [29]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
-  0.006 [15]	|■■■■■■■■■■■■■■■■■■■■■
-  0.009 [7]	|■■■■■■■■■■
-  0.011 [6]	|■■■■■■■■
-  0.014 [8]	|■■■■■■■■■■■
-  0.017 [5]	|■■■■■■■
-  0.020 [3]	|■■■■
-  0.023 [1]	|■
-  0.026 [1]	|■
-  0.028 [4]	|■■■■■■
-
-
-Latency distribution:
-  10% in 0.0005 secs
-  25% in 0.0019 secs
-  50% in 0.0045 secs
-  75% in 0.0124 secs
-  90% in 0.0186 secs
-  95% in 0.0262 secs
-  0% in 0.0000 secs
-
-Details (average, fastest, slowest):
-  DNS+dialup:	0.0002 secs, 0.0002 secs, 0.0283 secs
-  DNS-lookup:	0.0000 secs, 0.0000 secs, 0.0000 secs
-  req write:	0.0008 secs, 0.0000 secs, 0.0202 secs
-  resp wait:	0.0053 secs, 0.0001 secs, 0.0220 secs
-  resp read:	0.0006 secs, 0.0000 secs, 0.0101 secs
-
 Status code distribution:
   [200]	80 responses
+80/80 HTTP 200
