@@ -1,0 +1,2 @@
+Packages: os internal/poll os/signal net net/http net/http/httptest net/rpc net/textproto
+Flags: -short -tags=timetzdata,qnxpulse -count=1 -p=2 -timeout=240s

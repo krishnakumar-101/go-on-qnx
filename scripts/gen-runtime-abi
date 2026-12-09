@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+checkout=${GO_QNX_GOROOT:-"$root/work/go"}
+go_bin="$checkout/bin/go"
+out=${1:-"$root/out/defs_qnx_amd64.go"}
+mkdir -p -- "$(dirname -- "$out")"
+if [[ ! -x "$go_bin" ]]; then
+    printf 'Build the patched host toolchain with scripts/build-host first.\n' >&2
+    exit 1
+fi
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+cp -- "$root/sdk/runtime-abi.go" "$tmp/runtime-abi.go"
+(
+    cd -- "$tmp"
+    PATH="$root/scripts:$PATH" GOOS=qnx GOARCH=amd64 CGO_ENABLED=1 CC=qnx-cc \
+        "$go_bin" tool cgo -godefs -- -D_QNX_SOURCE runtime-abi.go
+) | awk '
+    /^type / { type = $2 }
+    type == "stackt" && $1 == "Sp" { $1 = "ss_sp"; $2 = "uintptr" }
+    type == "stackt" && $1 == "Size" { $1 = "ss_size"; $2 = "uintptr" }
+    type == "stackt" && $1 == "Flags" { $1 = "ss_flags" }
+    type == "timeval" && $1 == "Sec" { $1 = "tv_sec" }
+    type == "timeval" && $1 == "Usec" { $1 = "tv_usec" }
+    type == "itimerval" && $1 == "Interval" { $1 = "it_interval" }
+    type == "itimerval" && $1 == "Value" { $1 = "it_value" }
+    { print }
+' | "$checkout/bin/gofmt" > "$tmp/defs.go"
+if cmp -s -- "$tmp/defs.go" "$out"; then
+    printf 'Already current: %s\n' "$out"
+else
+    mv -- "$tmp/defs.go" "$out"
+    printf 'Generated %s\n' "$out"
+fi

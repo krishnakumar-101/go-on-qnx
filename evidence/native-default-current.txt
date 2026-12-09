@@ -1,0 +1,89 @@
+Go source: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+22739bb235e431588599c4d812f7675e6adf73d2df2cbf608330c1f6bac68fdb  patches/0001-qnx-amd64.patch
+Mode: default; sample build tags: <none>
+go version go1.27.5 linux/amd64
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== hello ==
+b47fd5ea176f3675f696d61f625e75fda4a54b9a32c91773a148f6c3db8e7288  out/compat-default/hello
+Hello from Go on QNX
+
+== runtime ==
+779781253b08f38ed7e1c9d097ada35d2f31e7813e7e77fab239b697fe1f2e00  out/compat-default/runtime
+PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/amd64)
+
+== os ==
+d91c8e08d9e9fffe1180d88ce0771f089b605d4dae3e87ebca903aa9c92cb83b  out/compat-default/os
+PASS temporary file, environment, os/exec and SIGUSR1
+
+== netpoll ==
+335ea928ebcfdc6c3da61a62a88f06b61044ba2db6bc6b039d7e8366e1e62d10  out/compat-default/netpoll
+PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse
+Source: github.com/rakyll/hey@v0.1.4 (unmodified)
+Target: qnx/amd64; CGO_ENABLED=1; CC=qnx-cc
+Build flags: -tags=<none> -mod=readonly -trimpath
+Module checksum: h1:hhc8GIqHN4+rPFZvkM9lkCQGi7da0sINM83xxpFkbPA=
+go version go1.27.5 linux/amd64
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== http ==
+c95ea4a1edc28f514cd922346f53f1df00f07b7b30a6b8760767049f1b38a2c3  out/compat-default/http
+{"arch": "amd64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 22
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 180728
+
+== hey on guest loopback ==
+ec37444d4b35729deb0a7aa40ee0e5b9f10e1b67aa594ef95d59accd535c5080  out/compat-default/hey
+
+Summary:
+  Total:	0.2888 secs
+  Slowest:	0.0991 secs
+  Fastest:	0.0005 secs
+  Average:	0.0188 secs
+  Requests/sec:	277.0185
+
+  Total data:	3520 bytes
+  Size/request:	44 bytes
+
+Response time histogram:
+  0.000 [1]	|■
+  0.010 [30]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.020 [26]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.030 [7]	|■■■■■■■■■
+  0.040 [8]	|■■■■■■■■■■■
+  0.050 [5]	|■■■■■■■
+  0.060 [0]	|
+  0.070 [0]	|
+  0.079 [0]	|
+  0.089 [1]	|■
+  0.099 [2]	|■■■
+
+
+Latency distribution:
+  10% in 0.0030 secs
+  25% in 0.0060 secs
+  50% in 0.0147 secs
+  75% in 0.0277 secs
+  90% in 0.0430 secs
+  95% in 0.0493 secs
+  0% in 0.0000 secs
+
+Details (average, fastest, slowest):
+  DNS+dialup:	0.0027 secs, 0.0005 secs, 0.0991 secs
+  DNS-lookup:	0.0000 secs, 0.0000 secs, 0.0000 secs
+  req write:	0.0015 secs, 0.0000 secs, 0.0833 secs
+  resp wait:	0.0138 secs, 0.0004 secs, 0.0421 secs
+  resp read:	0.0008 secs, 0.0000 secs, 0.0119 secs
+
+Status code distribution:
+  [200]	80 responses

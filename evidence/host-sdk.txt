@@ -1,0 +1,52 @@
+Source: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+22739bb235e431588599c4d812f7675e6adf73d2df2cbf608330c1f6bac68fdb  patches/0001-qnx-amd64.patch
+go version go1.27.2 linux/amd64
+Building Go cmd/dist using <bootstrap>. (go1.27.2 linux/amd64)
+Building Go toolchain1 using <bootstrap>.
+Building Go bootstrap cmd/go (go_bootstrap) using Go toolchain1.
+Building Go toolchain2 using go_bootstrap and Go toolchain1.
+Building Go toolchain3 using go_bootstrap and Go toolchain2.
+Building packages and commands for linux/amd64.
+---
+Installed Go for linux/amd64 in <GOROOT>
+Installed commands in <GOROOT>/bin
+*** You need to add <GOROOT>/bin to your PATH.
+qnx/amd64
+ok  	internal/platform	6.700s
+ok  	cmd/internal/objabi	0.023s
+PASS compiler emitted a qnx/amd64 object
+PASS assembler encoded an amd64 TLS reference for QNX
+PASS patch reverse check after bootstrap on the pinned Go revision
+Already current: <GOROOT>/src/runtime/defs_qnx_amd64.go
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+Built out/compat-default/hello
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+Built out/compat-default/runtime
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+Built out/compat-default/os
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+Built out/compat-default/http
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+Built out/compat-default/netpoll
+Already current: <GOROOT>/src/runtime/defs_qnx_amd64.go
+Built out/compat-pulse/hello
+Built out/compat-pulse/http
+Built out/compat-pulse/netpoll
+out/compat-default/hello.elf.txt:       [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+out/compat-default/http.elf.txt:       [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+out/compat-default/netpoll.elf.txt:       [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+out/compat-default/os.elf.txt:       [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+out/compat-default/runtime.elf.txt:       [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+out/compat-pulse/hello.elf.txt:       [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+out/compat-pulse/http.elf.txt:       [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+out/compat-pulse/netpoll.elf.txt:       [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+PASS licensed QNX SDP external link checks for both pollers
+Building qnx/amd64 std with timetzdata (not execution)
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+PASS qnx/amd64 std build with timetzdata

@@ -1,0 +1,83 @@
+Codelabs base: eaddbfbcb271db18645fc760ee411c0293a30d6a
+ok	go-on-qnx-8
+ℹ️  not listed on the landing page: go-on-qnx-8 (status: draft)
+✅ codelabs-list.js generated in docs/ (20 codelabs, 1 skipped, 0 warnings)
+✔ parseFrontMatter: CRLF, trimming, stops at blank line, first colon only (12.495438ms)
+✔ parseFrontMatter: keeps URLs and stops at heading (0.487425ms)
+✔ parseFrontMatter: skips leading blank lines, returns {} for no front matter (0.683922ms)
+✔ splitList trims, drops empties, dedupes case-insensitively (2.003062ms)
+✔ locateSource: foreign absolute path, relative path, id scan, not found (6.842091ms)
+✔ locateSource ignores markdown-template.md in the id scan (2.296136ms)
+✔ buildEntry: valid front matter gives exact shape and no warnings (5.025444ms)
+✔ buildEntry: featured true, array authors, no index (5.96618ms)
+✔ buildEntry: invalid level, date and topic counts warn (1.756419ms)
+✔ buildEntry: null front matter falls back with a warning (0.609146ms)
+✔ buildEntry: missing json fields default sanely (0.383632ms)
+✔ isExcluded (0.588521ms)
+✔ validateCollection warns over 3 featured (0.718727ms)
+✔ skipReason names why a codelab is left off the page (4.546955ms)
+✔ validateCollection warns on duplicate ids and on two folders sharing one source (1.117128ms)
+✔ dates are calendar days in America/Toronto (250.188325ms)
+✔ dates are calendar days in Pacific/Honolulu (125.041489ms)
+✔ dates are calendar days in Asia/Tokyo (96.336143ms)
+✔ dates are calendar days in UTC (92.901434ms)
+✔ slugify (5.419132ms)
+✔ buildFacets orders by count then label; levels in fixed order (35.710148ms)
+✔ buildFacets omits absent levels (1.706906ms)
+✔ matches: topics and platforms are AND (5.529972ms)
+✔ matches: search tokens are ANDed, case-insensitive, across fields (6.278873ms)
+✔ facetCounts: adding to current selection; level replaces (4.652898ms)
+✔ sortLabs newest: null published last, ties by title (1.379287ms)
+✔ sortLabs shortest: duration 0 last (4.181424ms)
+✔ sortLabs az and does not mutate input (2.024534ms)
+✔ filterAndSort combines (1.20886ms)
+✔ featuredLabs: newest first, max 3, empty when none (0.927758ms)
+✔ formatDate (5.260636ms)
+✔ isNew within 30 calendar days (0.718411ms)
+✔ hash round trip (5.531441ms)
+✔ parseHash ignores unknown or invalid values (1.744683ms)
+✔ parseHash drops a level that no codelab in the data has (stale link) (1.527146ms)
+✔ isStateHash: only key=value hashes carry filter state (skip link #results does not) (2.293999ms)
+✔ landing page loads no external resources (24.581341ms)
+✔ landing page fonts are referenced by name only (2.841845ms)
+✔ index.html loads data, core, then UI scripts locally (20.894725ms)
+✔ index.html links to the current community and docs pages (17.23314ms)
+✔ backup landing page is removed (0.889786ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 975.810094
+PASS valid metadata, six rendered steps, draft excluded from landing page
+Codelab native code check: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+11e23900a7a2dd183ed201b309c38f54ae14ee55a08442f9c91e7003ecb663ed  patches/0001-qnx-amd64.patch
+247189196e74b781d97ba65f0cae47861e5c1a7d1fe4342880440b7423f4bec4  docs/codelabs/go-on-qnx-8.md
+go version go1.27.5 linux/amd64
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+Hello from qnx/amd64
+Generated <GOROOT>/src/runtime/defs_qnx_amd64.go
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+Built out/codelab-smoke/http
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== http ==
+2eeda435ddb0da0925adccc830925a39594bcdddcb3135758c905ebd7fa5acbd  out/codelab-smoke/http
+{"arch": "amd64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 18
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 181880

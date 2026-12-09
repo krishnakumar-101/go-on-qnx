@@ -1,0 +1,64 @@
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+go version go1.27.5 linux/amd64
+== runtime ==
+=== RUN   TestChan
+--- PASS: TestChan
+=== RUN   TestChanSendInterface
+--- PASS: TestChanSendInterface
+=== RUN   TestPeriodicGC
+--- PASS: TestPeriodicGC
+Native test pass events: 3
+== sync ==
+=== RUN   TestCondBroadcast
+--- PASS: TestCondBroadcast
+=== RUN   TestMutex
+--- PASS: TestMutex
+=== RUN   TestRWMutex
+--- PASS: TestRWMutex
+Native test pass events: 3
+== sync/atomic ==
+=== RUN   TestSwapUint64
+--- PASS: TestSwapUint64
+=== RUN   TestAddUint64
+--- PASS: TestAddUint64
+=== RUN   TestValue
+--- PASS: TestValue
+Native test pass events: 3
+== time ==
+=== RUN   TestSleep
+--- PASS: TestSleep
+=== RUN   TestZeroTimer
+=== RUN   TestZeroTimer/impl=chan
+--- PASS: TestZeroTimer/impl=chan
+=== RUN   TestZeroTimer/impl=func
+--- PASS: TestZeroTimer/impl=func
+=== RUN   TestZeroTimer/impl=cache
+--- PASS: TestZeroTimer/impl=cache
+--- PASS: TestZeroTimer
+=== RUN   TestTicker
+--- PASS: TestTicker
+Native test pass events: 6
+== os ==
+=== RUN   TestStat
+=== RUN   TestReadAt
+=== RUN   TestWriteAt
+--- PASS: TestStat
+--- PASS: TestWriteAt
+--- PASS: TestReadAt
+Native test pass events: 3
+== net ==
+=== RUN   TestConnAndListener
+=== RUN   TestConnAndListener/tcp
+--- PASS: TestConnAndListener/tcp
+--- PASS: TestConnAndListener
+Native test pass events: 2
+== net/http ==
+=== RUN   TestEmptyServeMux
+--- PASS: TestEmptyServeMux
+=== RUN   TestTransportUserAgent
+=== RUN   TestTransportUserAgent/h1
+--- PASS: TestTransportUserAgent/h1
+=== RUN   TestTransportUserAgent/h2
+--- PASS: TestTransportUserAgent/h2
+--- PASS: TestTransportUserAgent
+Native test pass events: 4

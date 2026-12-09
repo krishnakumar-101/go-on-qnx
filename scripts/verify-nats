@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Build an isolated copy of NATS, with our explicit downstream compatibility patch.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+(( $# == 1 )) || { printf 'Usage: bash %s path/to/nats-server-checkout\n' "$0" >&2; exit 2; }
+source "$root/scripts/stress-env"
+src=$(realpath -- "$1")
+revision=2a9066eb57ff4aa50d8e6a979bdfbd6a8b9db251
+patch="$root/patches/extra/nats-server-v2.15.3-qnx.patch"
+go_bin=$GOQNX_HOST_GOROOT/bin/go
+vm=$root/scripts/qnx-vm
+out=${GO_QNX_OUTPUT:-"$root/out/nats"}
+mkdir -p -- "$out"
+out=$(realpath -- "$out")
+work=$(mktemp -d)
+guest=
+pid=
+cleanup() {
+    local rc=$?
+    if [[ -n $guest ]]; then
+        if (( rc )); then
+            "$vm" ssh "cat $guest/server.log" </dev/null >&2 || true
+        fi
+        if [[ $pid =~ ^[1-9][0-9]*$ ]]; then
+            "$vm" ssh "kill $pid" </dev/null >/dev/null 2>&1 || true
+        fi
+        "$vm" ssh "rm -rf -- $guest" </dev/null >/dev/null || true
+    fi
+    rm -rf -- "$work"
+}
+trap cleanup EXIT
+printf 'Source: NATS v2.15.3 (%s), with downstream QNX patch\n' "$revision"
+printf 'Target: %s/%s; CGO_ENABLED=%s; CC=%s\n' "$GOOS" "$GOARCH" "$CGO_ENABLED" "$CC"
+printf 'Build flags: -mod=readonly -trimpath\n'
+(cd -- "$root" && sha256sum patches/0001-qnx-amd64.patch)
+sha256sum "$patch"
+git -C "$src" archive "$revision" | tar -x -C "$work"
+(
+    cd -- "$work"
+    git apply --check "$patch"
+    git apply "$patch"
+    export GOFLAGS= GOENV=off GOWORK=off
+    "$go_bin" build -mod=readonly -trimpath -o "$out/nats-server" .
+    "$go_bin" build -mod=readonly -trimpath -o "$out/nats-client" "$root/smoke/nats/main.go"
+    "$go_bin" list -mod=readonly -m github.com/nats-io/nats.go
+)
+"$go_bin" version
+for b in "$out/nats-server" "$out/nats-client"; do
+    sha256sum "$b"
+    LC_ALL=C readelf -l "$b" | grep -E 'Requesting program interpreter: .*/ldqnx-64\.so\.2\]'
+done
+"$vm" status
+exec 9>"$GOQNX_VM_DIR/nats-test.lock"
+flock 9
+guest=$("$vm" ssh 'umask 077; mktemp -d /data/goqnx-nats.XXXXXXXX' </dev/null)
+if [[ ! $guest =~ ^/data/goqnx-nats\.[[:alnum:]]+$ ]]; then
+    printf 'Unexpected guest directory: %s\n' "$guest" >&2
+    guest=
+    exit 1
+fi
+gzip -1 -c -- "$out/nats-server" |
+    "$vm" ssh "gzip -dc > $guest/server && chmod 700 $guest/server" 9>&-
+pid=$("$vm" ssh "cd $guest || exit 1; GOMEMLIMIT=off ./server -a 127.0.0.1 -p 14222 -m 18222 -js -sd $guest/data </dev/null >server.log 2>&1 & echo \$!" </dev/null 9>&-)
+[[ $pid =~ ^[1-9][0-9]*$ ]]
+"$vm" run "$out/nats-client" nats://127.0.0.1:14222 http://127.0.0.1:18222 </dev/null 9>&-
+"$vm" ssh "kill -0 $pid" </dev/null

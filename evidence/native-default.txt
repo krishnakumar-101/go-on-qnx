@@ -1,0 +1,95 @@
+Go source: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+11e23900a7a2dd183ed201b309c38f54ae14ee55a08442f9c91e7003ecb663ed  patches/0001-qnx-amd64.patch
+Mode: default; sample build tags: <none>
+go version go1.27.5 linux/amd64
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== hello ==
+8065b50300bd239b3a0414ee0e1e71226393022105da30e6457054babef253d1  out/integrated-default/hello
+Hello from Go on QNX
+
+== runtime ==
+e160f680809318795bdcaed05be81581a1cf41d82b3701e7bfbf223e47f6b0c8  out/integrated-default/runtime
+PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/amd64)
+
+== os ==
+a18197d99003cf42869249e0f70e357bba1d1b9079e532af918f7693ae62b9ab  out/integrated-default/os
+PASS temporary file, environment, os/exec and SIGUSR1
+
+== netpoll ==
+c52c3cd55fd408b502720c583342078a68a3d1eb8ee3d4b5a2c0e7ba445bba52  out/integrated-default/netpoll
+PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+=== RUN   TestQNXDirectoryFD
+--- PASS: TestQNXDirectoryFD (0.02s)
+PASS
+ok  	os	4.019s
+Source: github.com/rakyll/hey@v0.1.4 (unmodified)
+Target: qnx/amd64; CGO_ENABLED=1; CC=qnx-cc
+Build flags: -tags=<none> -mod=readonly -trimpath
+Module checksum: h1:hhc8GIqHN4+rPFZvkM9lkCQGi7da0sINM83xxpFkbPA=
+go version go1.27.5 linux/amd64
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== http ==
+2eeda435ddb0da0925adccc830925a39594bcdddcb3135758c905ebd7fa5acbd  out/integrated-default/http
+{"arch": "amd64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 18
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 179864
+
+== hey on guest loopback ==
+7e0e6ee2c6938b57a0c4337861d9f717f9524ce8c13a8cf236bae4eeb800e0d2  out/integrated-default/hey
+
+Summary:
+  Total:	0.2384 secs
+  Slowest:	0.1061 secs
+  Fastest:	0.0008 secs
+  Average:	0.0217 secs
+  Requests/sec:	335.6353
+
+  Total data:	3520 bytes
+  Size/request:	44 bytes
+
+Response time histogram:
+  0.001 [1]	|■
+  0.011 [33]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.022 [22]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.032 [16]	|■■■■■■■■■■■■■■■■■■■
+  0.043 [1]	|■
+  0.053 [0]	|
+  0.064 [0]	|
+  0.075 [1]	|■
+  0.085 [0]	|
+  0.096 [1]	|■
+  0.106 [5]	|■■■■■■
+
+
+Latency distribution:
+  10% in 0.0063 secs
+  25% in 0.0076 secs
+  50% in 0.0142 secs
+  75% in 0.0251 secs
+  90% in 0.0325 secs
+  95% in 0.0984 secs
+  0% in 0.0000 secs
+
+Details (average, fastest, slowest):
+  DNS+dialup:	0.0046 secs, 0.0008 secs, 0.1061 secs
+  DNS-lookup:	0.0000 secs, 0.0000 secs, 0.0000 secs
+  req write:	0.0008 secs, 0.0000 secs, 0.0109 secs
+  resp wait:	0.0141 secs, 0.0008 secs, 0.0340 secs
+  resp read:	0.0011 secs, 0.0000 secs, 0.0039 secs
+
+Status code distribution:
+  [200]	80 responses

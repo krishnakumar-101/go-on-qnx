@@ -1,0 +1,27 @@
+Isolated pprof check. No changes to the GOROOT used by the full-suite run.
+22739bb235e431588599c4d812f7675e6adf73d2df2cbf608330c1f6bac68fdb  patches/0001-qnx-amd64.patch
+9e09a4b33c86dfb84687f9f1a8facafd9f9fdedf68d1973162e0df8772d5effd  patches/extra/go-qnx-pprof.patch
+Flags: -short -tags=timetzdata -test.count=1 -test.timeout=60s; targeted cases, default poller
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+
+before: runtime/pprof TestMemoryProfiler
+panic: unsupported OS [recovered, repanicked]
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+
+before: net/http/pprof TestHandlers
+panic: unsupported OS [recovered, repanicked]
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+
+after: runtime/pprof TestMemoryProfiler
+--- PASS: TestMemoryProfiler (0.54s)
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+
+after: net/http/pprof TestHandlers
+--- PASS: TestHandlers (4.56s)
+
+PASS the two targeted cases without a fabricated MaxRSS field.

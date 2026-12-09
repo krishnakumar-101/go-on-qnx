@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Talk to this VM's loopback-only serial console and QMP socket."""
+
+import json
+import re
+import socket
+import sys
+import time
+
+
+def qmp(command):
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
+        conn.settimeout(3)
+        conn.connect("qmp.sock")
+        with conn.makefile("rwb") as io:
+            if not io.readline():
+                raise RuntimeError("QEMU closed the monitor")
+            for operation in ("qmp_capabilities", command):
+                io.write(json.dumps({"execute": operation}).encode() + b"\n")
+                io.flush()
+                while line := io.readline():
+                    reply = json.loads(line)
+                    if "return" in reply:
+                        break
+                    if "error" in reply:
+                        raise RuntimeError(reply["error"]["desc"])
+                else:
+                    if operation == "quit":
+                        return None
+                    raise RuntimeError("QEMU closed the monitor")
+            return reply["return"]
+
+
+def repair_ssh():
+    # The serial interface is the root console of our local test image.
+    # Do not use public network listeners or password auth for the guest.
+    config = (
+        "HostKey /data/var/ssh/ssh_host_ed25519_key",
+        "UsePAM no",
+        "PasswordAuthentication no",
+        "KbdInteractiveAuthentication no",
+        "PermitRootLogin prohibit-password",
+        "AuthorizedKeysFile .ssh/authorized_keys",
+        "PidFile none",
+    )
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
+        conn.settimeout(1)
+        conn.connect("serial.sock")
+        deadline = time.monotonic() + 60
+        buffer = bytearray()
+        while time.monotonic() < deadline:
+            conn.sendall(b"\rprintf 'GOQNX_%s\\n' 'SERIAL_READY'\r")
+            try:
+                block = conn.recv(16384)
+            except socket.timeout:
+                continue
+            if not block:
+                break
+            buffer.extend(block)
+            if re.search(rb"[\r\n]GOQNX_SERIAL_READY\r?\n", buffer):
+                break
+            del buffer[:-128]
+            time.sleep(1)
+        else:
+            raise RuntimeError("QNX root console did not become ready")
+
+        if not re.search(rb"[\r\n]GOQNX_SERIAL_READY\r?\n", buffer):
+            raise RuntimeError("QNX closed the root console")
+        print("Starting key-only SSH on the QNX test guest.")
+        conn.sendall(b"cat > /tmp/goqnx_sshd_config <<'GOQNX_CONFIG'\r")
+        for line in config:
+            conn.sendall(line.encode() + b"\r")
+        conn.sendall(b"GOQNX_CONFIG\r")
+        conn.sendall(
+            b"/system/bin/sshd -D -e -f /tmp/goqnx_sshd_config "
+            b"> /tmp/goqnx_sshd.log 2>&1 &\r"
+        )
+
+
+def main():
+    action = sys.argv[1]
+    if action == "status":
+        status = qmp("query-status")["status"]
+        print(f"QEMU guest {status}")
+        return int(status != "running")
+    if action == "down":
+        qmp("quit")
+        print("Stopped QEMU guest.")
+        return 0
+    if action == "repair-ssh":
+        repair_ssh()
+        return 0
+    raise ValueError(f"unknown VM control action {action!r}")
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, RuntimeError, ValueError, KeyError) as err:
+        sys.exit(f"QEMU control: {err}")

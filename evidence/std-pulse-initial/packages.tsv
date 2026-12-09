@@ -1,0 +1,8 @@
+os	test
+internal/poll	test
+os/signal	test
+net	test
+net/http	test
+net/http/httptest	test
+net/rpc	test
+net/textproto	test

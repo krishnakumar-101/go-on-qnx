@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+vm="$root/scripts/qnx-vm"
+vm_dir=${GOQNX_VM_DIR:-"${XDG_CACHE_HOME:-$HOME/.cache}/go-on-qnx/guest"}
+out=${GO_QNX_OUTPUT:-"$root/out"}
+
+check_binary() {
+    local path=$1 headers
+    headers=$(LC_ALL=C readelf -h -l "$path")
+    grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64' <<< "$headers"
+    grep -Eq 'Requesting program interpreter: [^]]*/ldqnx-64\.so\.2\]' <<< "$headers"
+    sha256sum "$path"
+}
+
+verify_http() (
+    # Serialize HTTP smoke runs because they use the same guest port.
+    exec 9>"$vm_dir/http-test.lock"
+    flock 9
+    local http_port remote_dir pid
+    read -r http_port < "$vm_dir/http_port"
+    if [[ ! $http_port =~ ^[1-9][0-9]{0,4}$ ]] || (( http_port > 65535 )); then
+        printf 'Start the VM with an HTTP forward to run this smoke test.\n' >&2
+        exit 1
+    fi
+    remote_dir=$("$vm" ssh 'umask 077; mktemp -d /tmp/goqnx-http.XXXXXXXX')
+    if [[ ! $remote_dir =~ ^/tmp/goqnx-http\.[a-zA-Z0-9]+$ ]]; then
+        printf 'Unexpected guest temporary directory: %s\n' "$remote_dir" >&2
+        exit 1
+    fi
+    pid=
+    cleanup() {
+        local status=$?
+        if (( status )); then
+            "$vm" ssh "cat $remote_dir/server.log" >&2 || true
+        fi
+        if [[ $pid =~ ^[1-9][0-9]*$ ]]; then
+            "$vm" ssh "kill $pid" >/dev/null 2>&1 || true
+        fi
+        "$vm" ssh "rm -f $remote_dir/test $remote_dir/server.log; rmdir $remote_dir" >/dev/null || true
+    }
+    trap cleanup EXIT
+
+    "$vm" ssh "cat > $remote_dir/test && chmod 700 $remote_dir/test" < "$1"
+    pid=$("$vm" ssh "cd $remote_dir || exit 1; ./test -listen :8080 </dev/null >server.log 2>&1 & echo \$!")
+    if [[ ! $pid =~ ^[1-9][0-9]*$ ]]; then
+        printf 'Unexpected HTTP process ID from the guest.\n' >&2
+        exit 1
+    fi
+
+    local endpoint="http://127.0.0.1:$http_port"
+    local health='' metrics
+    for ((tries=0; tries < 20; tries++)); do
+        if health=$(curl --noproxy '*' -fsS --max-time 2 "$endpoint/healthz" 2>/dev/null); then
+            break
+        fi
+        sleep 1
+    done
+    if [[ -z $health ]]; then
+        printf 'No HTTP response from the guest.\n' >&2
+        exit 1
+    fi
+    "$vm" ssh "kill -0 $pid"
+    python3 -c '
+import json
+import sys
+
+value = json.load(sys.stdin)
+if value.get("os") != "qnx" or value.get("arch") != "amd64":
+    sys.exit(f"Unexpected target in health response: {value}")
+print(json.dumps(value, sort_keys=True))
+' <<< "$health"
+    metrics=$(curl --noproxy '*' -fsS --max-time 5 "$endpoint/metrics")
+    grep -Eq '^goqnx_proc_processes [1-9][0-9]*$' <<< "$metrics"
+    printf '%s\n' "$metrics"
+
+    if [[ -n ${GOQNX_HEY_BINARY:-} ]]; then
+        local responses
+        printf '\n== hey on guest loopback ==\n'
+        check_binary "$GOQNX_HEY_BINARY"
+        responses=$("$vm" run "$GOQNX_HEY_BINARY" -n 80 -c 8 -t 3 http://127.0.0.1:8080/healthz)
+        printf '%s\n' "$responses"
+        grep -Eq '^[[:space:]]*\[200\][[:space:]]+80 responses' <<< "$responses"
+    fi
+)
+
+if (( $# == 0 )); then
+    set -- hello runtime os http
+fi
+"$vm" status
+for sample; do
+    case $sample in
+        hello|runtime|os|http|netpoll) ;;
+        *) printf 'Unknown smoke test: %s\n' "$sample" >&2; exit 2 ;;
+    esac
+    printf '\n== %s ==\n' "$sample"
+    check_binary "$out/$sample"
+    if [[ $sample == http ]]; then
+        verify_http "$out/$sample"
+    else
+        result=$("$vm" run "$out/$sample" 2>&1) || {
+            printf '%s\n' "$result" >&2
+            exit 1
+        }
+        printf '%s\n' "$result"
+        case $sample in
+            hello) grep -Fxq 'Hello from Go on QNX' <<< "$result" ;;
+            runtime) grep -Fxq 'PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/amd64)' <<< "$result" ;;
+            os) grep -Fxq 'PASS temporary file, environment, os/exec and SIGUSR1' <<< "$result" ;;
+            netpoll) grep -Fxq 'PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse' <<< "$result" ;;
+        esac
+    fi
+done

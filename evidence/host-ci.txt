@@ -1,0 +1,53 @@
+Source: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+11e23900a7a2dd183ed201b309c38f54ae14ee55a08442f9c91e7003ecb663ed  patches/0001-qnx-amd64.patch
+Preparing worktree (detached HEAD f5502b77)
+HEAD is now at f5502b77 [release-branch.go1.27] go1.27.5
+go version go1.27.2 linux/amd64
+Building Go cmd/dist using <bootstrap>. (go1.27.2 linux/amd64)
+Building Go toolchain1 using <bootstrap>.
+Building Go bootstrap cmd/go (go_bootstrap) using Go toolchain1.
+Building Go toolchain2 using go_bootstrap and Go toolchain1.
+Building Go toolchain3 using go_bootstrap and Go toolchain2.
+Building packages and commands for linux/amd64.
+---
+Installed Go for linux/amd64 in <GOROOT>
+Installed commands in <GOROOT>/bin
+*** You need to add <GOROOT>/bin to your PATH.
+qnx/amd64
+ok  	internal/platform	1.001s
+ok  	cmd/internal/objabi	0.009s
+PASS compiler emitted a qnx/amd64 object
+PASS assembler encoded an amd64 TLS reference for QNX
+Generated <GOROOT>/src/runtime/defs_qnx_amd64.go
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+Built out/integrated-default/hello
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+Built out/integrated-default/runtime
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+Built out/integrated-default/os
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+Built out/integrated-default/http
+# runtime/cgo
+cc: warning: ignoring '-pthread' as it is unnecessary for qnx
+Built out/integrated-default/netpoll
+Generated <GOROOT>/src/runtime/defs_qnx_amd64.go
+Built out/integrated-pulse/hello
+Built out/integrated-pulse/http
+Built out/integrated-pulse/netpoll
+v1.7.7
+installed by building from source
+built with go1.27.2 compiler for linux/amd64
+PASS actionlint .github/workflows/verify.yml
+test_invalid_json_does_not_hide_counts (test_summarize_std.SummarizeStdTest.test_invalid_json_does_not_hide_counts) ... ok
+test_manifest_accounting (test_summarize_std.SummarizeStdTest.test_manifest_accounting) ... ok
+test_package_skips_are_not_counted_as_passes (test_summarize_std.SummarizeStdTest.test_package_skips_are_not_counted_as_passes) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.317s
+
+OK
+Hosted workflow not run.
