@@ -1,0 +1,45 @@
+name: Validate Go QNX patch
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      qnx-sdk:
+        description: Also cross-link with the licensed SDP on a configured runner
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.2'
+          cache: false
+      - run: scripts/build-host
+      - run: scripts/verify-host
+      - run: python3 -m unittest discover -s tests
+
+  qnx-link:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs['qnx-sdk'] }}
+    runs-on: [self-hosted, linux, x64, qnx-sdp-8]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.2'
+          cache: false
+      - run: scripts/build-host
+      - name: Link QNX smoke programs and verify their ELF interpreter
+        run: |
+          source "${GOQNX_SDP:-$HOME/qnx800}/qnxsdp-env.sh"
+          scripts/build-qnx
+          GOQNX_BUILD_TAGS=qnxpulse GO_QNX_OUTPUT=out/pulse scripts/build-qnx http netpoll

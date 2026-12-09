@@ -1,0 +1,1 @@
+Fixture staging: 736s, exit 0.

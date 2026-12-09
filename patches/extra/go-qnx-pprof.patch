@@ -1,0 +1,13 @@
+diff --git a/src/runtime/pprof/pprof_rusage.go b/src/runtime/pprof/pprof_rusage.go
+--- a/src/runtime/pprof/pprof_rusage.go
++++ b/src/runtime/pprof/pprof_rusage.go
+@@ -23,6 +23,9 @@ func addMaxRSS(w io.Writer) {
+ 		rssToBytes = 1
+ 	case "illumos", "solaris":
+ 		rssToBytes = uintptr(syscall.Getpagesize())
++	case "qnx":
++		// QNX getrusage reports CPU times, not peak RSS.
++		return
+ 	default:
+ 		panic("unsupported OS")
+ 	}

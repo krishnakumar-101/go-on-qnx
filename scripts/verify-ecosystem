@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Build the upstream hey module without edits and exercise it on QNX.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/stress-env"
+go_bin=$GOQNX_HOST_GOROOT/bin/go
+out=${GO_QNX_OUTPUT:-"$root/out"}
+mkdir -p -- "$out"
+out=$(realpath -- "$out")
+export GO_QNX_OUTPUT=$out GOWORK=off
+module=github.com/rakyll/hey@v0.1.4
+printf 'Source: %s (unmodified)\n' "$module"
+printf 'Target: %s/%s; CGO_ENABLED=%s; CC=%s\n' "$GOOS" "$GOARCH" "$CGO_ENABLED" "$CC"
+printf 'Build flags: -tags=%s -mod=readonly -trimpath\n' "${GOQNX_BUILD_TAGS:-<none>}"
+"$go_bin" mod download -json "$module" > "$out/hey-module.json"
+src=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["Dir"])' < "$out/hey-module.json")
+python3 -c 'import json, sys; d=json.load(sys.stdin); print("Module checksum:", d["Sum"])' < "$out/hey-module.json"
+(cd -- "$src" && "$go_bin" build -tags "${GOQNX_BUILD_TAGS:-}" -mod=readonly -trimpath -o "$out/hey" .)
+"$go_bin" version
+GOQNX_HEY_BINARY="$out/hey" "$root/scripts/verify-qnx" http

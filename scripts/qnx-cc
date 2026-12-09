@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if ! command -v qcc >/dev/null || [[ -z ${QNX_HOST:-} || -z ${QNX_TARGET:-} ]]; then
+    printf 'Source the QNX SDP 8.0 qnxsdp-env.sh before building.\n' >&2
+    exit 1
+fi
+exec qcc -Vgcc_ntox86_64 "$@"

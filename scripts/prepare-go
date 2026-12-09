@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/upstream.env"
+checkout=${GO_QNX_GOROOT:-"$root/work/go"}
+if [[ ! -e "$checkout" ]]; then
+    mkdir -p -- "$(dirname -- "$checkout")"
+    git clone --depth 1 --branch "$GO_TAG" "$GO_UPSTREAM" "$checkout"
+fi
+if [[ $(git -C "$checkout" rev-parse HEAD) != "$GO_COMMIT" ]]; then
+    printf 'Expected %s at %s\n' "$GO_COMMIT" "$checkout" >&2
+    exit 1
+fi
+patch="$root/patches/0001-qnx-amd64.patch"
+if git -C "$checkout" apply --reverse --check "$patch" 2>/dev/null; then
+    printf 'Patch already applied to %s\n' "$checkout"
+else
+    git -C "$checkout" apply --check "$patch"
+    git -C "$checkout" apply "$patch"
+fi

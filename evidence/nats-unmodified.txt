@@ -1,0 +1,9 @@
+Source: NATS v2.15.3 (2a9066eb57ff4aa50d8e6a979bdfbd6a8b9db251), unmodified archive
+11e23900a7a2dd183ed201b309c38f54ae14ee55a08442f9c91e7003ecb663ed  patches/0001-qnx-amd64.patch
+go version go1.27.5 linux/amd64
+Target: qnx/amd64; CGO_ENABLED=1; CC=qnx-cc
+$ go build -mod=readonly -trimpath -o nats-server .
+package github.com/nats-io/nats-server/v2
+	imports github.com/nats-io/nats-server/v2/server
+	imports github.com/nats-io/nats-server/v2/server/sysmem: build constraints exclude all Go files in server/sysmem
+Exit status: 1

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+"$root/scripts/prepare-go"
+checkout=${GO_QNX_GOROOT:-"$root/work/go"}
+if [[ -z ${GOROOT_BOOTSTRAP:-} ]]; then
+    export GOROOT_BOOTSTRAP
+    GOROOT_BOOTSTRAP=$(go env GOROOT)
+fi
+cd -- "$checkout/src"
+env -u GOOS -u GOARCH -u GOHOSTOS -u GOHOSTARCH -u GOROOT GOTOOLCHAIN=local ./make.bash
+bin="$checkout/bin/go"
+"$bin" tool dist list -broken | awk '
+    $0 == "qnx/amd64" { found = 1; print }
+    END { if (!found) exit 1 }
+'

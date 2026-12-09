@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+vm_dir=${GOQNX_VM_DIR:-"${XDG_CACHE_HOME:-$HOME/.cache}/go-on-qnx/guest"}
+ssh_port=${GOQNX_VM_SSH_PORT:-12222}
+http_port=${GOQNX_VM_HTTP_PORT:-18080}
+sdk=${GOQNX_SDP:-"$HOME/qnx800"}
+vm_cpus=${GOQNX_VM_CPUS:-2}
+vm_mem=${GOQNX_VM_MEM_MB:-1024}
+vm_data_mb=${GOQNX_VM_DATA_MB:-1024}
+
+usage() {
+    printf 'Usage: %s {up|status|ssh [command ...]|run executable [args ...]|down}\n' "${0##*/}" >&2
+    exit 2
+}
+
+valid_port() {
+    [[ $1 =~ ^[1-9][0-9]{0,4}$ ]] && (( $1 <= 65535 ))
+}
+
+build_image() {
+    if [[ -s image/output/ifs.bin && -s image/output/disk-qemu.vmdk ]]; then
+        return
+    fi
+    if [[ ! -r $sdk/qnxsdp-env.sh ]]; then
+        printf 'Missing SDP environment script at %s/qnxsdp-env.sh\n' "$sdk" >&2
+        exit 1
+    fi
+
+    # The vendor environment may read unset optional variables.
+    set +u
+    source "$sdk/qnxsdp-env.sh"
+    set -u
+    command -v mkqnximage >/dev/null
+    mkdir -p image
+    (
+        cd image
+        # The standard-library suite needs room for test binaries and testdata.
+        mkqnximage --type=qemu --arch=x86_64 --ssh-ident="$vm_dir/id_ed25519.pub" \
+            --cpu="$vm_cpus" --ram="${vm_mem}M" --data-size="$vm_data_mb" --data-inodes=60000 \
+            --noprompt --build
+
+        # OpenSSH 10.4p1 added sshd-auth. Some image generators omit it.
+        if [[ -x $QNX_TARGET/x86_64/usr/libexec/sshd-auth ]] &&
+            ! grep -q 'sshd-auth' output/build/system.build; then
+            mkdir -p local/snippets
+            printf '\n%s\n' 'bin/sshd-auth=usr/libexec/sshd-auth' >> local/snippets/system_files.custom
+            printf '\n%s\n' 'procmgr_symlink /system/bin/sshd-auth /usr/libexec/sshd-auth' >> local/snippets/ifs_env.custom
+            mkqnximage --noprompt --build
+        fi
+    )
+}
+
+start_qemu() {
+    local accel=tcg cpu=max
+    if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+        accel=kvm
+        cpu=host
+    fi
+    local forwards="hostfwd=tcp:127.0.0.1:$ssh_port-:22"
+    if [[ $http_port != none ]]; then
+        if ! valid_port "$http_port"; then
+            printf 'Invalid HTTP forward port.\n' >&2
+            exit 2
+        fi
+        forwards+=",hostfwd=tcp:127.0.0.1:$http_port-:8080"
+    fi
+    qemu-system-x86_64 -daemonize -display none -monitor none \
+        -accel "$accel" -cpu "$cpu" -smp "$vm_cpus" -m "$vm_mem" \
+        -kernel image/output/ifs.bin \
+        -drive file=image/output/disk-qemu.vmdk,if=ide,format=vmdk \
+        -netdev "user,id=net,$forwards" -device virtio-net-pci,netdev=net \
+        -object rng-random,id=rng,filename=/dev/urandom -device virtio-rng-pci,rng=rng \
+        -qmp unix:qmp.sock,server=on,wait=off \
+        -chardev socket,id=console,path=serial.sock,server=on,wait=off,logfile=boot.log \
+        -serial chardev:console 9>&-
+    printf '%s\n' "$http_port" > http_port
+}
+
+configure_ssh() {
+    # Paths are relative to vm_dir, so OpenSSH doesn't have to quote host paths.
+    cat > ssh_config <<EOF
+Host goqnx-vm
+    HostName 127.0.0.1
+    Port $ssh_port
+    User root
+    IdentityFile ./id_ed25519
+    IdentitiesOnly yes
+    BatchMode yes
+    UserKnownHostsFile ./known_hosts
+    StrictHostKeyChecking accept-new
+    ConnectTimeout 2
+EOF
+}
+
+guest_ssh() {
+    local opts=(-F ./ssh_config -o "ConnectTimeout=${GOQNX_SSH_CONNECT_TIMEOUT:-10}")
+    if (( $# )); then
+        exec ssh "${opts[@]}" goqnx-vm 'PATH=/proc/boot:/system/bin:$PATH; export PATH;' "$@"
+    else
+        exec ssh "${opts[@]}" goqnx-vm
+    fi
+}
+
+wait_for_ssh() {
+    local attempts=$1 uname
+    while (( attempts-- > 0 )); do
+        if uname=$(GOQNX_SSH_CONNECT_TIMEOUT=2 guest_ssh uname -a </dev/null 2>/dev/null); then
+            if [[ $uname == QNX*' 8.0.'*' x86_64' ]]; then
+                printf '%s\n' "$uname"
+                return
+            fi
+            printf 'Unexpected guest platform: %s\n' "$uname" >&2
+            exit 1
+        fi
+        sleep 1
+    done
+    return 1
+}
+
+case ${1:-} in
+    up|status|ssh|run|down) action=$1; shift ;;
+    *) usage ;;
+esac
+if ! valid_port "$ssh_port"; then
+    printf 'Invalid SSH forward port.\n' >&2
+    exit 2
+fi
+
+umask 077
+if [[ $action == up ]]; then
+    mkdir -p -- "$vm_dir"
+else
+    [[ -d $vm_dir ]] || { printf 'Guest is not initialized.\n' >&2; exit 1; }
+fi
+# Resolve local executable paths before changing into the VM directory.
+if [[ $action == run ]]; then
+    (( $# >= 1 )) || usage
+    executable=$(realpath -- "$1")
+    shift
+fi
+cd -- "$vm_dir"
+vm_dir=$PWD
+
+case $action in
+    up)
+        (( $# == 0 )) || usage
+        exec 9>control.lock
+        flock 9
+        if [[ ! -f id_ed25519 ]]; then
+            ssh-keygen -q -t ed25519 -N '' -C 'go-on-qnx test guest' -f id_ed25519
+        elif [[ ! -f id_ed25519.pub ]]; then
+            ssh-keygen -y -f id_ed25519 > id_ed25519.pub
+        fi
+        if ! python3 "$root/scripts/qnx-vm-control" status >/dev/null 2>&1; then
+            build_image
+            configure_ssh
+            start_qemu
+        fi
+        if ! wait_for_ssh 12; then
+            python3 "$root/scripts/qnx-vm-control" repair-ssh
+            wait_for_ssh 10 || {
+                printf 'SSH did not come up. See %s/boot.log.\n' "$vm_dir" >&2
+                exit 1
+            }
+        fi
+        ;;
+    status)
+        (( $# == 0 )) || usage
+        python3 "$root/scripts/qnx-vm-control" status
+        guest_ssh uname -a </dev/null
+        ;;
+    ssh)
+        guest_ssh "$@"
+        ;;
+    run)
+        GOQNX_SSH_CONFIG=./ssh_config GOQNX_SSH=goqnx-vm \
+            "$root/scripts/run-guest" "$executable" "$@"
+        ;;
+    down)
+        (( $# == 0 )) || usage
+        exec 9>control.lock
+        flock 9
+        python3 "$root/scripts/qnx-vm-control" down
+        ;;
+esac

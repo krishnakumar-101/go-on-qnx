@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if (( $# == 0 )); then
+    printf 'Usage: GOQNX_SSH=ssh-host %s executable [args ...]\n' "${0##*/}" >&2
+    exit 2
+fi
+: "${GOQNX_SSH:?Set GOQNX_SSH to a QNX guest reachable over SSH.}"
+if [[ ! $GOQNX_SSH =~ ^[a-zA-Z0-9_.@][a-zA-Z0-9_.@-]*$ ]]; then
+    printf 'GOQNX_SSH must be a user@host or an SSH config alias.\n' >&2
+    exit 2
+fi
+if [[ ! -f $1 ]]; then
+    printf 'Pass a local executable.\n' >&2
+    exit 2
+fi
+executable=$1
+shift
+
+ssh_command=(ssh -o BatchMode=yes -o "ConnectTimeout=${GOQNX_SSH_CONNECT_TIMEOUT:-10}")
+if [[ -n ${GOQNX_SSH_CONFIG:-} ]]; then
+    ssh_command+=(-F "$GOQNX_SSH_CONFIG")
+fi
+ssh_command+=("$GOQNX_SSH")
+remote_path='PATH=/proc/boot:/system/bin:$PATH; export PATH;'
+
+# OpenSSH passes a command string to the guest shell. Single-quote each
+# argument separately to preserve spaces, newlines, globbing and quotes.
+remote_args=()
+for argument; do
+    remote_args+=("'${argument//\'/\'\\\'\'}'")
+done
+
+# A private directory prevents collisions between parallel test runs.
+remote_dir=$("${ssh_command[@]}" "$remote_path umask 077; mktemp -d /tmp/goqnx.XXXXXXXX" </dev/null)
+if [[ ! $remote_dir =~ ^/tmp/goqnx\.[a-zA-Z0-9]+$ ]]; then
+    printf 'Unexpected guest temporary directory: %s\n' "$remote_dir" >&2
+    exit 1
+fi
+trap '"${ssh_command[@]}" "$remote_path rm -f $remote_dir/test; rmdir $remote_dir" </dev/null >/dev/null || true' EXIT
+# Use the SSH channel directly so the guest needs no SFTP subsystem.
+"${ssh_command[@]}" "$remote_path cat > $remote_dir/test && chmod 700 $remote_dir/test" < "$executable"
+"${ssh_command[@]}" "$remote_path cd $remote_dir && ./test ${remote_args[*]}"

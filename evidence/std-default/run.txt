@@ -1,0 +1,4 @@
+Raw log directory: out/std-20261209T134903Z.hhmCSZfq/
+Go source: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+Original launcher hashes (launcher.sha256) verified before recomputing the summary from raw events.
+Report generator SHA-256: d5fa34e7380c3c962c126aa89401f975b9505c2e0637a4f7ae2e184aa76ec96a

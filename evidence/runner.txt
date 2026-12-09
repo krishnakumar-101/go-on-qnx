@@ -1,0 +1,62 @@
+Runner validation
+
+Host: WSL2 Ubuntu with the repository on /mnt/c.
+The write probe wrote 1,000 154-byte records to temporary files and flushed
+at the end (no fsync). This measures host log writes, not native test speed.
+
+DrvFs, buffering=0: 1000 154-byte records in 4.766s
+DrvFs, buffering=262144: 1000 154-byte records in 0.009s
+WSL Linux filesystem, buffering=0: 1000 154-byte records in 0.003s
+WSL Linux filesystem, buffering=262144: 1000 154-byte records in 0.001s
+
+PASS batched JSON writer preserves all bytes and retains producer exit code 7
+
+Guest fixture staging is separate. Full staging succeeded in 594s on the
+earlier disk-backed baseline, 582s on the integrated pulse guest, and 736s
+on the integrated baseline with the QEMU disk under /dev/shm. These runs
+were not a controlled comparison and do not show a RAM-disk speedup.
+
+Native selection: -short -tags=timetzdata -count=1 -p=3 -timeout=240s.
+Dedicated detached SSH master and Linux-filesystem output. The deliberate
+missing fixture for errors is not a failure in the errors package.
+
+Runner check: real native tests plus one intentionally missing fixture directory (errors).
+22739bb235e431588599c4d812f7675e6adf73d2df2cbf608330c1f6bac68fdb  patches/0001-qnx-amd64.patch
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+SSH master running
+go test exit 1; log output written to Linux filesystem.
+# Go standard library on QNX 8.0 (`go test -short`)
+
+- Package manifest: **5** selected, **5** with test files.
+- Package outcomes: **4 pass**, 0 fail, 0 build failure, 0 with no tests passed, 0 with no test files, 0 without a terminal result, 1 runner failure.
+- Top-level test, example and fuzz-seed-driver outcomes: **76 passed**, 0 failed, 3 skipped (subtests are not counted separately).
+
+| Package | Result | Passed | Failed | Skipped | Failing tests |
+| --- | --- | ---: | ---: | ---: | --- |
+| `errors` | runner failure | 0 | 0 | 0 |  |
+| `container/list` | pass | 11 | 0 | 0 |  |
+| `crypto/cipher` | pass | 37 | 0 | 2 |  |
+| `crypto/rand` | pass | 18 | 0 | 1 |  |
+| `internal/poll` | pass | 10 | 0 | 0 |  |
+| `errors` | runner failure | 0 | 0 | 0 |  |
+| `container/list` | pass | 11 | 0 | 0 |  |
+| `crypto/rand` | pass | 18 | 0 | 1 |  |
+| `crypto/cipher` | pass | 37 | 0 | 2 |  |
+| `internal/poll` | pass | 10 | 0 | 0 |  |
+PASS native results retained; intentionally missing fixtures reported as runner failure.
+
+End-to-end v2 check on the same Go patch: container/list, crypto/cipher,
+crypto/rand, and internal/poll, with -short -tags=timetzdata -count=1 -p=2
+-timeout=240s (host GOMAXPROCS=2). Full fixture staging succeeded in 353s;
+the detached SSH master started and the buffered writer exited 0. All four
+packages passed natively (76 top-level passes, 0 fail, 3 skip). sha256sum -c
+verified packages.tsv, results.jsonl, stderr.txt and summary.md.
+
+74ad5a1525a6c79420b0f453bdaf78c9eb4649230fb9ac05a8d9f3b31fcf39b5  scripts/verify-std
+d38dc3a3b6e9b2054da7e4a87a7ccd27500bb99accbc9640beab6ce6f6eec473  scripts/qnx-test-exec
+d5fa34e7380c3c962c126aa89401f975b9505c2e0637a4f7ae2e184aa76ec96a  scripts/summarize-std
+
+The promoted scripts match the three native-check hashes above. The
+promoted reporter tests match the staged test file below. All ten local
+Python tests and the Bash syntax checks passed after promotion.
+e5db6d305de6efc08ed188405a964406e79fb6dea6ec90cc1bb104d71e4b3b92  tests/test_summarize_std.py

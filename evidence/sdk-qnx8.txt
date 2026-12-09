@@ -1,0 +1,47 @@
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+  Machine:                           Advanced Micro Devices X86-64
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+sysname=QNX release=8.0.0 machine=x86pc
+void * size=8 align=8
+off_t size=8 align=8
+pthread_t size=4 align=4
+pthread_attr_t size=104 align=8
+sem_t size=8 align=4
+sigset_t size=8 align=8
+siginfo_t size=48 align=8
+struct sigaction size=24 align=8
+ucontext_t size=1224 align=8
+mcontext_t size=1184 align=8
+struct timespec size=16 align=8
+struct stat size=120 align=8
+struct sockaddr_storage size=128 align=8
+struct pollfd size=8 align=4
+ucontext_t.uc_mcontext offset=40
+struct timespec.tv_sec offset=0
+struct timespec.tv_nsec offset=8
+struct pollfd.fd offset=0
+struct pollfd.events offset=4
+struct pollfd.revents offset=6
+CLOCK_MONOTONIC=2
+CLOCK_REALTIME=0
+PROT_NONE=0
+PROT_READ=256
+PROT_WRITE=512
+MAP_ANON=524288
+MAP_PRIVATE=2
+MAP_FIXED=16
+EAGAIN=11
+EINTR=4
+ENOMEM=12
+ETIMEDOUT=260
+SIGURG=21
+SIGSEGV=11
+POLLIN=5
+POLLOUT=2
+page_size=4096 online_cpus=2
+PASS pthread, semaphore and monotonic clock
+PASS poll and wakeup pipe
+PASS sigaction and alternate signal stack
+PASS anonymous memory mapping
+QNX amd64 ELF TLS probe: exit 0

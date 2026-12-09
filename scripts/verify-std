@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Run the whole standard-library test suite (go test -short std) on a QNX
+# 8.0 guest and write a pass/fail table.
+#
+#   bash scripts/verify-std [standard-library packages...]
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/stress-env"
+goroot=$(realpath -- "$GOQNX_HOST_GOROOT")
+export GOROOT="$goroot" GOQNX_HOST_GOROOT="$goroot"
+export GOFLAGS= GOENV=off GOWORK=off
+go_bin=$goroot/bin/go
+if [[ ! -x $go_bin || ! -s $goroot/src/time/tzdata/zzipdata.go ]]; then
+    printf 'Use the complete GOROOT built by scripts/build-host. Missing Go binary or generated src/time/tzdata/zzipdata.go in %s.\n' "$goroot" >&2
+    exit 1
+fi
+GOQNX_VM_DIR=$(realpath -- "$GOQNX_VM_DIR")
+out_root=${GO_QNX_OUTPUT:-"$root/out"}
+mkdir -p -- "$out_root"
+out_root=$(realpath -- "$out_root")
+out=$(mktemp -d -- "$out_root/std-$(date -u +%Y%m%dT%H%M%SZ).XXXXXXXX")
+printf 'Evidence: %s\n' "$out"
+
+(( $# )) || set -- std
+timeout=${GOQNX_TEST_TIMEOUT:-10m}
+parallel=${GOQNX_TEST_PARALLEL:-2}
+tags=timetzdata${GOQNX_TEST_TAGS:+,$GOQNX_TEST_TAGS}
+runner="bash \"$root/scripts/qnx-test-exec\""
+vm=$root/scripts/qnx-vm
+"$go_bin" version > "$out/go-version.txt"
+"$go_bin" env GOOS GOARCH CGO_ENABLED CC GOAMD64 GOEXPERIMENT > "$out/go-env.txt"
+(
+    cd -- "$root"
+    sha256sum patches/0001-qnx-amd64.patch > "$out/repository-patch.sha256"
+    sha256sum scripts/verify-std scripts/qnx-test-exec scripts/summarize-std > "$out/runner.sha256"
+)
+if [[ -e $goroot/.git ]]; then
+    git -C "$goroot" rev-parse HEAD > "$out/source-revision.txt"
+fi
+"$vm" ssh uname -a </dev/null > "$out/target.txt"
+[[ $(< "$out/target.txt") == QNX*' 8.0.'*' x86_64' ]] || { cat "$out/target.txt" >&2; exit 1; }
+free_kb=$("$vm" ssh df -k /data </dev/null | awk '$NF ~ /^\/data\/?$/ {print $4}')
+if [[ ! $free_kb =~ ^[0-9]+$ ]] || (( free_kb < 512 * 1024 )); then
+    printf 'At least 512 MiB free under guest /data is required. Start a fresh guest with GOQNX_VM_DATA_MB=1024 or more.\n' >&2
+    exit 1
+fi
+# Work from GOROOT so local go.work/go.mod files cannot change the package set.
+cd -- "$goroot/src"
+list_format='{{.ImportPath}}{{"\t"}}{{if or .TestGoFiles .XTestGoFiles}}test{{else}}no-test{{end}}'
+"$go_bin" list -tags="$tags" -e -f "$list_format" "$@" > "$out/packages.tsv"
+{
+    printf 'Packages:'; printf ' %s' "$@"; printf '\n'
+    printf 'Flags: -short -tags=%s -json -count=1 -p=%s -timeout=%s -exec %s\n' "$tags" "$parallel" "$timeout" "$runner"
+    printf 'Host GOMAXPROCS: %s\n' "${GOMAXPROCS:-<default>}"
+} > "$out/options.txt"
+
+guest_run=$("$vm" ssh 'umask 077; mkdir -p /data/goqnx && mktemp -d /data/goqnx/std.XXXXXXXX' </dev/null)
+if [[ ! $guest_run =~ ^/data/goqnx/std\.[[:alnum:]]+$ ]]; then
+    printf 'Unexpected guest test directory: %s\n' "$guest_run" >&2
+    exit 1
+fi
+export GOQNX_GUEST_RUN_DIR=$guest_run
+export GOQNX_TEST_CONTROL_PATH="cm-${guest_run##*/}"
+test_transport() (
+    cd -- "$GOQNX_VM_DIR"
+    exec ssh -F ./ssh_config -o "ConnectTimeout=${GOQNX_SSH_CONNECT_TIMEOUT:-10}" \
+        -o "ControlPath=$GOQNX_TEST_CONTROL_PATH" "$@" goqnx-vm
+)
+cleanup() {
+    test_transport -O exit </dev/null >/dev/null 2>&1 || true
+    "$vm" ssh "rm -rf -- $guest_run" </dev/null >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+printf 'Copying Go sources and test fixtures to QNX…\n'
+stage_start=$SECONDS
+stage_status=0
+# Do not restore the Linux file owners on QNX. Preserve modes and timestamps.
+{
+    tar -C "$goroot" -cf - lib src test VERSION | gzip -1 |
+        "$vm" ssh "umask 077; mkdir -p $guest_run/goroot $guest_run/home $guest_run/tmp && cd $guest_run/goroot && tar -xozf -"
+} > "$out/staging.txt" 2>&1 || stage_status=$?
+printf 'Fixture staging: %ss, exit %s.\n' "$((SECONDS - stage_start))" "$stage_status" | tee -a "$out/staging.txt"
+if (( stage_status )); then
+    printf 'Fixture staging failed before any tests ran. See %s/staging.txt\n' "$out" >&2
+    exit "$stage_status"
+fi
+
+# Start a single, per-run master outside cmd/go so parallel clients cannot
+# race to create it and a persistent process never inherits Go's test pipes.
+if ! test_transport -o ControlPersist=yes -fMNT </dev/null >"$out/transport.txt" 2>&1; then
+    printf 'SSH setup failed before any tests ran. See %s/transport.txt\n' "$out" >&2
+    exit 1
+fi
+printf 'Detached SSH master started.\n' >> "$out/transport.txt"
+printf 'Running standard-library tests…\n'
+status=0
+# Batch the tiny JSON writes, which can otherwise block test output on /mnt/c.
+writer_status=0
+if "$go_bin" test -short -tags="$tags" -json -count=1 -p "$parallel" -timeout "$timeout" \
+    -exec "$runner" "$@" 2> "$out/stderr.txt" |
+    python3 -c 'import shutil, sys; shutil.copyfileobj(sys.stdin.buffer, sys.stdout.buffer, 256 * 1024)' \
+        > "$out/results.jsonl"; then
+    status=0
+else
+    rc=("${PIPESTATUS[@]}")
+    status=${rc[0]} writer_status=${rc[1]}
+fi
+printf '%s\n' "$status" > "$out/exit-status.txt"
+printf '%s\n' "$writer_status" > "$out/log-writer-exit-status.txt"
+if (( writer_status )); then
+    printf 'Test log writer failed (exit %s); raw output may be incomplete.\n' "$writer_status" >&2
+fi
+
+summary_status=0
+python3 "$root/scripts/summarize-std" "$out/results.jsonl" --packages "$out/packages.tsv" > "$out/summary.md" || summary_status=$?
+(cd -- "$out" && sha256sum packages.tsv results.jsonl stderr.txt summary.md > SHA256SUMS)
+sed -n '1,/^$/p' "$out/summary.md"
+grep -E '^- ' "$out/summary.md" || true
+printf '\nEvidence: %s\n' "$out"
+(( status != 0 )) || status=$summary_status
+(( status != 0 )) || status=$writer_status
+exit "$status"

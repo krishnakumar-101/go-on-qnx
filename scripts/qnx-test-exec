@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# go test -exec runner for a QNX 8.0 guest.
+#
+# cmd/go runs this from the package's source directory with the test binary
+# as $1. verify-std has already copied GOROOT sources and fixtures in one pass,
+# including other packages' files that tests may reference by relative path.
+set -euo pipefail
+
+vm_dir=${GOQNX_VM_DIR:-"${XDG_CACHE_HOME:-$HOME/.cache}/go-on-qnx/guest"}
+goroot=${GOQNX_HOST_GOROOT:?Set GOQNX_HOST_GOROOT to the patched Go checkout.}
+guest_run=${GOQNX_GUEST_RUN_DIR:?Use scripts/verify-std to prepare guest fixtures.}
+guest_root=$guest_run/goroot
+
+(( $# >= 1 )) || { printf 'Usage: %s test-binary [args ...]\n' "${0##*/}" >&2; exit 2; }
+binary=$(realpath -- "$1")
+shift
+
+goroot=$(realpath -- "$goroot")
+pkgdir=$(realpath -- "$PWD")
+case $pkgdir/ in
+    "$goroot"/*) rel=${pkgdir#"$goroot"} ;;
+    *) printf 'goqnx runner: package outside GOROOT: %s\n' "$pkgdir" >&2; exit 2 ;;
+esac
+remote_dir=$guest_root$rel
+
+# ssh_config names its key and known_hosts relative to the VM directory,
+# not the package's source directory.
+guest_ssh() (
+    cd -- "$vm_dir"
+    exec ssh -F ./ssh_config -o "ConnectTimeout=${GOQNX_SSH_CONNECT_TIMEOUT:-10}" \
+        -o ControlMaster=no -o "ControlPath=${GOQNX_TEST_CONTROL_PATH:-none}" goqnx-vm "$@"
+)
+remote_env='PATH=/proc/boot:/system/bin:$PATH; export PATH;'
+
+q() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
+
+name=$(q "./.goqnx-test.$$")
+args=()
+for a; do args+=("$(q "$a")"); done
+# Compress on the host and run over the same SSH session as the upload. A
+# guest-side exit trap handles normal failures without an extra round trip.
+if gzip -1 -c -- "$binary" | guest_ssh "$remote_env
+ cd $(q "$remote_dir") || { echo 'goqnx runner: missing guest package directory' >&2; exit 1; };
+ umask 077; trap 'rm -f ./.goqnx-test.$$' 0;
+ gzip -dc > $name && chmod 700 $name || { echo 'goqnx runner: test binary staging failed' >&2; exit 1; };
+ export GOROOT=$(q "$guest_root") HOME=$(q "$guest_run/home") TMPDIR=$(q "$guest_run/tmp");
+ $name ${args[*]} </dev/null"; then
+    exit 0
+else
+    rc=("${PIPESTATUS[@]}")
+    if (( rc[1] == 255 )); then
+        printf 'goqnx runner: SSH transport returned 255\n' >&2
+    elif (( rc[0] && !rc[1] )); then
+        printf 'goqnx runner: host compression failed (exit %s)\n' "${rc[0]}" >&2
+    fi
+    (( rc[1] == 0 )) || exit "${rc[1]}"
+    exit "${rc[0]}"
+fi

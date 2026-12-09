@@ -1,0 +1,203 @@
+diff --git a/server/disk_avail.go b/server/disk_avail.go
+index e27c1a7..133007f 100644
+--- a/server/disk_avail.go
++++ b/server/disk_avail.go
+@@ -11,7 +11,7 @@
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
+ 
+-//go:build !windows && !openbsd && !netbsd && !wasm && !illumos && !solaris
++//go:build !windows && !openbsd && !netbsd && !wasm && !illumos && !solaris && !qnx
+ 
+ package server
+ 
+diff --git a/server/disk_avail_qnx.go b/server/disk_avail_qnx.go
+new file mode 100644
+index 0000000..bc79c84
+--- /dev/null
++++ b/server/disk_avail_qnx.go
+@@ -0,0 +1,39 @@
++// Copyright 2026 The NATS Authors
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package server
++
++/*
++#include <sys/statvfs.h>
++#include <stdlib.h>
++*/
++import "C"
++
++import (
++	"os"
++	"unsafe"
++)
++
++func diskAvailable(storeDir string) int64 {
++	if _, err := os.Stat(storeDir); os.IsNotExist(err) {
++		os.MkdirAll(storeDir, defaultDirPerms)
++	}
++	path := C.CString(storeDir)
++	defer C.free(unsafe.Pointer(path))
++
++	var fs C.struct_statvfs
++	if C.statvfs(path, &fs) != 0 {
++		return JetStreamMaxStoreDefault
++	}
++	return int64(uint64(fs.f_bavail) * uint64(fs.f_frsize) / 4 * 3)
++}
+diff --git a/server/pse/pse_qnx.go b/server/pse/pse_qnx.go
+new file mode 100644
+index 0000000..da1ca11
+--- /dev/null
++++ b/server/pse/pse_qnx.go
+@@ -0,0 +1,80 @@
++// Copyright 2026 The NATS Authors
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package pse
++
++/*
++#include <devctl.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <sys/procfs.h>
++#include <time.h>
++#include <unistd.h>
++
++static int proc_mem(procfs_asinfo *as)
++{
++	int fd = open("/proc/self/as", O_RDONLY | O_CLOEXEC);
++	if (fd == -1)
++		return errno;
++	int err = devctl(fd, DCMD_PROC_ASINFO, as, sizeof(*as), NULL);
++	close(fd);
++	return err;
++}
++*/
++import "C"
++
++import (
++	"sync"
++	"syscall"
++	"time"
++)
++
++var cpuSample struct {
++	sync.Mutex
++	at    time.Time
++	total time.Duration
++	usage float64
++}
++
++// ProcUsage returns process CPU utilization and address-space sizes in bytes.
++func ProcUsage(pcpu *float64, rss, vss *int64) error {
++	if err := sampleCPU(pcpu); err != nil {
++		return err
++	}
++	var as C.procfs_asinfo
++	if err := C.proc_mem(&as); err != 0 {
++		*rss, *vss = -1, -1
++		return syscall.Errno(err)
++	}
++	*rss, *vss = int64(as.rss), int64(as.as_used)
++	return nil
++}
++
++func sampleCPU(pcpu *float64) error {
++	cpuSample.Lock()
++	defer cpuSample.Unlock()
++	now := time.Now()
++	var ts C.struct_timespec
++	if rc, err := C.clock_gettime(C.CLOCK_PROCESS_CPUTIME_ID, &ts); rc != 0 {
++		return err
++	}
++	total := time.Duration(ts.tv_sec)*time.Second + time.Duration(ts.tv_nsec)
++	if cpuSample.at.IsZero() {
++		cpuSample.at, cpuSample.total = now, total
++	} else if elapsed := now.Sub(cpuSample.at); elapsed >= time.Second {
++		cpuSample.usage = 100 * float64(total-cpuSample.total) / float64(elapsed)
++		cpuSample.at, cpuSample.total = now, total
++	}
++	*pcpu = cpuSample.usage
++	return nil
++}
+diff --git a/server/sysmem/mem_qnx.go b/server/sysmem/mem_qnx.go
+new file mode 100644
+index 0000000..cde297a
+--- /dev/null
++++ b/server/sysmem/mem_qnx.go
+@@ -0,0 +1,53 @@
++// Copyright 2026 The NATS Authors
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package sysmem
++
++/*
++#include <stdint.h>
++#include <sys/asinfo.h>
++#include <sys/syspage.h>
++#include <unistd.h>
++
++static int add_sysram(struct asinfo_entry *as, char *name, void *data)
++{
++	uint64_t *total = data;
++	(void)name;
++	// Ranges are inclusive. A zero result signals an unusable memory map.
++	if (as->end < as->start || as->end - as->start >= INT64_MAX - *total) {
++		*total = 0;
++		return 0;
++	}
++	*total += as->end - as->start + 1;
++	return 1;
++}
++
++static int64_t system_memory(void)
++{
++	long pages = sysconf(_SC_PHYS_PAGES);
++	long size = sysconf(_SC_PAGESIZE);
++	if (pages > 0 && size > 0 && pages <= INT64_MAX / size)
++		return (int64_t)pages * size;
++
++	// QNX SDP 8.0 can leave _SC_PHYS_PAGES unimplemented. Count only RAM
++	// available to the OS, excluding reserved ranges and their parents.
++	uint64_t total = 0;
++	walk_asinfo("sysram", add_sysram, &total);
++	return (int64_t)total;
++}
++*/
++import "C"
++
++func Memory() int64 {
++	return int64(C.system_memory())
++}

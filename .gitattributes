@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.patch whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+# The last line is the recorded value of GOEXPERIMENT, which can be empty.
+evidence/**/go-env.txt whitespace=-blank-at-eof

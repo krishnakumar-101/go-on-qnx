@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+checkout=${GO_QNX_GOROOT:-"$root/work/go"}
+go_bin="$checkout/bin/go"
+out=${GO_QNX_OUTPUT:-"$root/out"}
+
+if [[ ! -x $go_bin || -z ${QNX_HOST:-} || -z ${QNX_TARGET:-} ]]; then
+    printf 'Build the patched Go host toolchain and source the QNX SDP environment first.\n' >&2
+    exit 1
+fi
+mkdir -p -- "$out/evidence"
+evidence=$(mktemp -d "$out/evidence/stdlib.XXXXXXXX")
+"$root/scripts/qnx-vm" status | tee "$evidence/target.txt"
+"$go_bin" version | tee "$evidence/go-version.txt"
+
+if (( $# == 0 )); then
+    set -- runtime sync sync/atomic time os net net/http
+fi
+export GOOS=qnx GOARCH=amd64 CGO_ENABLED=1 GOTOOLCHAIN=local CC=qnx-cc
+export PATH="$root/scripts:$PATH"
+
+# cmd/go splits -exec itself. Quote the runner path for checkouts with spaces.
+runner="\"$root/scripts/qnx-vm\" run"
+failed=0
+for package; do
+    case $package in
+        runtime) pattern='^Test(Chan|ChanSendInterface|PeriodicGC)$' ;;
+        sync) pattern='^Test(Mutex|RWMutex|CondBroadcast)$' ;;
+        sync/atomic) pattern='^Test(SwapUint64|AddUint64|Value)$' ;;
+        time) pattern='^Test(Sleep|Ticker|ZeroTimer)$' ;;
+        os) pattern='^Test(Stat|ReadAt|WriteAt)$' ;;
+        net) pattern='^TestConnAndListener$/^tcp$' ;;
+        net/http) pattern='^Test(EmptyServeMux|TransportUserAgent)$' ;;
+        *) printf 'Unknown standard-library smoke package: %s\n' "$package" >&2; exit 2 ;;
+    esac
+    log="$evidence/${package//\//_}.jsonl"
+    printf '\n== %s ==\n' "$package"
+    # One failed package must not prevent the remaining tests from running.
+    if ! "$go_bin" test -tags=timetzdata -json -count=1 -timeout=45s -exec "$runner" -run "$pattern" "$package" > "$log" 2>&1; then
+        failed=1
+    fi
+    if ! python3 - "$log" <<'PY'
+import json
+import sys
+
+passed = 0
+package_action = None
+with open(sys.argv[1], encoding="utf-8") as log:
+    for line in log:
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            print(line, end="")
+            continue
+        test = item.get("Test")
+        action = item.get("Action")
+        if action in {"output", "build-output"}:
+            print(item.get("Output", ""), end="")
+        if test and action == "pass":
+            passed += 1
+        if not test and action in {"pass", "skip", "fail"}:
+            package_action = action
+if package_action != "pass" or passed == 0:
+    sys.exit("No successful native test result for this package.")
+print(f"Native test pass events: {passed}")
+PY
+    then
+        failed=1
+    fi
+done
+printf '\nEvidence directory: %s\n' "$evidence"
+exit "$failed"

@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Summarize `go test -json` output into a Markdown pass/fail table."""
+import argparse
+import collections
+import json
+import re
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("jsonl")
+parser.add_argument("--packages", help="go list manifest with test/no-test flags")
+args = parser.parse_args()
+
+expected = {}
+if args.packages:
+    with open(args.packages, encoding="utf-8") as f:
+        for line in f:
+            pkg, kind = line.rstrip("\n").split("\t")
+            expected[pkg] = kind
+    if not expected:
+        parser.error("package manifest is empty")
+
+results = {}
+seen = set()
+runner_errors = set()
+tests = collections.defaultdict(dict)
+bad_json = 0
+host_timeout = re.compile(r"\*\*\* Test killed(?: with [^:\n]+)?: ran too long \(")
+
+with open(args.jsonl, encoding="utf-8", errors="replace") as f:
+    for line in f:
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            bad_json += 1
+            continue
+        pkg = ev.get("Package") or ev.get("ImportPath", "").split(" ")[0]
+        action = ev.get("Action")
+        if not pkg or (expected and pkg not in expected):
+            continue
+        if action == "start":
+            seen.add(pkg)
+        if action == "output":
+            output = ev.get("Output", "").lstrip()
+            if output.startswith(("goqnx runner: ", "*** Test I/O incomplete ")) or host_timeout.search(output):
+                runner_errors.add(pkg)
+        if action == "build-fail" or ev.get("FailedBuild"):
+            results[pkg] = "build failure"
+        elif action in ("pass", "fail", "skip"):
+            test = ev.get("Test")
+            if test is None:
+                if results.get(pkg) != "build failure":
+                    results[pkg] = action
+            # cmd/go's watchdog message can be attached to an unterminated
+            # test output line, becoming part of a synthetic test name.
+            elif "/" not in test and " *** Test killed" not in test:
+                tests[pkg][test] = action
+
+status = {}
+counts = {}
+totals = collections.Counter()
+for pkg in sorted(set(expected) | seen | results.keys() | tests.keys()):
+    c = collections.Counter(tests[pkg].values())
+    counts[pkg] = c
+    totals.update(c)
+    result = results.get(pkg)
+    if result == "fail" and pkg in runner_errors and not c["fail"]:
+        status[pkg] = "runner failure"
+    elif result in ("fail", "build failure"):
+        status[pkg] = result
+    elif result is None:
+        status[pkg] = "no result"
+    elif expected.get(pkg) == "no-test" or (result == "skip" and not expected and not c):
+        status[pkg] = "no test files"
+    elif result == "pass" and c["pass"] and not c["fail"]:
+        status[pkg] = "pass"
+    else:
+        status[pkg] = "no tests passed"
+
+summary = collections.Counter(status.values())
+print("# Go standard library on QNX 8.0 (`go test -short`)\n")
+if expected:
+    with_tests = sum(kind == "test" for kind in expected.values())
+    print(f"- Package manifest: **{len(expected)}** selected, **{with_tests}** with test files.")
+else:
+    print(f"- **Observed results only** ({len(status)} packages); no package manifest to establish coverage.")
+print(f"- Package outcomes: **{summary['pass']} pass**, {summary['fail']} fail, "
+      f"{summary['build failure']} build failure, {summary['no tests passed']} with no tests passed, "
+      f"{summary['no test files']} with no test files, {summary['no result']} without a terminal result, "
+      f"{summary['runner failure']} runner failure.")
+if bad_json:
+    print(f"- Warning: {bad_json} lines were not JSON. Inspect the raw log before using these counts.")
+print(f"- Top-level test, example and fuzz-seed-driver outcomes: **{totals['pass']} passed**, "
+      f"{totals['fail']} failed, {totals['skip']} skipped (subtests are not counted separately).\n")
+print("| Package | Result | Passed | Failed | Skipped | Failing tests |")
+print("| --- | --- | ---: | ---: | ---: | --- |")
+order = {name: i for i, name in enumerate(("fail", "build failure", "runner failure", "no result", "no tests passed", "pass", "no test files"))}
+for pkg in sorted(status, key=lambda p: (order[status[p]], p)):
+    c = counts[pkg]
+    failed = sorted(name for name, action in tests[pkg].items() if action == "fail")
+    names = ", ".join(failed[:6]) + (" …" if len(failed) > 6 else "")
+    print(f"| `{pkg}` | {status[pkg]} | {c['pass']} | {c['fail']} | {c['skip']} | {names} |")
+
+if expected and (summary["no result"] or bad_json):
+    raise SystemExit(1)

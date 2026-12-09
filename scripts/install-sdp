@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+qsc="$HOME/qnx/qnxsoftwarecenter/qnxsoftwarecenter_clt"
+if [[ ! -x $qsc ]]; then
+    printf 'QNX Software Center is missing at %s\n' "$qsc" >&2
+    exit 1
+fi
+account=${1:-}
+if [[ -z $account ]]; then
+    read -r -p 'myQNX email: ' account
+fi
+read -r -s -p 'myQNX password: ' password
+printf '\n'
+read -r -s -p 'Deployed QNX SDP 8.0 license key: ' license
+printf '\n'
+if [[ -z $account || -z $password || -z $license ]]; then
+    printf 'The account, password, and license key are required.\n' >&2
+    exit 2
+fi
+
+run_qsc() {
+    "$qsc" -myqnx.user "$account" -myqnx.password "$password" "$@" 2>&1 |
+        sed -Eu 's/([A-Z0-9]{4}-){4}[A-Z0-9]{4}/[license key]/g'
+}
+
+printf 'Activating the QNX license on this WSL host\n'
+run_qsc -addLicenseKey "$license"
+unset license
+printf 'Installing QNX SDP 8.0 into %s\n' "$HOME/qnx800"
+run_qsc -mirrorBaseline qnx800 -installBaseline com.qnx.qnx800 -destination "$HOME/qnx800"
+unset password
+test -f "$HOME/qnx800/qnxsdp-env.sh"
+printf 'QNX SDP 8.0 is installed.\n'
