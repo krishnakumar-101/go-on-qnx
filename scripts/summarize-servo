@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Summarize a scripts/verify-servo run and check its results."""
+import json
+import sys
+from pathlib import Path
+
+BOUNDS_US = [10, 25, 50, 100, 250, 500, 1000]
+
+
+def percentile(histogram, fraction):
+    """Upper bound, in microseconds, of the bucket holding the given fraction."""
+    total = sum(histogram)
+    seen = 0
+    for i, count in enumerate(histogram):
+        seen += count
+        if total and seen >= fraction * total:
+            return f"<{BOUNDS_US[i]}" if i < len(BOUNDS_US) else f">={BOUNDS_US[-1]}"
+    return "n/a"
+
+
+def main():
+    out, seconds = Path(sys.argv[1]), int(sys.argv[2])
+    load = lambda name: json.loads((out / name).read_text())
+    failures = []
+    phases = (("idle", "idle"), ("load", "gateway under HTTP load and GC"))
+
+    print(f"\n## C control loop at 1 kHz, {seconds} s per phase\n")
+    print("| Processors | Control thread | Gateway | Steps | p50 lateness (us) | p99 (us) | Max (us) | Late >500 us | Missed periods |")
+    print("| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+    results = {}
+    for case, cpus, priority in (("p50", "CPU 0 only", 50), ("p10", "CPU 0 only", 10), ("smp", "all", 50)):
+        for phase, label in phases:
+            c = load(f"{case}-{phase}.json")["controller"]
+            results[case, phase] = c
+            print(f"| {cpus} | priority {priority} | {label} | {c['stat_steps']} | {percentile(c['histogram'], 0.5)} | "
+                  f"{percentile(c['histogram'], 0.99)} | {c['latency_max_ns'] / 1000:.0f} | {c['late']} | {c['overruns']} |")
+            if c["priority"] != priority:
+                failures.append(f"{case}: control thread ran at {c['priority']}, not {priority}")
+            if case != "smp" and c["cpu"] != 0:
+                failures.append(f"{case}: control thread ran on CPU {c['cpu']}")
+
+    print("\n## Go watchdog thread in the gateway: QNX kernel timer at 1 kHz\n")
+    print("| Processors | Watchdog thread | Gateway | Wake-ups | p50 lateness (us) | p99 (us) | Max (us) | Missed periods |")
+    print("| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |")
+    for case, cpus in (("p50", "CPU 0 only"), ("smp", "all")):
+        for phase, label in phases:
+            w = load(f"{case}-{phase}.json")["go_watchdog"]
+            results[case, phase, "wd"] = w
+            print(f"| {cpus} | priority {w['priority']} | {label} | {w['count']} | {percentile(w['histogram'], 0.5)} | "
+                  f"{percentile(w['histogram'], 0.99)} | {w['latency_max_ns'] / 1000:.0f} | {w['overruns']} |")
+    if results["smp", "load", "wd"]["priority"] != 40:
+        failures.append("the Go watchdog did not run at priority 40 in the multiprocessor case")
+
+    print()
+    for case in ("p50", "p10", "smp"):
+        gc = load(f"{case}-gc.json")
+        requests = (out / f"{case}-load.txt").read_text().strip()
+        print(f"{case} load: {requests}; {gc['gc_cycles']} Go GC cycles, "
+              f"{gc['gc_pause_total_ns'] / 1e6:.2f} ms total stop-the-world pause.")
+        if gc["gc_cycles"] < 10:
+            failures.append(f"{case}: only {gc['gc_cycles']} GC cycles under load")
+        moved = load(f"{case}-moved.json")["controller"]
+        events = load(f"{case}-events.json")["counts"]
+        clamped = load(f"{case}-clamped.json")["clamped"]
+        print(f"  target 90 then 500 degrees: clamped={str(clamped).lower()}, position {moved['position_deg']:.2f}, "
+              f"settled={str(moved['settled']).lower()}, pulses received by the gateway: {json.dumps(events, sort_keys=True)}")
+        if not clamped or abs(moved["position_deg"] - 170) > 0.5 or not moved["settled"]:
+            failures.append(f"{case}: the axis did not settle at the 170 degree limit")
+        if events.get("clamped", 0) < 1 or events.get("settled", 0) < 1:
+            failures.append(f"{case}: controller pulses did not reach the gateway")
+
+    # The guest is a virtual machine. Its host takes the processor away now
+    # and then, which shows as a few late steps even in the idle rows, and
+    # more often while the virtual CPU is busy. So the checks are these: at
+    # priority 50 the control loop never misses a period and is late in at
+    # most 0.5% of its steps whatever the gateway does; and at priority 10,
+    # where it competes with the gateway's threads on equal terms, the same
+    # load makes it late at least three times as often.
+    for case in ("p50", "smp"):
+        for phase, _ in phases:
+            c = results[case, phase]
+            if c["overruns"]:
+                failures.append(f"{case} {phase}: {c['overruns']} missed periods at priority 50")
+            if c["stat_steps"] < seconds * 1000:
+                failures.append(f"{case} {phase}: only {c['stat_steps']} steps in {seconds} s")
+            if c["late"] * 200 > c["stat_steps"]:
+                failures.append(f"{case} {phase}: {c['late']} late steps in {c['stat_steps']} at priority 50")
+    idle, busy, same = results["p50", "idle"], results["p50", "load"], results["p10", "load"]
+    print(f"\nOne CPU shared with the loaded gateway: at priority 50 the control loop was late in {busy['late']} of "
+          f"{busy['stat_steps']} steps (idle: {idle['late']} of {idle['stat_steps']}), worst {busy['latency_max_ns'] / 1000:.0f} us. "
+          f"At priority 10 it was late in {same['late']} of {same['stat_steps']}, worst {same['latency_max_ns'] / 1000:.0f} us.")
+    if same["late"] < 3 * max(busy["late"], 5):
+        failures.append("the priority 10 case shows too little interference to demonstrate the isolation")
+    if failures:
+        print("\nFAIL")
+        for f in failures:
+            print(" -", f)
+        raise SystemExit(1)
+    print("PASS the Go gateway's load does not delay the priority-50 control loop")
+
+
+if __name__ == "__main__":
+    main()

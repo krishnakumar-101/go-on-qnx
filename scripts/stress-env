@@ -6,7 +6,7 @@ if source "${GOQNX_SDP:-$HOME/qnx800}/qnxsdp-env.sh" >/dev/null; then
     export GOQNX_HOST_GOROOT=${GOQNX_HOST_GOROOT:-${GO_QNX_GOROOT:-$_goqnx_root/work/go}}
     export GOQNX_VM_DIR=${GOQNX_VM_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/go-on-qnx/guest}
     export PATH="$_goqnx_root/scripts:$GOQNX_HOST_GOROOT/bin:$PATH"
-    export GOOS=qnx GOARCH=amd64 CGO_ENABLED=1 CC=qnx-cc GOTOOLCHAIN=local
+    export GOOS=qnx GOARCH=amd64 CGO_ENABLED=${GOQNX_CGO_ENABLED:-1} CC=qnx-cc GOTOOLCHAIN=local
     (( _goqnx_nounset == 0 )) || set -u
     unset _goqnx_root _goqnx_nounset
 else

@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Measure how much of the Go patch matches XIAZY/go-qnx line for line.
+
+    scripts/provenance /path/to/XIAZY/go-qnx > docs/provenance-table.md
+
+For every file that the patch adds, count the lines that also occur in the
+file of the same path in the reference checkout. A line is matched at most as
+often as it occurs there, and blank lines are not counted on either side.
+Files that mkqnx.sh generates from the SDP headers are listed separately.
+"""
+import collections
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+REFERENCE_COMMIT = "b390164129b49f29ddc3daccf17c426d413a2073"
+root = Path(__file__).resolve().parent.parent
+patch = (root / "patches/0001-qnx-amd64.patch").read_text(encoding="utf-8", errors="replace")
+
+
+def added_files(text):
+    """Yield (path, lines) for each file the patch creates."""
+    for block in re.split(r"^diff --git ", text, flags=re.M)[1:]:
+        header, _, body = block.partition("\n@@")
+        if "\nnew file mode" not in header:
+            continue
+        path = re.search(r"^\+\+\+ b/(.+)$", header, re.M).group(1)
+        lines = [l[1:] for l in ("@@" + body).splitlines() if l.startswith("+")]
+        yield path, lines
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    ref = Path(sys.argv[1])
+    head = subprocess.run(["git", "-C", str(ref), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    if head != REFERENCE_COMMIT:
+        raise SystemExit(f"reference checkout is at {head or 'no commit'}, want {REFERENCE_COMMIT}")
+
+    rows, generated = [], []
+    for path, lines in added_files(patch):
+        content = [l.strip() for l in lines if l.strip()]
+        name = Path(path).name
+        if re.match(r"z.*_qnx_", name) or name == "defs_qnx_amd64.go":
+            generated.append((path, len(content)))
+            continue
+        matched = 0
+        ref_file = ref / path
+        if ref_file.is_file():
+            pool = collections.Counter(l.strip() for l in ref_file.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip())
+            for line in content:
+                if pool[line] > 0:
+                    pool[line] -= 1
+                    matched += 1
+        rows.append((path, len(content), matched))
+
+    total = sum(n for _, n, _ in rows)
+    matched = sum(m for _, _, m in rows)
+    gen = sum(n for _, n in generated)
+    print(f"Reference: XIAZY/go-qnx at `{REFERENCE_COMMIT[:12]}`. Non-blank lines in files the patch adds.\n")
+    print(f"- Handwritten: **{total}** lines in {len(rows)} files, of which **{matched} ({matched / total:.1%})** match the reference.")
+    print(f"- Generated from QNX SDP 8.0 headers: {gen} lines in {len(generated)} files.\n")
+    print("| File | Lines | Matching XIAZY | Share |")
+    print("| --- | ---: | ---: | ---: |")
+    for path, n, m in sorted(rows, key=lambda r: (-r[2] / max(r[1], 1), r[0])):
+        print(f"| `{path}` | {n} | {m} | {m / max(n, 1):.0%} |")
+    print("\n| Generated file | Lines |")
+    print("| --- | ---: |")
+    for path, n in sorted(generated):
+        print(f"| `{path}` | {n} |")
+
+
+if __name__ == "__main__":
+    main()

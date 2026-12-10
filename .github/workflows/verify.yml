@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       qnx-sdk:
-        description: Also cross-link with the licensed SDP on a configured runner
+        description: Also cross-link the cgo programs with the licensed SDP on a configured runner
         type: boolean
         default: false
 
@@ -14,9 +14,11 @@ permissions:
   contents: read
 
 jobs:
-  compile:
+  # A hosted runner has no QNX SDP. Go's own linker writes the QNX
+  # executables, so this job builds the real thing and publishes it.
+  build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
@@ -24,8 +26,13 @@ jobs:
           go-version: '1.27.2'
           cache: false
       - run: scripts/build-host
-      - run: scripts/verify-host
+      - run: scripts/verify-host out/qnx-amd64
       - run: python3 -m unittest discover -s tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qnx-amd64-executables
+          path: out/qnx-amd64
+          if-no-files-found: error
 
   qnx-link:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs['qnx-sdk'] }}
@@ -38,7 +45,7 @@ jobs:
           go-version: '1.27.2'
           cache: false
       - run: scripts/build-host
-      - name: Link QNX smoke programs and verify their ELF interpreter
+      - name: Link the cgo programs with qcc and verify their ELF interpreter
         run: |
           source "${GOQNX_SDP:-$HOME/qnx800}/qnxsdp-env.sh"
           scripts/build-qnx

@@ -12,9 +12,11 @@ module=github.com/rakyll/hey@v0.1.4
 printf 'Source: %s (unmodified)\n' "$module"
 printf 'Target: %s/%s; CGO_ENABLED=%s; CC=%s\n' "$GOOS" "$GOARCH" "$CGO_ENABLED" "$CC"
 printf 'Build flags: -tags=%s -mod=readonly -trimpath\n' "${GOQNX_BUILD_TAGS:-<none>}"
+(cd -- "$root" && sha256sum patches/0001-qnx-amd64.patch)
 "$go_bin" mod download -json "$module" > "$out/hey-module.json"
 src=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["Dir"])' < "$out/hey-module.json")
 python3 -c 'import json, sys; d=json.load(sys.stdin); print("Module checksum:", d["Sum"])' < "$out/hey-module.json"
 (cd -- "$src" && "$go_bin" build -tags "${GOQNX_BUILD_TAGS:-}" -mod=readonly -trimpath -o "$out/hey" .)
 "$go_bin" version
+GO_QNX_GOROOT="$GOQNX_HOST_GOROOT" "$root/scripts/build-qnx" http
 GOQNX_HEY_BINARY="$out/hey" "$root/scripts/verify-qnx" http

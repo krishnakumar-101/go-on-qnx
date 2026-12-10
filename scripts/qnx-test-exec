@@ -41,9 +41,9 @@ for a; do args+=("$(q "$a")"); done
 # guest-side exit trap handles normal failures without an extra round trip.
 if gzip -1 -c -- "$binary" | guest_ssh "$remote_env
  cd $(q "$remote_dir") || { echo 'goqnx runner: missing guest package directory' >&2; exit 1; };
- umask 077; trap 'rm -f ./.goqnx-test.$$' 0;
+ umask 077; trap $(q "rm -f ./.goqnx-test.$$") 0;
  gzip -dc > $name && chmod 700 $name || { echo 'goqnx runner: test binary staging failed' >&2; exit 1; };
- export GOROOT=$(q "$guest_root") HOME=$(q "$guest_run/home") TMPDIR=$(q "$guest_run/tmp");
+ export GOROOT=$(q "$guest_root") HOME=$(q "$guest_run/home") TMPDIR=$(q "$guest_run/tmp") PATH=$(q "$guest_root/bin"):\$PATH CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=off;
  $name ${args[*]} </dev/null"; then
     exit 0
 else
