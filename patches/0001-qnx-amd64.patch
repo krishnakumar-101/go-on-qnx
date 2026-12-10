@@ -3443,10 +3443,10 @@ index 00000000..4dbfb597
 +}
 diff --git a/src/runtime/os_qnx.go b/src/runtime/os_qnx.go
 new file mode 100644
-index 00000000..4dea38b9
+index 00000000..968b7374
 --- /dev/null
 +++ b/src/runtime/os_qnx.go
-@@ -0,0 +1,322 @@
+@@ -0,0 +1,369 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -3746,7 +3746,7 @@ index 00000000..4dea38b9
 +	throw("bad newosproc0")
 +}
 +
-+// madvise is spelled posix_madvise on QNX 6.5, which only knows
++// madvise is spelled posix_madvise on QNX, which only knows
 +// POSIX_MADV_DONTNEED; mem_bsd.go uses both names below for it.
 +const (
 +	_MADV_DONTNEED = _POSIX_MADV_DONTNEED
@@ -3758,8 +3758,55 @@ index 00000000..4dea38b9
 +	ts.Nsec = ns % 1e9
 +}
 +
++const (
++	_CLOCK_PROCESS_CPUTIME_ID = 3
++	_SIGEV_SIGNAL             = 1
++)
++
++type qnxSigevent struct {
++	notify int32
++	pad    int32
++	signo  int32
++	rest   [20]byte
++}
++
++type qnxItimerspec struct {
++	itValue    timespec
++	itInterval timespec
++}
++
++var (
++	profTimerLock mutex
++	profTimerInit bool
++	profTimerID   int32
++)
++
 +func setProcessCPUProfiler(hz int32) {
-+	setProcessCPUProfilerTimer(hz)
++	lock(&profTimerLock)
++	if hz <= 0 {
++		if profTimerInit {
++			var its qnxItimerspec
++			timer_settime(profTimerID, 0, &its, nil)
++		}
++		unlock(&profTimerLock)
++		return
++	}
++	if !profTimerInit {
++		var sev qnxSigevent
++		sev.notify = _SIGEV_SIGNAL
++		sev.signo = _SIGPROF
++		if timer_create(_CLOCK_PROCESS_CPUTIME_ID, &sev, &profTimerID) != 0 {
++			unlock(&profTimerLock)
++			return
++		}
++		profTimerInit = true
++	}
++	ns := int64(1e9) / int64(hz)
++	var its qnxItimerspec
++	its.itValue.setNsec(ns)
++	its.itInterval.setNsec(ns)
++	timer_settime(profTimerID, 0, &its, nil)
++	unlock(&profTimerLock)
 +}
 +
 +func setThreadCPUProfiler(hz int32) {
@@ -3998,10 +4045,10 @@ index 214e8793..8410e549 100644
  
 diff --git a/src/runtime/sys_qnx.go b/src/runtime/sys_qnx.go
 new file mode 100644
-index 00000000..9558199e
+index 00000000..22de7b6c
 --- /dev/null
 +++ b/src/runtime/sys_qnx.go
-@@ -0,0 +1,408 @@
+@@ -0,0 +1,427 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -4084,6 +4131,9 @@ index 00000000..9558199e
 +
 +//go:nosplit
 +func mmap(addr unsafe.Pointer, n uintptr, prot, flags, fd int32, off uint32) (unsafe.Pointer, int) {
++	if flags&_MAP_FIXED != 0 && physPageSize != 0 && uintptr(addr)&(physPageSize-1) != 0 {
++		return nil, 22 // EINVAL
++	}
 +	args := struct {
 +		addr            unsafe.Pointer
 +		n               uintptr
@@ -4156,6 +4206,20 @@ index 00000000..9558199e
 +	KeepAlive(old)
 +}
 +func setitimer_trampoline()
++
++//go:nosplit
++//go:cgo_unsafe_args
++func timer_create(clockid int32, sevp *qnxSigevent, timerid *int32) int32 {
++	return libcCall(unsafe.Pointer(abi.FuncPCABI0(timer_create_trampoline)), unsafe.Pointer(&clockid))
++}
++func timer_create_trampoline()
++
++//go:nosplit
++//go:cgo_unsafe_args
++func timer_settime(timerid int32, flags int32, new, old *qnxItimerspec) int32 {
++	return libcCall(unsafe.Pointer(abi.FuncPCABI0(timer_settime_trampoline)), unsafe.Pointer(&timerid))
++}
++func timer_settime_trampoline()
 +
 +//go:nosplit
 +//go:cgo_unsafe_args
@@ -4276,6 +4340,8 @@ index 00000000..9558199e
 +//go:cgo_import_dynamic libc_sigaction sigaction "libc.so.6"
 +//go:cgo_import_dynamic libc_sigaltstack sigaltstack "libc.so.6"
 +//go:cgo_import_dynamic libc_sysconf sysconf "libc.so.6"
++//go:cgo_import_dynamic libc_timer_create timer_create "libc.so.6"
++//go:cgo_import_dynamic libc_timer_settime timer_settime "libc.so.6"
 +//go:cgo_import_dynamic libc_usleep usleep "libc.so.6"
 +//go:cgo_import_dynamic libc_write write "libc.so.6"
 +
@@ -4412,10 +4478,10 @@ index 00000000..9558199e
 +//go:cgo_import_dynamic libc_posix_madvise posix_madvise "libc.so.6"
 diff --git a/src/runtime/sys_qnx_amd64.s b/src/runtime/sys_qnx_amd64.s
 new file mode 100644
-index 00000000..09dd22bc
+index 00000000..386be573
 --- /dev/null
 +++ b/src/runtime/sys_qnx_amd64.s
-@@ -0,0 +1,495 @@
+@@ -0,0 +1,511 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -4611,6 +4677,22 @@ index 00000000..09dd22bc
 +	MOVL	(AX), AX		// errno
 +	NEGL	AX			// caller expects negative errno value
 +noerr:
++	RET
++
++
++TEXT runtime·timer_create_trampoline(SB),NOSPLIT,$0
++	MOVQ	8(DI), SI		// arg 2 sevp
++	MOVQ	16(DI), DX		// arg 3 timerid
++	MOVL	0(DI), DI		// arg 1 clockid
++	CALL	libc_timer_create(SB)
++	RET
++
++TEXT runtime·timer_settime_trampoline(SB),NOSPLIT,$0
++	MOVL	4(DI), SI		// arg 2 flags
++	MOVQ	8(DI), DX		// arg 3 new
++	MOVQ	16(DI), CX		// arg 4 old
++	MOVL	0(DI), DI		// arg 1 timerid
++	CALL	libc_timer_settime(SB)
 +	RET
 +
 +TEXT runtime·setitimer_trampoline(SB),NOSPLIT,$0
@@ -5443,10 +5525,10 @@ index 336bac4b..7825f77b 100644
  
 diff --git a/src/syscall/exec_qnx.go b/src/syscall/exec_qnx.go
 new file mode 100644
-index 00000000..6da563b1
+index 00000000..142935cd
 --- /dev/null
 +++ b/src/syscall/exec_qnx.go
-@@ -0,0 +1,264 @@
+@@ -0,0 +1,267 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -5479,7 +5561,10 @@ index 00000000..6da563b1
 +func runtime_AfterFork()
 +func runtime_AfterForkInChild()
 +
-+func Close(fd int) error { return closeFD(fd) }
++func Close(fd int) error {
++	closeDirPos(fd)
++	return closeFD(fd)
++}
 +
 +func forkAndExecInChild(argv0 *byte, argv, envv []*byte, chroot, dir *byte, attr *ProcAttr, sys *SysProcAttr, pipe int) (int, Errno) {
 +	if chroot == nil && dir == nil && sys.Credential == nil && !sys.Setctty &&
@@ -6143,6 +6228,19 @@ index 3812303f..c1c83563 100644
  	var lim Rlimit
  	if err := Getrlimit(RLIMIT_NOFILE, &lim); err == nil && lim.Max > 0 && lim.Cur < lim.Max-1 {
  		origRlimitNofile.Store(&lim)
+diff --git a/src/syscall/rlimit_test.go b/src/syscall/rlimit_test.go
+index 764694fe..2617087c 100644
+--- a/src/syscall/rlimit_test.go
++++ b/src/syscall/rlimit_test.go
+@@ -22,7 +22,7 @@ func TestOpenFileLimit(t *testing.T) {
+ 	fileCount := 1200
+ 
+ 	// OpenBSD has a default soft limit of 512 and hard limit of 1024.
+-	if runtime.GOOS == "openbsd" {
++	if runtime.GOOS == "openbsd" || runtime.GOOS == "qnx" {
+ 		fileCount = 768
+ 	}
+ 
 diff --git a/src/syscall/sockcmsg_unix_other.go b/src/syscall/sockcmsg_unix_other.go
 index 845bd9df..dc5a9102 100644
 --- a/src/syscall/sockcmsg_unix_other.go
@@ -6158,10 +6256,10 @@ index 845bd9df..dc5a9102 100644
  
 diff --git a/src/syscall/syscall_qnx.go b/src/syscall/syscall_qnx.go
 new file mode 100644
-index 00000000..fe430fac
+index 00000000..4b7246cc
 --- /dev/null
 +++ b/src/syscall/syscall_qnx.go
-@@ -0,0 +1,756 @@
+@@ -0,0 +1,854 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -6180,6 +6278,7 @@ index 00000000..fe430fac
 +
 +import (
 +	"internal/abi"
++	"sync"
 +	"unsafe"
 +)
 +
@@ -6317,6 +6416,21 @@ index 00000000..fe430fac
 +
 +//go:cgo_import_dynamic libc_rewinddir rewinddir "libc.so.6"
 +
++func telldir(dir uintptr) int64 {
++	r1, _, _ := syscall(abi.FuncPCABI0(libc_telldir_trampoline), dir, 0, 0)
++	return int64(r1)
++}
++func libc_telldir_trampoline()
++
++//go:cgo_import_dynamic libc_telldir telldir "libc.so.6"
++
++func seekdir(dir uintptr, loc int64) {
++	syscall(abi.FuncPCABI0(libc_seekdir_trampoline), dir, uintptr(loc), 0)
++}
++func libc_seekdir_trampoline()
++
++//go:cgo_import_dynamic libc_seekdir seekdir "libc.so.6"
++
 +func Getwd() (string, error) {
 +	var buf [PathMax]byte
 +	if err := getcwd(buf[:]); err != nil {
@@ -6373,6 +6487,17 @@ index 00000000..fe430fac
 +// ReadDirent reads directory entries from fd into buf. On QNX a read
 +// of a directory descriptor returns struct dirent records; a read of any
 +// other descriptor returns its bytes instead of failing, so check.
++var (
++	dirPosMu sync.Mutex
++	dirPos   = map[int]int64{}
++)
++
++func closeDirPos(fd int) {
++	dirPosMu.Lock()
++	delete(dirPos, fd)
++	dirPosMu.Unlock()
++}
++
 +func ReadDirent(fd int, buf []byte) (n int, err error) {
 +	var st Stat_t
 +	if err := Fstat(fd, &st); err != nil {
@@ -6381,7 +6506,60 @@ index 00000000..fe430fac
 +	if st.Mode&S_IFMT != S_IFDIR {
 +		return 0, ENOTDIR
 +	}
-+	return read(fd, buf)
++	dfd, err := Dup(fd)
++	if err != nil {
++		return 0, err
++	}
++	dir, err := fdopendir(dfd)
++	if err != nil {
++		closeFD(dfd)
++		return 0, err
++	}
++	defer closedir(dir)
++
++	dirPosMu.Lock()
++	pos, hasPos := dirPos[fd]
++	dirPosMu.Unlock()
++	if hasPos {
++		seekdir(dir, pos)
++	}
++
++	var entryBuf [unsafe.Sizeof(Dirent{}) + PathMax + 1]byte
++	entry := (*Dirent)(unsafe.Pointer(&entryBuf[0]))
++	for {
++		curPos := telldir(dir)
++		var result *Dirent
++		if eno := readdir_r(dir, entry, &result); eno != 0 {
++			dirPosMu.Lock()
++			dirPos[fd] = curPos
++			dirPosMu.Unlock()
++			if n > 0 {
++				return n, nil
++			}
++			return 0, eno
++		}
++		if result == nil {
++			dirPosMu.Lock()
++			dirPos[fd] = telldir(dir)
++			dirPosMu.Unlock()
++			return n, nil
++		}
++		reclen := int(entry.Reclen)
++		if reclen <= 0 || reclen > len(entryBuf) {
++			return n, EINVAL
++		}
++		if n+reclen > len(buf) {
++			dirPosMu.Lock()
++			dirPos[fd] = curPos
++			dirPosMu.Unlock()
++			if n == 0 {
++				return 0, EINVAL
++			}
++			return n, nil
++		}
++		copy(buf[n:], entryBuf[:reclen])
++		n += reclen
++	}
 +}
 +
 +func direntIno(buf []byte) (uint64, bool) {
@@ -6467,7 +6645,25 @@ index 00000000..fe430fac
 +}
 +
 +func Open(path string, mode int, perm uint32) (fd int, err error) {
-+	return open(path, mode, perm)
++	fd, err = open(path, mode, perm)
++	if err != nil || mode&(O_WRONLY|O_RDWR|O_CREAT|O_DIRECTORY) != 0 {
++		return fd, err
++	}
++	var st Stat_t
++	if Fstat(fd, &st) != nil || st.Mode&S_IFMT != S_IFDIR {
++		return fd, nil
++	}
++	dfd, derr := open(path, mode|O_DIRECTORY, perm)
++	if derr != nil {
++		return fd, nil
++	}
++	var dst Stat_t
++	if Fstat(dfd, &dst) != nil || dst.Dev != st.Dev || dst.Ino != st.Ino {
++		closeFD(dfd)
++		return fd, nil
++	}
++	closeFD(fd)
++	return dfd, nil
 +}
 +
 +func Getdirentries(fd int, buf []byte, basep *uintptr) (n int, err error) {
@@ -10713,10 +10909,10 @@ index 00000000..e2683831
 +//go:cgo_import_dynamic libc__exit _exit "libc.so.6"
 diff --git a/src/syscall/zsyscall_qnx_amd64.s b/src/syscall/zsyscall_qnx_amd64.s
 new file mode 100644
-index 00000000..10bcc215
+index 00000000..f421294d
 --- /dev/null
 +++ b/src/syscall/zsyscall_qnx_amd64.s
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,219 @@
 +// go run mkasm.go qnx amd64
 +// Code generated by the command above; DO NOT EDIT.
 +#include "textflag.h"
@@ -10730,6 +10926,10 @@ index 00000000..10bcc215
 +	JMP	libc_closedir(SB)
 +TEXT ·libc_rewinddir_trampoline(SB),NOSPLIT,$0-0
 +	JMP	libc_rewinddir(SB)
++TEXT ·libc_telldir_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_telldir(SB)
++TEXT ·libc_seekdir_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_seekdir(SB)
 +TEXT ·libc_getgroups_trampoline(SB),NOSPLIT,$0-0
 +	JMP	libc_getgroups(SB)
 +TEXT ·libc_setgroups_trampoline(SB),NOSPLIT,$0-0
