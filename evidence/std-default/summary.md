@@ -1,17 +1,14 @@
 # Go standard library on QNX 8.0 (`go test -short`)
 
 - Package manifest: **381** selected, **261** with test files.
-- Package outcomes: **241 pass**, 6 fail, 0 build failure, 14 with no tests passed, 120 with no test files, 0 without a terminal result, 0 runner failure.
-- Top-level test, example and fuzz-seed-driver outcomes: **7508 passed**, 88 failed, 477 skipped (subtests are not counted separately).
+- Package outcomes: **244 pass**, 3 fail, 0 build failure, 14 with no tests passed, 120 with no test files, 0 without a terminal result, 0 runner failure.
+- Top-level test, example and fuzz-seed-driver outcomes: **7555 passed**, 79 failed, 478 skipped (subtests are not counted separately).
 
 | Package | Result | Passed | Failed | Skipped | Failing tests |
 | --- | --- | ---: | ---: | ---: | --- |
-| `go/printer` | fail | 21 | 1 | 0 | TestFiles |
 | `go/types` | fail | 135 | 0 | 25 |  |
 | `os` | fail | 167 | 78 | 24 | TestAppend, TestAppendDoesntOverwrite, TestFileRDWRFlags, TestGetwdDeep, TestGetwdDeepWithPWDSet, TestHardLink … |
-| `runtime` | fail | 355 | 2 | 123 | TestPhysPageSize, TestTracebackSystem |
-| `runtime/pprof` | fail | 3 | 4 | 1 | TestCPUProfile, TestCPUProfileInlining, TestCPUProfileMultithreaded, TestCPUProfileRecursion |
-| `syscall` | fail | 19 | 3 | 3 | TestDirent, TestDirentRepeat, TestOpenFileLimit |
+| `runtime` | fail | 356 | 1 | 123 | TestTracebackSystem |
 | `crypto/internal/cryptotest` | no tests passed | 0 | 0 | 1 |  |
 | `crypto/internal/fips140/aes/gcm` | no tests passed | 0 | 0 | 0 |  |
 | `crypto/internal/fips140/drbg` | no tests passed | 0 | 0 | 0 |  |
@@ -123,6 +120,7 @@
 | `go/internal/gccgoimporter` | pass | 2 | 0 | 2 |  |
 | `go/internal/srcimporter` | pass | 5 | 0 | 2 |  |
 | `go/parser` | pass | 32 | 0 | 1 |  |
+| `go/printer` | pass | 22 | 0 | 0 |  |
 | `go/scanner` | pass | 16 | 0 | 0 |  |
 | `go/token` | pass | 22 | 0 | 0 |  |
 | `go/version` | pass | 3 | 0 | 0 |  |
@@ -242,6 +240,7 @@
 | `runtime/cgo` | pass | 2 | 0 | 0 |  |
 | `runtime/debug` | pass | 9 | 0 | 1 |  |
 | `runtime/metrics` | pass | 3 | 0 | 0 |  |
+| `runtime/pprof` | pass | 45 | 0 | 2 |  |
 | `runtime/trace` | pass | 13 | 0 | 0 |  |
 | `slices` | pass | 106 | 0 | 0 |  |
 | `sort` | pass | 47 | 0 | 1 |  |
@@ -249,6 +248,7 @@
 | `strings` | pass | 128 | 0 | 0 |  |
 | `sync` | pass | 53 | 0 | 0 |  |
 | `sync/atomic` | pass | 95 | 0 | 1 |  |
+| `syscall` | pass | 22 | 0 | 3 |  |
 | `testing` | pass | 91 | 0 | 5 |  |
 | `testing/cryptotest` | pass | 1 | 0 | 0 |  |
 | `testing/fstest` | pass | 8 | 0 | 0 |  |

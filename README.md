@@ -53,7 +53,7 @@ See the native transcripts for [`poll()`](evidence/native-default-current.txt) a
 
 ### Short-mode standard library
 
-The [default `poll()` run](evidence/std-default/notes.md) accounted for all **381 selected packages**, 261 of which had test files: **241 passed, 6 failed**, 14 had no tests pass, and 120 had no test files. The [full report](evidence/std-default/summary.md) records zero build failures, classified runner failures, or missing results. Go exited 1. At the top level, **7,508 passed, 88 failed, and 477 were skipped**; subtests are not counted separately. `net/http/cgi` (32/32), `os/exec` (39/39), `net/http/pprof` (3/3), `go/build`, and `net/http/httptest` all pass.
+The [default `poll()` run](evidence/std-default/notes.md) accounted for all **381 selected packages**, 261 of which had test files: **244 passed, 3 failed**, 14 had no tests pass, and 120 had no test files. The [full report](evidence/std-default/summary.md) records zero build failures, classified runner failures, or missing results. Go exited 1. At the top level, **7,555 passed, 79 failed, and 478 were skipped**; subtests are not counted separately. `net/http/cgi` (32/32), `os/exec` (39/39), `net/http/pprof` (3/3), `runtime/pprof`, `syscall` (22/22), `go/build`, `go/printer`, and `net/http/httptest` all pass.
 
 The full [`qnxpulse` run](evidence/std-pulse/notes.md) also passed **241 of 261** test packages (6 failed, 7,158 top-level passes, 85 fails, 438 skips), but `net/http/internal/http2` timed out at 240.67s and `runtime` exited early (208 passes vs 355 under `poll()`). Because `poll()` passes `net/http/internal/http2` and completes all 355 `runtime` tests, `poll()` remains the default poller.
 
@@ -72,7 +72,7 @@ The full [`qnxpulse` run](evidence/std-pulse/notes.md) also passed **241 of 261*
 
 ### Current limits
 
-The tested configuration is QNX 8.0 on amd64 with cgo and external linking; Go's release builders do not ship or test this target. `os.OpenRoot` reports `ENOTSUP`: QNX 8.0 has [`*at` APIs](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/o/openat.html), but their path resolution does not provide Go's confinement guarantee. Controlling-TTY `Setctty`/`Noctty`/`Foreground` options are untested without a controlling terminal in the guest runner, `setitimer(ITIMER_PROF)` delivers 0 `SIGPROF` samples in `runtime/pprof`, `syscall.ReadDirent` requires `O_DIRECTORY` on QNX 8.0, and `os.Getwd` on paths deeper than QNX's `PATH_MAX` hits `ENAMETOOLONG`. The test guest does not have an on-target Go compiler. ARM64 is not implemented.
+The tested configuration is QNX 8.0 on amd64 with cgo and external linking; Go's release builders do not ship or test this target. `os.OpenRoot` reports `ENOTSUP`: QNX 8.0 has [`*at` APIs](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/o/openat.html), but their path resolution does not provide Go's confinement guarantee. Controlling-TTY `Setctty`/`Noctty`/`Foreground` options are untested without a controlling terminal in the guest runner, and `os.Getwd` on paths deeper than QNX's `PATH_MAX` hits `ENAMETOOLONG`. The test guest does not have an on-target Go compiler. ARM64 is not implemented.
 
 ## Judging evidence
 
