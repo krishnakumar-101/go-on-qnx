@@ -1,0 +1,52 @@
+Go source: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+c7c06f2d0adc58ccbf85ea6aaf75d87a1a48826ac8c75d2fb997b1c5d71000ce  patches/0001-qnx-amd64.patch
+Mode: default; sample build tags: <none>
+go version go1.27.5 linux/amd64
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== hello ==
+afe49fabd0ce8b99a1a0ccf9b3ef75db14367f75762ed5264d5693beaf17c88a  out/native-default/hello
+Hello from Go on QNX
+
+== runtime ==
+f9ef4f1c23ea88cb7f93d50d387db7e1c003fa558135080e5bcde15a98ebbfb7  out/native-default/runtime
+PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/amd64)
+
+== os ==
+0dfb8e2d1deb71984dce065fa2eef0b39328a4738c063e7e3683759ad9e8723f  out/native-default/os
+PASS temporary file, environment, os/exec and SIGUSR1
+
+== netpoll ==
+10ebb964a024d40e009ae0e64168af751e4c06a9442edd367b829784f0b2cd34  out/native-default/netpoll
+PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse
+Source: github.com/rakyll/hey@v0.1.4 (unmodified)
+Target: qnx/amd64; CGO_ENABLED=1; CC=qnx-cc
+Build flags: -tags=<none> -mod=readonly -trimpath
+Module checksum: h1:hhc8GIqHN4+rPFZvkM9lkCQGi7da0sINM83xxpFkbPA=
+go version go1.27.5 linux/amd64
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== http ==
+98ce9e2357694dbe8e302f48fed33009271486d1347f9c5e83cd0196ebaf81f7  out/native-default/http
+{"arch": "amd64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 18
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 225528
+
+== hey on guest loopback ==
+f6731c4f346b2b18c4543bdc720ca1f0ca1e1655db35fccfb615670cfa26492a  out/native-default/hey
+
+Status code distribution:
+  [200]	80 responses
+80/80 HTTP 200
