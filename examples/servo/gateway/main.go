@@ -5,8 +5,8 @@
 //
 // The two processes share nothing but QNX messages. The gateway sends
 // requests to the controller's named channel, receives the controller's
-// pulses on its own, and runs at the default priority, so nothing it does,
-// including garbage collection, can take the processor from the control loop.
+// pulses on its own, and runs at the default priority. QNX can schedule the
+// higher-priority controller ahead of the gateway even during Go GC.
 //
 // It also runs a watchdog goroutine on a thread at a QNX real-time priority,
 // to show what a Go thread itself achieves on QNX.

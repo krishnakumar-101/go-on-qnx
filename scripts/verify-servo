@@ -4,10 +4,8 @@
 #
 #   scripts/verify-servo
 #
-# In the first two cases the controller, the gateway and the load generator are all bound to CPU 0,
-# so they compete for one processor and the QNX priorities decide who runs.
-# Two cases are measured: the control thread at priority 50, above the
-# gateway's Go threads, and at priority 10, the same as them.
+# Compare an elevated-priority control thread with an equal-priority
+# control thread on one CPU, then observe a Go watchdog on a separate CPU.
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -17,6 +15,8 @@ out=${GO_QNX_OUTPUT:-"$root/out"}/servo
 seconds=${GOQNX_SERVO_SECONDS:-10}
 vm=$root/scripts/qnx-vm
 mkdir -p -- "$out"
+exec 9>"$GOQNX_VM_DIR/http-test.lock"
+flock 9
 
 (
     cd -- "$root"
@@ -35,8 +35,20 @@ done
 guest=$("$vm" ssh 'umask 077; mktemp -d /data/goqnx-servo.XXXXXXXX' </dev/null)
 [[ $guest =~ ^/data/goqnx-servo\.[[:alnum:]]+$ ]] || { printf 'Unexpected guest directory: %s\n' "$guest" >&2; exit 1; }
 g() { "$vm" ssh "cd $guest || exit 1; $*" </dev/null; }
+controller_pid=
+gateway_pid=
+stop_case() {
+    local pid
+    for pid in "$gateway_pid" "$controller_pid"; do
+        if [[ $pid =~ ^[1-9][0-9]*$ ]]; then
+            g "kill -KILL $pid" >/dev/null 2>&1 || true
+        fi
+    done
+    gateway_pid=
+    controller_pid=
+}
 cleanup() {
-    g 'for p in servoctl gateway load; do slay -f -s KILL $p; done >/dev/null 2>&1; true' || true
+    stop_case
     "$vm" ssh "rm -rf -- $guest" </dev/null >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -47,9 +59,9 @@ done
 # run_case name control-priority launcher watchdog-priority
 run_case() {
     local name=$1 priority=$2 on=$3 watchdog=$4
-    g 'for p in servoctl gateway load; do slay -f -s KILL $p; done >/dev/null 2>&1; true'
-    g "$on ./servoctl -p $priority > servoctl.log 2>&1 < /dev/null &"
-    g "$on ./gateway -addr 127.0.0.1:8080 -watchdog-priority $watchdog > gateway.log 2>&1 < /dev/null &"
+    controller_pid=$(g "$on ./servoctl -p $priority > servoctl.log 2>&1 < /dev/null & echo \$!")
+    gateway_pid=$(g "$on ./gateway -addr 127.0.0.1:8080 -watchdog-priority $watchdog > gateway.log 2>&1 < /dev/null & echo \$!")
+    [[ $controller_pid =~ ^[1-9][0-9]*$ && $gateway_pid =~ ^[1-9][0-9]*$ ]]
     local tries=50
     until g './load -get /state >/dev/null 2>&1'; do
         (( --tries )) || { g 'cat servoctl.log gateway.log' >&2; exit 1; }
@@ -77,7 +89,7 @@ run_case() {
     g './load -get /state' > "$out/$name-moved.json"
     g './load -get /events' > "$out/$name-events.json"
     g './load -get /metrics' > "$out/$name-metrics.txt"
-    g 'for p in servoctl gateway load; do slay -f -s KILL $p; done >/dev/null 2>&1; true'
+    stop_case
 }
 
 # One CPU for everything: only the QNX priorities separate the control loop
