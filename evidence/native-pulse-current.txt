@@ -1,0 +1,52 @@
+Go source: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+c7c06f2d0adc58ccbf85ea6aaf75d87a1a48826ac8c75d2fb997b1c5d71000ce  patches/0001-qnx-amd64.patch
+Mode: pulse; sample build tags: qnxpulse
+go version go1.27.5 linux/amd64
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== hello ==
+a112ebad777b48188b318983199de25512a0c0d329c43e94d1f848ffbefc63b0  out/native-pulse/hello
+Hello from Go on QNX
+
+== runtime ==
+3760e534b7e298ca3c2f1ac3948ce09cd7086412e761f6eb48dd795507c89d78  out/native-pulse/runtime
+PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/amd64)
+
+== os ==
+e77f459e4f53e024a269538f378cd0a5892626410af8db0aaa57146da12761be  out/native-pulse/os
+PASS temporary file, environment, os/exec and SIGUSR1
+
+== netpoll ==
+2971e40514753a7179929d792243c8002b79e2bb4ff2097f2f5b66b65683d837  out/native-pulse/netpoll
+PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse
+Source: github.com/rakyll/hey@v0.1.4 (unmodified)
+Target: qnx/amd64; CGO_ENABLED=1; CC=qnx-cc
+Build flags: -tags=qnxpulse -mod=readonly -trimpath
+Module checksum: h1:hhc8GIqHN4+rPFZvkM9lkCQGi7da0sINM83xxpFkbPA=
+go version go1.27.5 linux/amd64
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== http ==
+158995179ac5020b2bc3c8812a658ad99abaf447db98a493b4101e498cc5d3d2  out/native-pulse/http
+{"arch": "amd64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 18
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 226568
+
+== hey on guest loopback ==
+0907d9d48a484794b65413e5bab75d8200df095fb4db36e6657f94e458c5c7f3  out/native-pulse/hey
+
+Status code distribution:
+  [200]	80 responses
+80/80 HTTP 200
