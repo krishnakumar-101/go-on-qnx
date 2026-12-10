@@ -24,7 +24,7 @@ printf 'Evidence: %s\n' "$out"
 
 (( $# )) || set -- std
 timeout=${GOQNX_TEST_TIMEOUT:-10m}
-parallel=${GOQNX_TEST_PARALLEL:-2}
+parallel=${GOQNX_TEST_PARALLEL:-1}
 tags=timetzdata${GOQNX_TEST_TAGS:+,$GOQNX_TEST_TAGS}
 runner="bash \"$root/scripts/qnx-test-exec\""
 vm=$root/scripts/qnx-vm
@@ -39,6 +39,7 @@ if [[ -e $goroot/.git ]]; then
     git -C "$goroot" rev-parse HEAD > "$out/source-revision.txt"
 fi
 "$vm" ssh uname -a </dev/null > "$out/target.txt"
+"$vm" ssh pidin info </dev/null > "$out/target-memory.txt"
 [[ $(< "$out/target.txt") == QNX*' 8.0.'*' x86_64' ]] || { cat "$out/target.txt" >&2; exit 1; }
 free_kb=$("$vm" ssh df -k /data </dev/null | awk '$NF ~ /^\/data\/?$/ {print $4}')
 if [[ ! $free_kb =~ ^[0-9]+$ ]] || (( free_kb < 512 * 1024 )); then
@@ -81,6 +82,16 @@ stage_status=0
     tar -C "$goroot" -cf - lib src test VERSION go.env | gzip -1 |
         "$vm" ssh "umask 077; mkdir -p $guest_run/goroot $guest_run/home $guest_run/tmp && cd $guest_run/goroot && tar -xozf -"
 } > "$out/staging.txt" 2>&1 || stage_status=$?
+# The runtime cgo tests need a C helper. Build it where qcc is available.
+stage_runtime_fixture() {
+    if [[ $CGO_ENABLED != 1 ]] || ! grep -Fxq $'runtime\ttest' "$out/packages.tsv"; then
+        return 0
+    fi
+    mkdir -p "$tools/pkg/goqnx-tests" &&
+        (cd "$goroot/src/runtime/testdata/testprogcgo" &&
+            "$go_bin" build -tags="$tags" -o "$tools/pkg/goqnx-tests/testprogcgo" .)
+}
+
 # Some tests build and run programs on the target. Stage the native Go
 # toolchain using Go's internal linker, since the guest has no QNX SDK.
 if (( stage_status == 0 )); then
@@ -89,8 +100,9 @@ if (( stage_status == 0 )); then
         mkdir -p "$tools/bin" "$tools/pkg/tool/qnx_amd64" &&
             CGO_ENABLED=0 "$go_bin" build -o "$tools/bin/" cmd/go cmd/gofmt &&
             CGO_ENABLED=0 "$go_bin" build -o "$tools/pkg/tool/qnx_amd64/" \
-                cmd/asm cmd/cgo cmd/compile cmd/covdata cmd/cover cmd/dist cmd/link cmd/vet &&
+                cmd/asm cmd/cgo cmd/compile cmd/covdata cmd/cover cmd/dist cmd/link cmd/objdump cmd/vet &&
             cp -r "$goroot/pkg/include" "$tools/pkg/" &&
+            stage_runtime_fixture &&
             tar -C "$tools" -cf - bin pkg | gzip -1 |
             "$vm" ssh "cd $guest_run/goroot && tar -xozf -" &&
             printf 'Staged the QNX-native go command and compiler.\n'

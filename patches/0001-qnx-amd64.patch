@@ -6492,10 +6492,10 @@ index 336bac4b98e4ce4077329f6a2e50c62d7edce1f2..7825f77b9a503bf92eb756994b88241f
  
 diff --git a/src/syscall/exec_qnx.go b/src/syscall/exec_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..142935cd4e15a78405c08ae7ce66e2e25a9002fa
+index 0000000000000000000000000000000000000000..ed781b0d370092e0b24d83a28ca199ff16a50267
 --- /dev/null
 +++ b/src/syscall/exec_qnx.go
-@@ -0,0 +1,267 @@
+@@ -0,0 +1,268 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -6530,7 +6530,8 @@ index 0000000000000000000000000000000000000000..142935cd4e15a78405c08ae7ce66e2e2
 +
 +func Close(fd int) error {
 +	closeDirPos(fd)
-+	return closeFD(fd)
++	// QNX guarantees that close leaves the descriptor open on EINTR.
++	return retryEINTR(func() error { return closeFD(fd) })
 +}
 +
 +func forkAndExecInChild(argv0 *byte, argv, envv []*byte, chroot, dir *byte, attr *ProcAttr, sys *SysProcAttr, pipe int) (int, Errno) {
