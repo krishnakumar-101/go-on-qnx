@@ -1,0 +1,43 @@
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+Go source: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+929d3c21632f29dbd3fd1abe0161d2684c313208e8d2fa99b6c4ef8b3a201068  patches/0001-qnx-amd64.patch
+go version go1.27.5 linux/amd64
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+ab1b25141e2201f0da9fd646cdb9b81bd420a2271fadf5c4c01427d400b3e5fe  bin/go
+efa07e98d7efb29020812de2f534e1a20bc00cd6001ff128d94016bc9bd191b7  pkg/tool/qnx_amd64/compile
+627b55f38e3b6cf26fb26937d2438602bf9ecb6716e973d81e679b3341c8a9b9  pkg/tool/qnx_amd64/link
+
+qnx$ which qcc gcc cc || echo "no C compiler on the target"
+no C compiler on the target
+
+qnx$ go version
+go version go1.27.5 qnx/amd64
+
+qnx$ go env GOOS GOARCH GOHOSTOS CGO_ENABLED
+qnx
+amd64
+qnx
+0
+
+qnx$ gofmt -l .
+
+qnx$ go vet .
+
+qnx$ go build -o hello .
+
+qnx$ ./hello built natively
+compiled and linked on qnx/amd64 by go1.27.5; 100 goroutines summed to 4950; listening on 127.0.0.1:19043; args ["built" "natively"]
+
+qnx$ go run . run natively
+compiled and linked on qnx/amd64 by go1.27.5; 100 goroutines summed to 4950; listening on 127.0.0.1:13921; args ["run" "natively"]
+
+qnx$ go test -v .
+=== RUN   TestSum
+--- PASS: TestSum (0.00s)
+PASS
+ok  	example.com/hello	0.096s
+
+qnx$ go test -short strings sort container/heap
+ok  	strings	0.216s
+ok  	sort	0.167s
+ok  	container/heap	0.112s

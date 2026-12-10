@@ -85,6 +85,7 @@ const (
 	_uctxCPUOffset          = C.qnx_ucontext_cpu
 	_SIGSEGV                = C.SIGSEGV
 	_SIGURG                 = C.SIGURG
+	_SIGIO                  = C.SIGIO
 	_SIGHUP                 = C.SIGHUP
 	_SIGINT                 = C.SIGINT
 	_SIGQUIT                = C.SIGQUIT

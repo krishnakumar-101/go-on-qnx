@@ -1,0 +1,31 @@
+929d3c21632f29dbd3fd1abe0161d2684c313208e8d2fa99b6c4ef8b3a201068  patches/0001-qnx-amd64.patch
+
+Linux host: scripts/verify-host (CGO_ENABLED=0)
+ok  	internal/platform	2.224s
+ok  	cmd/internal/objabi	0.004s
+PASS compiler emitted a qnx/amd64 object
+PASS assembler encoded an amd64 TLS reference for QNX
+d3413d2f74a0e71def4918a50133203ae5d02f107a0a4923354eaef9e0db1e08  hello
+f8dc454531baba3b23c4cde68d82096ce7f57e1dcd9d27f942dbeab03122d59f  runtime
+e677c0899f8ca1ae2c85973a8b766d848f72aefa981241384732043a4ef6838c  os
+e1003cf7b9dc3d785fccf9604f62e040bb6cec458138a508c31abd1258512955  http
+762406eb7d6573afa57dbed8cded8115e2bb984aa820e1ccfd8b8e9fdc0e24bb  netpoll
+d451e7965810d01e836f721580a70b303b0aba3fafee95edd7db164e1891a29c  servo-load
+ab1b25141e2201f0da9fd646cdb9b81bd420a2271fadf5c4c01427d400b3e5fe  go/bin/go
+PASS linked QNX executables for the samples and for the Go toolchain itself, without the QNX SDP
+
+Local QNX SDP 8.0: scripts/build-qnx and GOQNX_BUILD_TAGS=qnxpulse scripts/build-qnx http netpoll
+Already current: <GOROOT>/src/runtime/defs_qnx_amd64.go
+Built <output>/ship-sdk/hello
+Built <output>/ship-sdk/runtime
+Built <output>/ship-sdk/os
+Built <output>/ship-sdk/http
+Already current: <GOROOT>/src/runtime/defs_qnx_amd64.go
+Built <output>/ship-sdk/pulse/http
+Built <output>/ship-sdk/pulse/netpoll
+9cd0add1f13c42231296620c1a8178fdb7146cf91bbddd7aa1ef5b58b777c5f7  hello
+a79c1376317ed3765e8d41c5cc9629d2b555093eb08f0253e27b2ef9f1448c98  runtime
+75ad6aaf93b46e2b3ca46a64f44fc8d4c7fce3442d2fd29ee9d8d48d0849ca75  os
+52b12f5651c6c1c0f535d37ac394355e73e6dfee0a539ff601742c501ba02bff  http
+ecb4a4061a796554628bf73987a808bf60fca2fb55cafd4887424f7713ce0b61  pulse/http
+086ec91b7e8d46d622bb356f9aba1b8e238139bae0252589c7f61fcf1528181d  pulse/netpoll

@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
+# Check the patched toolchain on the build host. Nothing here needs the QNX
+# SDP: Go's own linker writes the QNX executables.
+#
+#   scripts/verify-host [output-directory]
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 checkout=${GO_QNX_GOROOT:-"$root/work/go"}
+checkout=$(realpath -m -- "$checkout")
+export GOROOT=$checkout
 go_bin="$checkout/bin/go"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
+out=${1:-"$tmp/out"}
+mkdir -p -- "$out"
+out=$(realpath -- "$out")
 
 env -u GOOS -u GOARCH "$go_bin" test internal/platform cmd/internal/objabi
-export GOOS=qnx GOARCH=amd64 CGO_ENABLED=0
+# The port must not break the host's own packages.
+env -u GOOS -u GOARCH "$go_bin" vet os internal/syscall/unix runtime
+export GOOS=qnx GOARCH=amd64 CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=
 "$go_bin" tool compile -p main -o "$tmp/hello.o" "$root/smoke/hello/main.go"
 LC_ALL=C awk '/^go object qnx amd64 / {found = 1; exit} END {if (!found) exit 1}' "$tmp/hello.o"
 printf 'PASS compiler emitted a qnx/amd64 object\n'
@@ -21,3 +32,32 @@ TEXT ·loadTLS(SB), NOSPLIT, $0
 ASM
 "$go_bin" tool asm -I "$checkout/pkg/include" -o "$tmp/tls.o" "$tmp/tls.s"
 printf 'PASS assembler encoded an amd64 TLS reference for QNX\n'
+
+# The whole standard library, and the Go command and compiler themselves,
+# compile and link for QNX.
+"$go_bin" build std
+"$go_bin" vet os internal/syscall/unix runtime
+check_elf() {
+    local headers
+    headers=$(LC_ALL=C readelf -h -l -d "$1")
+    grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64' <<< "$headers"
+    grep -Eq 'Requesting program interpreter: /usr/lib/ldqnx-64\.so\.2\]' <<< "$headers"
+    grep -Eq 'TLS[[:space:]]' <<< "$headers"
+    grep -Eq 'Shared library: \[libc\.so\.6\]' <<< "$headers"
+}
+for sample in hello runtime os http netpoll; do
+    "$go_bin" build -trimpath -o "$out/$sample" "$root/smoke/$sample/main.go"
+    check_elf "$out/$sample"
+done
+(cd -- "$root" && "$go_bin" build -trimpath -o "$out/servo-load" ./examples/servo/load)
+check_elf "$out/servo-load"
+mkdir -p -- "$out/go/bin" "$out/go/pkg/tool/qnx_amd64"
+(
+    cd -- "$checkout/src"
+    "$go_bin" build -trimpath -o "$out/go/bin/" cmd/go cmd/gofmt
+    "$go_bin" build -trimpath -o "$out/go/pkg/tool/qnx_amd64/" cmd/asm cmd/compile cmd/link cmd/vet
+)
+check_elf "$out/go/bin/go"
+check_elf "$out/go/pkg/tool/qnx_amd64/compile"
+(cd -- "$out" && sha256sum hello runtime os http netpoll servo-load go/bin/go)
+printf 'PASS linked QNX executables for the samples and for the Go toolchain itself, without the QNX SDP\n'

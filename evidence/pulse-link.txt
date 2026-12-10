@@ -1,0 +1,23 @@
+929d3c21632f29dbd3fd1abe0161d2684c313208e8d2fa99b6c4ef8b3a201068  patches/0001-qnx-amd64.patch
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+Build the QNX pulse-enabled cmp test, then execute it on QNX.
+=== RUN   TestLess
+--- PASS: TestLess (0.00s)
+=== RUN   TestCompare
+--- PASS: TestCompare (0.00s)
+=== RUN   TestSort
+--- PASS: TestSort (0.00s)
+=== RUN   TestOr
+--- PASS: TestOr (0.00s)
+=== RUN   ExampleOr
+--- PASS: ExampleOr (0.00s)
+=== RUN   ExampleOr_sort
+--- PASS: ExampleOr_sort (0.00s)
+=== RUN   ExampleLess
+--- PASS: ExampleLess (0.00s)
+=== RUN   ExampleCompare
+--- PASS: ExampleCompare (0.00s)
+PASS
+<GOROOT>/pkg/tool/linux_amd64/link: internal linking requested but external linking required: QNX cgo requires the external linker

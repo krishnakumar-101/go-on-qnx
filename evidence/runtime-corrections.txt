@@ -1,0 +1,8 @@
+929d3c21632f29dbd3fd1abe0161d2684c313208e8d2fa99b6c4ef8b3a201068  patches/0001-qnx-amd64.patch
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+Runtime regressions in the serial default retest.
+
+PASS TestCgoSignalDeadlock (0.13s)
+PASS TestDestructorCallback (0.02s)
+PASS TestNeedmDeadlock (0.13s)
+PASS TestSpuriousWakeupsNeverHangSemasleep (1.03s)

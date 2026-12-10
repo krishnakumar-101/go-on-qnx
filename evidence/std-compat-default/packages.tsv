@@ -1,0 +1,5 @@
+internal/syscall/unix	test
+syscall	test
+os	test
+os/signal	test
+net	test

@@ -1,0 +1,5 @@
+internal/poll	test
+net	test
+net/http/internal/http2	test
+os	test
+runtime/pprof	test

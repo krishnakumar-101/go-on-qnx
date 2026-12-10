@@ -1,0 +1,5 @@
+Go source: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+Port patch: 9e5a468:patches/0001-qnx-amd64.patch (SHA-256 recorded separately)
+GOOS=qnx GOARCH=amd64 CGO_ENABLED=1 CC=qnx-cc GOAMD64=v1
+go test -short -tags=timetzdata -json -count=1 -p=1 -timeout=10m -exec 'bash scripts/qnx-test-exec' os
+Staged src/os, lib and test binary. No native Go toolchain on the guest for this historical reproduction.

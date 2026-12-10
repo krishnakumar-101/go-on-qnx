@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Build the servo example, run it on a QNX 8.0 guest, and measure what the Go
+# gateway's load does to the C control loop.
+#
+#   scripts/verify-servo
+#
+# Compare an elevated-priority control thread with an equal-priority
+# control thread on one CPU, then observe a Go watchdog on a separate CPU.
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/stress-env"
+goroot=$(realpath -- "$GOQNX_HOST_GOROOT")
+out=${GO_QNX_OUTPUT:-"$root/out"}/servo
+seconds=${GOQNX_SERVO_SECONDS:-10}
+vm=$root/scripts/qnx-vm
+mkdir -p -- "$out"
+exec 9>"$GOQNX_VM_DIR/http-test.lock"
+flock 9
+
+(
+    cd -- "$root"
+    printf 'Go source: %s %s\n' "$(< "$goroot/VERSION" head -n1)" "$(git -C "$goroot" rev-parse HEAD 2>/dev/null || echo unknown)"
+    sha256sum patches/0001-qnx-amd64.patch
+    "$goroot/bin/go" build -o "$out/gateway" ./examples/servo/gateway
+    "$goroot/bin/go" build -o "$out/load" ./examples/servo/load
+    qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -o "$out/servoctl" examples/servo/servoctl.c -lm
+)
+for binary in servoctl gateway load; do
+    LC_ALL=C readelf -l "$out/$binary" | grep -q 'Requesting program interpreter: [^]]*/ldqnx-64\.so\.2\]'
+    (cd -- "$out" && sha256sum "$binary")
+done
+"$vm" ssh uname -a </dev/null
+
+guest=$("$vm" ssh 'umask 077; mktemp -d /data/goqnx-servo.XXXXXXXX' </dev/null)
+[[ $guest =~ ^/data/goqnx-servo\.[[:alnum:]]+$ ]] || { printf 'Unexpected guest directory: %s\n' "$guest" >&2; exit 1; }
+g() { "$vm" ssh "cd $guest || exit 1; $*" </dev/null; }
+controller_pid=
+gateway_pid=
+stop_case() {
+    local pid
+    for pid in "$gateway_pid" "$controller_pid"; do
+        if [[ $pid =~ ^[1-9][0-9]*$ ]]; then
+            g "kill -KILL $pid" >/dev/null 2>&1 || true
+        fi
+    done
+    gateway_pid=
+    controller_pid=
+}
+cleanup() {
+    stop_case
+    "$vm" ssh "rm -rf -- $guest" </dev/null >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+for binary in servoctl gateway load; do
+    "$vm" ssh "cat > $guest/$binary && chmod 700 $guest/$binary" < "$out/$binary"
+done
+
+# run_case name control-priority launcher watchdog-priority
+run_case() {
+    local name=$1 priority=$2 on=$3 watchdog=$4
+    controller_pid=$(g "$on ./servoctl -p $priority > servoctl.log 2>&1 < /dev/null & echo \$!")
+    gateway_pid=$(g "$on ./gateway -addr 127.0.0.1:8080 -watchdog-priority $watchdog > gateway.log 2>&1 < /dev/null & echo \$!")
+    [[ $controller_pid =~ ^[1-9][0-9]*$ && $gateway_pid =~ ^[1-9][0-9]*$ ]]
+    local tries=50
+    until g './load -get /state >/dev/null 2>&1'; do
+        (( --tries )) || { g 'cat servoctl.log gateway.log' >&2; exit 1; }
+        sleep 0.2
+    done
+
+    # Both loops measure their timer period over their first half second.
+    g 'sleep 1'
+
+    # Idle: the gateway only answers this script.
+    g './load -post /reset'
+    g "sleep $seconds"
+    g './load -get /state' > "$out/$name-idle.json"
+
+    # Loaded: HTTP clients and garbage collection in the gateway.
+    g './load -post /reset'
+    g "$on ./load -d ${seconds}s -c 8 -churn-mb 16" > "$out/$name-load.txt"
+    g './load -get /state' > "$out/$name-load.json"
+    g './load -get /churn?mb=1' > "$out/$name-gc.json"
+
+    # The control path still works end to end, and the controller's pulses arrive.
+    g "./load -post '/target?deg=90'" > "$out/$name-target.json"
+    g "./load -post '/target?deg=500'" > "$out/$name-clamped.json"
+    g 'sleep 3'
+    g './load -get /state' > "$out/$name-moved.json"
+    g './load -get /events' > "$out/$name-events.json"
+    g './load -get /metrics' > "$out/$name-metrics.txt"
+    stop_case
+}
+
+# One CPU for everything: only the QNX priorities separate the control loop
+# from the gateway. The gateway's threads stay at one priority here; see the
+# note on watchdog in examples/servo/gateway/main.go.
+run_case p50 50 'on -C 0' 0
+run_case p10 10 'on -C 0' 0
+# All CPUs, with the gateway's Go watchdog thread at FIFO priority 40.
+run_case smp 50 '' 40
+python3 "$root/scripts/summarize-servo" "$out" "$seconds"

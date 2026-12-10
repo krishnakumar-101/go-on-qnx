@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Build the Go command and compiler for QNX with Go's own linker, copy them to
+# a QNX 8.0 guest with the standard library's source, and use them there:
+# go build, go run, go vet and go test run natively, with no C compiler on
+# the target.
+#
+#   scripts/verify-toolchain > evidence/native-toolchain.txt
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+goroot=$(realpath -- "${GOQNX_HOST_GOROOT:-${GO_QNX_GOROOT:-$root/work/go}}")
+export GOROOT=$goroot
+go_bin=$goroot/bin/go
+vm=$root/scripts/qnx-vm
+stage=$(mktemp -d)
+guest=
+cleanup() {
+    rm -rf -- "$stage"
+    [[ -z $guest ]] || "$vm" ssh "rm -rf -- $guest" </dev/null >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+"$vm" ssh uname -a </dev/null
+free_kb=$("$vm" ssh 'df -k /data' </dev/null | awk '$NF ~ /^\/data\/?$/ {print $4}')
+if [[ ! $free_kb =~ ^[0-9]+$ ]] || (( free_kb < 512 * 1024 )); then
+    printf 'The native Go toolchain needs at least 512 MiB free in /data. Use a fresh GOQNX_VM_DIR with GOQNX_VM_DATA_MB=2048.\n' >&2
+    exit 1
+fi
+
+printf 'Go source: %s %s\n' "$(head -n1 "$goroot/VERSION")" "$(git -C "$goroot" rev-parse HEAD 2>/dev/null || echo unknown)"
+(cd -- "$root" && sha256sum patches/0001-qnx-amd64.patch)
+"$go_bin" version
+
+# No QNX SDP is involved in building the toolchain.
+mkdir -p "$stage/bin" "$stage/pkg/tool/qnx_amd64"
+(
+    cd -- "$goroot/src"
+    export GOOS=qnx GOARCH=amd64 CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=
+    "$go_bin" build -trimpath -o "$stage/bin/" cmd/go cmd/gofmt
+    "$go_bin" build -trimpath -o "$stage/pkg/tool/qnx_amd64/" cmd/asm cmd/cgo cmd/compile cmd/link cmd/vet cmd/covdata
+)
+cp -r "$goroot/pkg/include" "$stage/pkg/"
+LC_ALL=C readelf -l "$stage/bin/go" | grep 'program interpreter'
+(cd -- "$stage" && sha256sum bin/go pkg/tool/qnx_amd64/compile pkg/tool/qnx_amd64/link)
+
+guest=$("$vm" ssh 'umask 077; mktemp -d /data/goqnx-sdk.XXXXXXXX' </dev/null)
+[[ $guest =~ ^/data/goqnx-sdk\.[[:alnum:]]+$ ]] || { printf 'Unexpected guest directory: %s\n' "$guest" >&2; exit 1; }
+"$vm" ssh "mkdir -p $guest/go $guest/home $guest/tmp $guest/work" </dev/null
+tar -C "$goroot" -cf - src lib VERSION go.env | gzip -1 | "$vm" ssh "cd $guest/go && tar -xozf -"
+tar -C "$stage" -cf - bin pkg | gzip -1 | "$vm" ssh "cd $guest/go && tar -xozf -"
+
+"$vm" ssh "cat > $guest/work/go.mod" <<'EOF'
+module example.com/hello
+
+go 1.27
+EOF
+"$vm" ssh "cat > $guest/work/hello.go" <<'EOF'
+package main
+
+import (
+	"fmt"
+	"net"
+	"os"
+	"runtime"
+	"sync"
+)
+
+func sum(n int) int {
+	var wg sync.WaitGroup
+	results := make(chan int, n)
+	for i := range n {
+		wg.Add(1)
+		go func() { defer wg.Done(); results <- i }()
+	}
+	wg.Wait()
+	close(results)
+	total := 0
+	for v := range results {
+		total += v
+	}
+	return total
+}
+
+func main() {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+	defer l.Close()
+	fmt.Printf("compiled and linked on %s/%s by %s; %d goroutines summed to %d; listening on %s; args %q\n",
+		runtime.GOOS, runtime.GOARCH, runtime.Version(), 100, sum(100), l.Addr(), os.Args[1:])
+}
+EOF
+"$vm" ssh "cat > $guest/work/hello_test.go" <<'EOF'
+package main
+
+import "testing"
+
+func TestSum(t *testing.T) {
+	if got := sum(100); got != 4950 {
+		t.Fatalf("sum(100) = %d, want 4950", got)
+	}
+}
+EOF
+
+env="export GOROOT=$guest/go HOME=$guest/home TMPDIR=$guest/tmp GOCACHE=$guest/home/cache GOTOOLCHAIN=local GOPROXY=off GOFLAGS=-mod=mod PATH=$guest/go/bin:\$PATH; cd $guest/work || exit 1;"
+on_guest() {
+    printf '\nqnx$ %s\n' "$*"
+    "$vm" ssh "$env $* 2>&1" </dev/null
+}
+on_guest 'which qcc gcc cc || echo "no C compiler on the target"'
+on_guest go version
+on_guest go env GOOS GOARCH GOHOSTOS CGO_ENABLED
+on_guest gofmt -l .
+on_guest go vet .
+on_guest go build -o hello .
+on_guest ./hello built natively
+on_guest go run . run natively
+on_guest go test -v .
+on_guest go test -short strings sort container/heap

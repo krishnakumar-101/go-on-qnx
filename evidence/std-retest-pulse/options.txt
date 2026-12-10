@@ -1,0 +1,3 @@
+Packages: internal/poll net net/http/internal/http2 os runtime/pprof
+Flags: -short -tags=timetzdata,qnxpulse -json -count=1 -p=1 -timeout=12m -exec bash "<repository>/scripts/qnx-test-exec"
+Host GOMAXPROCS: 3

@@ -1,0 +1,5 @@
+go/internal/gcimporter	test
+go/types	test
+runtime	test
+sync/atomic	test
+syscall	test

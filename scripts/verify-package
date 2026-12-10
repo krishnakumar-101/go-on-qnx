@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Build package qnx's tests with cgo and qcc and run them on a QNX 8.0 guest.
+#
+#   scripts/verify-package > evidence/qnx-package.txt
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/stress-env"
+goroot=$(realpath -- "$GOQNX_HOST_GOROOT")
+out=${GO_QNX_OUTPUT:-"$root/out"}/package
+mkdir -p -- "$out"
+
+printf 'Go source: %s %s\n' "$(head -n1 "$goroot/VERSION")" "$(git -C "$goroot" rev-parse HEAD 2>/dev/null || echo unknown)"
+(
+    cd -- "$root"
+    sha256sum patches/0001-qnx-amd64.patch
+    "$goroot/bin/go" vet ./qnx ./examples/servo/gateway
+    "$goroot/bin/go" test -c -o "$out/qnx.test" ./qnx
+)
+LC_ALL=C readelf -l "$out/qnx.test" | grep 'program interpreter'
+(cd -- "$out" && sha256sum qnx.test)
+"$root/scripts/qnx-vm" ssh uname -a </dev/null
+"$root/scripts/qnx-vm" run "$out/qnx.test" -test.v -test.count=1

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Build the C probes in sdk/probes with the QNX SDP and run them on the guest.
+# Their output is the evidence for docs/qnx-behaviour.md: each probe shows a
+# QNX 8.0 behaviour that the Go port has to account for.
+#
+#   scripts/probe-behaviour > evidence/qnx-behaviour.txt
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/stress-env"
+out=${GO_QNX_OUTPUT:-"$root/out"}/probes
+vm=$root/scripts/qnx-vm
+mkdir -p -- "$out"
+
+"$vm" ssh uname -a </dev/null
+for probe in at rebind rename utimens cputimer; do
+    qcc -Vgcc_ntox86_64 -D_QNX_SOURCE -Wall -o "$out/$probe" "$root/sdk/probes/$probe.c"
+done
+run() {
+    printf '\n== %s ==\n' "$*"
+    local probe=$1
+    shift
+    "$vm" run "$out/$probe" "$@"
+}
+run at
+run rebind
+run rename
+run utimens /data
+run cputimer 0
+run cputimer 1
+"$vm" ssh 'rm -rf /data/atprobe.* /data/rbprobe.* /data/rnprobe.* /data/utprobe.*' </dev/null
