@@ -2,10 +2,47 @@
 
 The [Go source pin](../upstream.env) and the SHA-256 of `patches/0001-qnx-amd64.patch` identify the code in each run. Results from different Go patches or pollers are independent. Only guest execution counts as native coverage; host bootstrap, cross-link checks and staged fixtures are prerequisites, not test results.
 
+## Current QNX 8.0 validation
+
+Patch `929d3c21…` passed both focused retests on QNX 8.0 x86-64:
+
+| Mode | Selection | Packages | Top-level passes / failures / skips |
+| --- | --- | ---: | ---: |
+| [Default](std-retest-default/summary.md) | `go/internal/gcimporter`, `go/types`, `runtime`, `sync/atomic`, `syscall` | 5 passed | 786 / 0 / 73 |
+| [Pulse](std-retest-pulse/summary.md) | `internal/poll`, `net`, `net/http/internal/http2`, `os`, `runtime/pprof` | 5 passed | 951 / 0 / 73 |
+
+Both runs used one package at a time. The default run used a 3 GiB guest, prebuilt `objdump`, and a cross-built runtime cgo helper. Each report includes its target memory, patch and runner hashes, options, manifest, and compressed JSON event log.
+
+- Unmodified `hey` returned 80 HTTP 200 responses against each poller. [Default transcript](hey-default.txt) · [Pulse transcript](hey-pulse.txt).
+- NATS with the downstream compatibility patch passed Core pub/sub, a file-backed JetStream round trip, and `/varz`. [Transcript](nats-current.txt).
+- The QNX package passed native message passing, pulses, priority inheritance, scheduling, timers, and memory-locking checks. [Transcript](qnx-package.txt).
+- The priority example recorded the server running at each client's priority, including priorities 10, 21, and 40. [Transcript](priority.txt).
+- The servo verifier passed on an isolated guest. A concurrent run with native compilation in a second VM failed the minimum sample count and priority comparison. Run this check alone on an idle host. The result describes this simulation only. It checked clamp and settle pulses and compared the control loop's late-step rate under HTTP load. [Application transcript](servo.txt).
+- QNX ran `go build`, `go run`, `go vet`, and `go test` without a C compiler on the target. [Native toolchain transcript](native-toolchain.txt).
+- A pulse-enabled `cmp` test binary runs without extra linker flags. An explicit request to link it internally returns an error. [Transcript](pulse-link.txt).
+- Reproductions of the cgo thread-exit, process-exit, and SIGIO failures pass with the runtime fixes. [Transcript](runtime-corrections.txt).
+- C probes show the QNX directory, rename, timestamp, and CPU timer behavior the port handles. [Probe output](qnx-behaviour.txt).
+
+## Full runs with guest-native Go tools
+
+Both full reference runs used patch `4fd415a2…` and accounted for all 381 selected packages. Each ran 249 `os` tests and 396 HTTP/2 tests without failures.
+
+| Mode | Passing packages | Failing packages | Top-level passes / failures / skips |
+| --- | ---: | ---: | ---: |
+| [Default](std-native-default/summary.md) | 247 | 4 | 7,693 / 42 / 337 |
+| [Pulse](std-native-pulse/summary.md) | 250 | 1 | 7,812 / 39 / 342 |
+
+The default run hit memory exhaustion when packages and guest-native tool invocations overlapped. It also reproduced an interrupted file close. Both full runs built the runtime's cgo helper on a guest with cgo disabled, so some cgo-specific commands were absent from the helper. The runner now cross-builds that helper with the SDK and stages it on the target. The [first focused pulse rerun](std-pulse-regression/summary.md) includes that fixture and the runtime exit fixes. It passed HTTP/2, `os`, profiling and internal tracing. Its `runtime` and `go/types` runs still hit guest memory limits.
+
+The compressed JSON event logs in these directories retain each test and subtest outcome. Host path prefixes were normalized for publication.
+
+## Historical runs
+
 - [Focused native compatibility checks](compat-native.txt) cover the directory descriptor and rewind fixes, terminal process groups, `fchmodat`, signal handling, multicast membership, and Unix datagrams. Foreground process-group tests skipped because the runner has no controlling TTY.
 - [Runner validation](runner.txt) measures the Windows-mount logging overhead and verifies that an intentionally missing guest fixture is classified as a runner failure. The promoted v2 scripts also passed a separate end-to-end check with four native packages, full staging, a detached SSH master, and buffered output verified by checksum.
 - Native [`poll()`](native-default-current.txt) and [`qnxpulse`](native-pulse-current.txt) smoke tests on the integrated patch passed, with unmodified `hey` returning 80 HTTP 200 responses in each mode. An earlier attempt on a different guest did not finish; that guest became unresponsive on SSH and serial, and the cause was not established. The retained checks ran on a responsive QNX guest.
 - [Integrated default `poll()` baseline](std-default/notes.md): the [full short-mode report](std-default/summary.md) accounts for 381 selected packages: 244 pass, 3 fail, 14 with no tests passed, 120 with no test files, and zero build failures, classified runner failures, or missing results. The top-level totals are 7,555 pass, 79 fail, 478 skip. Go exited 1.
+- Re-running `os` alone on that earlier patch reproduced the 78 failures. The [full failure list](std-default/os-reproduction/failures.md) and [compressed event log](std-default/os-reproduction/results.jsonl.gz) show the exact failing tests and subtests.
 - [Full `qnxpulse` run](std-pulse/notes.md): the [full short-mode report](std-pulse/summary.md) also passed 241 of 261 packages (6 fail, 7,158 top-level passes, 85 fails, 438 skips), but `net/http/internal/http2` timed out at 240.67s and `runtime` exited early, so `poll()` remains the default. The [initial pulse run](std-pulse-initial/notes.md) and earlier [default](native-default.txt) and [pulse](native-pulse.txt) smoke transcripts retain their original, separate patch hashes.
 - [Earlier full default run](std-default-previous/notes.md): all 381 packages are accounted for on `f7f063dd…`, including both runner failures. This is not the integrated patch's baseline.
 - [Heap profiling before and after](pprof-followup.txt): `runtime/pprof` and `net/http/pprof` no longer panic in the two reproduced cases with the [separate patch](../patches/extra/go-qnx-pprof.patch). QNX documents that [`getrusage`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/g/getrusage.html) only fills CPU time fields. These focused cases do not alter the suite totals.

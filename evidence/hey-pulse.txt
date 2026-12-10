@@ -1,0 +1,29 @@
+Source: github.com/rakyll/hey@v0.1.4 (unmodified)
+Target: qnx/amd64; CGO_ENABLED=1; CC=qnx-cc
+Build flags: -tags=qnxpulse -mod=readonly -trimpath
+929d3c21632f29dbd3fd1abe0161d2684c313208e8d2fa99b6c4ef8b3a201068  patches/0001-qnx-amd64.patch
+Module checksum: h1:hhc8GIqHN4+rPFZvkM9lkCQGi7da0sINM83xxpFkbPA=
+go version go1.27.5 linux/amd64
+Already current: <GOROOT>/src/runtime/defs_qnx_amd64.go
+Built <output>/ship-compat-pulse/http
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== http ==
+ecb4a4061a796554628bf73987a808bf60fca2fb55cafd4887424f7713ce0b61  <output>/ship-compat-pulse/http
+{"arch": "amd64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 18
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 179960
+
+== hey on guest loopback ==
+e2814769d7ad34b6f5733d44d75e3e0262710a5779dddedd5720c1e2fc492647  <output>/ship-compat-pulse/hey
+
+Status code distribution:
+  [200] 80 responses

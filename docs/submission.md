@@ -1,40 +1,71 @@
-# Go on QNX 8.0: submission drafts
+# Submission
 
-**Drafts only. Nothing here has been submitted to Devpost, Go upstream, or qnx/codelabs.**
+Category: **Open-Source Contribution & Ports**.
+
+| Field | Value |
+| --- | --- |
+| Repository | https://github.com/krishnakumar-101/go-on-qnx |
+| Upstream project | https://go.googlesource.com/go (mirror: https://github.com/golang/go) |
+| Go proposal (closed as not planned) | https://github.com/golang/go/issues/83946 |
+| Project implementation PR | https://github.com/krishnakumar-101/go-on-qnx/pull/7 |
+| Codelab | https://github.com/krishnakumar-101/go-on-qnx/blob/main/docs/codelabs/go-on-qnx-8.md |
+| Codelab contribution | https://github.com/qnx/codelabs/pull/122 |
+| Video | Public YouTube URL to add after recording |
+| QNX version, target, toolchain | QNX OS 8.0.0, x86-64 under QEMU; Go 1.27.5 with this port; QNX SDP 8.0 GCC 12.2 (`qcc`) for cgo |
 
 ## Short description
 
-Go 1.27.5 cross-compiler and runtime for native QNX OS 8.0 executables on x86-64.
+Go for QNX 8.0: cross-compile with `GOOS=qnx` and no SDP, run the Go toolchain on QNX itself, and reach real-time C code from Go over native QNX message passing.
 
-## Devpost project story
+## Project description
 
-**Inspiration.** We wanted to bring Go's concurrency and HTTP libraries to QNX OS 8.0 without running a second operating system. The port builds on XIAZY's earlier Go work for QNX Neutrino 6.5 and BlackBerry 10. This is the first publicly documented Go port we found for QNX OS 8.0 on amd64, not the first Go port to QNX.
+**The problem.** Industrial controllers need network APIs, updates and diagnostics alongside time-sensitive control loops. The port lets QNX teams write those services in Go and connect them to their existing C code through the QNX kernel.
 
-**What it does.** Build Go on Linux, link through a licensed QNX SDP 8.0, and run native `qnx/amd64` programs on a QNX guest. The demo serves `/healthz` and reads QNX `/proc` for a Prometheus-format metric. An unmodified `hey` client runs inside the guest and checks the service over loopback. The regular `poll()` backend remains the default; `-tags=qnxpulse` selects a QNX-native `ionotify()` backend.
+**What this is.** A port of Go 1.27.5 to QNX OS 8.0 on x86-64, delivered as a patch against upstream Go with its build scripts, tests and results, plus a Go package for QNX's native primitives.
 
-**How we built it.** We added the target to Go's compiler and linker, implemented the amd64 startup and TLS ABI, and connected the runtime and syscalls to QNX libc. QNX's directory descriptors need `O_DIRECTORY` for `fdopendir` and `fchdir`, so we fixed the `os` open path and added a regression test. The optional poller uses a private pulse channel and per-registration generation tokens so queued events do not wake a different, reused descriptor.
+- **`GOOS=qnx` without the SDP.** Go's own linker writes QNX executables. The entry point does what the SDK's `crt1.o` does, calling `_init_libc` so that thread-local storage exists. A GitHub-hosted runner builds real QNX binaries on every push.
+- **Go on QNX.** `go build`, `go run`, `go vet` and `go test` run on the target, which has no C compiler.
+- **Package `qnx`.** `MsgSend`, `MsgReceive`, `MsgReply`, pulses, `name_attach` and `name_open`, kernel timers, thread priorities, `mlockall`, `ClockCycles`. A Go server inherits its client's priority, and a test measures it.
+- **A QNX-native poller.** `-tags=qnxpulse` uses `ionotify()` and a pulse channel in place of `poll()`.
+- **Go's test suite, natively.** The current patch passed 786 tests in the focused default run and 951 in the focused pulse run, with zero failures in either. The pulse run includes 249 `os` cases and 396 HTTP/2 cases. The [evidence index](../evidence/README.md) includes patch hashes, raw test events, and the reproduced list of 78 earlier `os` failures.
 
-**What we verified.** Native checks cover 10,000 goroutines, files, child processes, signals, TCP deadlines and descriptor reuse. Unmodified `hey` returned 80/80 HTTP 200 responses with each poller; this is not a performance benchmark. NATS v2.15.3 required its own downstream patch and is not part of the unmodified ecosystem claim.
+**Why QNX.** The servo example runs a 1 kHz C controller and a Go gateway that serves HTTP and Prometheus metrics. The gateway sends commands using synchronous QNX messages and receives clamp and settle events as pulses. The verifier exercises both directions while generating HTTP load and garbage collection. It also compares the controller's timing at equal and elevated scheduling priorities on a shared virtual CPU. The demo shows how QNX can prioritize deadline-sensitive C code while Go handles network-facing work.
 
-**Standard-library results.** The [default `poll()` short-mode run](../evidence/std-default/notes.md) accounted for all 381 selected packages: 244 passed, 3 failed, 14 had no tests pass, and 120 had no test files. The suite did not pass (`go test` exited 1). The [full table](../evidence/std-default/summary.md) records 7,555 top-level passes, 79 failures, and 478 skips, with no build failures, classified runner failures, or missing package results. `net/http/cgi` (32/32), `os/exec` (39/39), `net/http/pprof` (3/3), `runtime/pprof`, `syscall` (22/22), `go/build`, `go/printer`, and `net/http/httptest` all pass. The full [`qnxpulse` run](../evidence/std-pulse/notes.md) passed 241 of 261 packages (7,158 top-level passes), and `net/http/internal/http2` timed out, so `poll()` remains the default.
+**What was hard.** A QNX directory descriptor follows the directory’s name, so `os.Root` checks the identity of the directory it opened. Pathnames are edited before links are resolved, so `rename` needed POSIX checks. A process CPU-time timer signals one thread only, so the profiler uses per-thread timers. The pulse poller handles readiness when `ionotify` reports a condition it could not arm. [QNX behavior notes and probes](qnx-behaviour.md).
 
-**What's next.** Close the compatibility gaps in the standard-library report, discuss the port's scope and maintainer requirements with Go upstream, and set up a sustainable QNX builder. This does not claim full Go platform support, ARM64, or a QNX-native compiler.
+**Prior work.** The port builds on XIAZY/go-qnx, which targets QNX Neutrino 6.5 and BlackBerry 10, and on Go's OpenBSD and AIX ports. [docs/provenance.md](provenance.md) accounts for it file by file.
 
-## Codelab contribution
+**What is next.** Bring up a QNX ARM64 test target, complete the ARM64 runtime and linker work, and work through the Go project’s port and builder requirements.
 
-**Title:** Your first Go program on QNX 8.0
+## How the project uses QNX
 
-**PR body:** This lab shows how to build Go's QNX 8.0 amd64 cross-toolchain on Linux, identify a QNX executable by its ELF interpreter, run it under QEMU, and verify a Go HTTP service that reads the guest's `/proc`. The instructions use the developer's own licensed SDP and do not include SDK files or guest images.
+For reviewers verifying the connection to QNX 8.0:
 
-Copy [the draft source](codelabs/go-on-qnx-8.md) to `markdown/go-on-qnx-8/go-on-qnx-8.md` in qnx/codelabs. On approval, confirm the actual publication date and switch `status` from `draft` to `published`. Run `claat export -f html -o docs markdown/go-on-qnx-8/go-on-qnx-8.md`, `node generate-codelabs.js`, and `node --test 'test/*.test.js'`. Review the generated page before submitting.
+| What | Where |
+| --- | --- |
+| QNX startup, ELF thread-local storage, libc trampolines, signals, memory | `src/runtime/*_qnx*` in [the patch](../patches/0001-qnx-amd64.patch): `rt0_qnx_amd64.s`, `sys_qnx_amd64.s`, `os_qnx.go`, `signal_qnx_amd64.go` |
+| `ionotify`, `MsgReceivePulse`, `ChannelCreate`, `MsgRegisterEvent`, `TimerTimeout` | `src/runtime/netpoll_pulse_qnx.go`, `src/runtime/cgo/gcc_netpoll_qnx.c` |
+| Per-thread CPU-time timers with `SIGEV_SIGNAL_THREAD` | `setThreadCPUProfiler` in `src/runtime/os_qnx.go` |
+| `spawn()` with an explicit descriptor map; `fork`/`execve` | `src/syscall/exec_qnx.go` |
+| QNX program loader and `PT_TLS` written by Go's linker | `src/cmd/link/internal/ld/elf.go`, `src/cmd/link/internal/amd64/obj.go` |
+| Constants and structures generated from SDP 8.0 headers | `src/syscall/mkqnx.sh`, `src/syscall/z*_qnx_amd64.go`, [sdk/runtime-abi.go](../sdk/runtime-abi.go) |
+| `MsgSend`, `MsgReceive`, `MsgReply`, `MsgSendPulse`, `name_attach`, `name_open`, `timer_create`, `pthread_setschedparam`, `mlockall`, `ClockCycles` from Go | [qnx/](../qnx) |
+| A QNX resource-manager-style C server with a priority-inheriting mutex, and its Go client | [examples/servo/servoctl.c](../examples/servo/servoctl.c), [examples/servo/gateway](../examples/servo/gateway) |
+| QNX image built with `mkqnximage`, booted in QEMU | [scripts/qnx-vm](../scripts/qnx-vm) |
+| Output from QNX 8.0.0 | the standard-library reports include the guest's `uname -a` and the application transcripts identify the target. [Evidence index](../evidence/README.md). |
 
-The preview was rendered using `go install github.com/googlecodelabs/tools/claat@v0.0.0-20240220115335-873fe39d02dc`. A release tag on the parent module is not a valid `go install` version for `claat`.
+## Judging criteria
 
-## Video and submission checklist
+| Criterion | Where to look |
+| --- | --- |
+| Technological implementation | [The patch](../patches/0001-qnx-amd64.patch), [native and hosted validation](../evidence/README.md), and [Go running on QNX](../evidence/native-toolchain.txt). |
+| Design | One command per task (`build-host`, `verify-host`, `qnx-vm`, `verify-*`); [README](../README.md); [codelab](codelabs/go-on-qnx-8.md); a documented [Go package](../qnx/doc.go) |
+| Potential impact | [Why Go belongs next to a real-time loop](../README.md#why-go-belongs-next-to-a-real-time-loop); [servo controller and gateway](../examples/servo); NATS and `hey` running on QNX |
+| Innovation | [QNX behaviour and how the port handles it](qnx-behaviour.md); linking without `crt1.o`; `os.Root` on name-bound descriptors; the pulse poller |
 
-- In the upstream-contribution field, use the actual Go proposal or PR URL once it exists and the contest confirms the type of link it accepts. Do not present a draft or issue as a submitted PR.
-- Video title: **Go on QNX 8.0: native Go, TCP readiness, and an unmodified Go client**.
-- Video description: **Recorded output from Go running natively on QNX OS 8.0 x86-64: the QNX ELF interpreter, opt-in pulse readiness checks, and an unmodified Go HTTP client. The default `go test -short std` run accounts for all 381 packages, including 10 that failed.**
-- Demo sequence: identify the QNX guest and Go toolchain, verify the QNX ELF interpreter, run Go hello world, exercise TCP deadlines and concurrent I/O, and show the guest HTTP response and standard-library result table. Keep the failures visible and state the suite used `-short`.
-- Copy verification numbers from the linked evidence. Review the local MP4, GIF, and poster in `out/demo/` (with `SHA256SUMS`) and attach the MP4 only after approval. Do not publish an SDK file, guest image, key, or raw machine-specific log.
-- Leave external links and the repository description unchanged until explicitly approved.
+## Checklist
+
+- [ ] Record the [live demo](demo-script.md), publish the video on YouTube, and add its public URL.
+- [x] File the Go proposal.
+- [x] Open the codelab pull request.
+- [ ] Devpost form: category, repository URL, description, video URL, upstream URL, pull request URL, codelab URL.

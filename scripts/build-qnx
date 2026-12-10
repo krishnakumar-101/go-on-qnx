@@ -3,6 +3,8 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 checkout=${GO_QNX_GOROOT:-"$root/work/go"}
 out=${GO_QNX_OUTPUT:-"$root/out"}
+checkout=$(realpath -m -- "$checkout")
+export GOROOT=$checkout
 go_bin="$checkout/bin/go"
 if [[ ! -x "$go_bin" ]]; then
     printf 'Build the patched host toolchain with scripts/build-host first.\n' >&2

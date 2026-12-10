@@ -1,0 +1,105 @@
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== at ==
+dirfd=3
+openat(d,file)                               r=4 errno=0 (ok)
+openat(d,link) follow                        r=5 errno=0 (ok)
+openat(d,link,O_NOFOLLOW)                    r=-1 errno=90 (Too many levels of symbolic links or prefixes)
+openat(d,dirlink,O_NOFOLLOW|O_DIRECTORY)     r=-1 errno=90 (Too many levels of symbolic links or prefixes)
+openat(d,dirlink/secret,O_NOFOLLOW)          r=6 errno=0 (ok)
+openat(d,sub,O_DIRECTORY)                    r=7 errno=0 (ok)
+openat(d,file,O_DIRECTORY)                   r=-1 errno=20 (Not a directory)
+openat(d,..)                                 r=8 errno=0 (ok)
+fstatat(d,link,NOFOLLOW)                     r=0 errno=0 (ok)
+  islnk=1
+readlinkat(d,link)                           r=17 errno=0 (ok)
+mkdirat(d,newdir)                            r=0 errno=0 (ok)
+symlinkat(target,d,newlink)                  r=0 errno=0 (ok)
+linkat(d,file,d,hard)                        r=0 errno=0 (ok)
+renameat(d,hard,d,hard2)                     r=0 errno=0 (ok)
+fchmodat(d,file,0600)                        r=0 errno=0 (ok)
+fchmodat(d,link,NOFOLLOW)                    r=0 errno=0 (ok)
+fchownat(d,file)                             r=0 errno=0 (ok)
+utimensat(d,file)                            r=0 errno=0 (ok)
+unlinkat(d,hard2)                            r=0 errno=0 (ok)
+unlinkat(d,newdir,REMOVEDIR)                 r=0 errno=0 (ok)
+faccessat(d,file)                            r=0 errno=0 (ok)
+after rename: openat(d,file)                 r=-1 errno=2 (No such file or directory)
+after rename: fstatat(d,file)                r=-1 errno=2 (No such file or directory)
+after rename: mkdirat(d,x)                   r=-1 errno=2 (No such file or directory)
+  stat moved/x                               r=-1 errno=2 (No such file or directory)
+  stat a/x                                   r=-1 errno=2 (No such file or directory)
+after impostor: read via d -> 'IMPOSTOR'
+removed dir: openat(e,x,O_CREAT)             r=-1 errno=2 (No such file or directory)
+openat(filefd,x)                             r=-1 errno=20 (Not a directory)
+openat(-5,x)                                 r=-1 errno=9 (Bad file descriptor)
+PATH_MAX=1024
+depth=32
+getcwd -> ok len=1012 errno=0
+
+== rebind ==
+--- original
+fstat(d) ino=182 dev=1036
+fstatat(d,".") r=0 errno=0 ino=182
+fstatat(d,"./") r=0 errno=0 ino=182
+fstatat(d,"") r=-1 errno=2 ino=0
+fstatat(d,"./.") r=0 errno=0 ino=182
+fstatat(d,"f/..") r=0 errno=0 ino=182
+openat(d,".") ino=182
+iofdinfo r=-1 errno=89 path=''
+openat(d,f) -> 'inside'
+--- renamed away
+fstat(d) ino=182 dev=1036
+fstatat(d,".") r=-1 errno=2 ino=0
+fstatat(d,"./") r=-1 errno=2 ino=0
+fstatat(d,"") r=-1 errno=2 ino=0
+fstatat(d,"./.") r=-1 errno=2 ino=0
+fstatat(d,"f/..") r=-1 errno=2 ino=0
+openat(d,.) errno=2
+iofdinfo r=-1 errno=89 path=''
+openat(d,f) -> ''
+--- name is symlink to outside
+fstat(d) ino=181 dev=1036
+fstatat(d,".") r=0 errno=0 ino=181
+fstatat(d,"./") r=0 errno=0 ino=181
+fstatat(d,"") r=-1 errno=2 ino=0
+fstatat(d,"./.") r=0 errno=0 ino=181
+fstatat(d,"f/..") r=0 errno=0 ino=181
+openat(d,".") ino=181
+iofdinfo r=-1 errno=89 path=''
+openat(d,f) -> 'secret'
+--- name is other directory
+fstat(d) ino=181 dev=1036
+fstatat(d,".") r=0 errno=0 ino=181
+fstatat(d,"./") r=0 errno=0 ino=181
+fstatat(d,"") r=-1 errno=2 ino=0
+fstatat(d,"./.") r=0 errno=0 ino=181
+fstatat(d,"f/..") r=0 errno=0 ino=181
+openat(d,".") ino=181
+iofdinfo r=-1 errno=89 path=''
+openat(d,f) -> 'secret'
+
+== rename ==
+rename(d1/, l1) r=0 errno=0 ; after: target symlink
+rename(d2/, l2) r=0 errno=0 ; after: target symlink
+rename(d3, l3) r=-1 errno=20 ; after: target symlink
+rename(d4/, f4) r=-1 errno=20 ; after: target file
+rename(d5, f5) r=-1 errno=20 ; after: target file
+rename(f6/, g6) r=-1 errno=2 ; after: target absent
+rename(d7/., o7) r=0 errno=0 ; after: target dir
+rename(d8/, o8/) r=0 errno=0 ; after: target dir
+rename(d9, e9) r=0 errno=0 ; after: target dir
+
+== utimens /data ==
+utimensat(AT_FDCWD,f,0)                  r=0 errno=0 mtime=1000000001.000000000 atime=1000000000.000000000
+utimensat(AT_FDCWD,f,NOFOLLOW)           r=0 errno=0 mtime=1000000002.000000000 atime=1000000001.000000000
+utimensat(d,f,0)                         r=0 errno=0 mtime=1000000003.000000000 atime=1000000002.000000000
+utimensat(d,f,NOFOLLOW)                  r=0 errno=0 mtime=1000000004.000000000 atime=1000000003.000000000
+futimens(f)                              r=0 errno=0 mtime=1000000005.000000000 atime=1000000004.000000000
+utimensat(d,f,0) omit atime              r=0 errno=0 mtime=1000000006.000000000 atime=1000000004.000000000
+
+== cputimer 0 ==
+mode process CPU timer: busy0=0 busy1=0 idle2=0 idle3=0 other=203 (expect ~200 per busy thread)
+
+== cputimer 1 ==
+mode per-thread CPU timers: busy0=141 busy1=140 idle2=0 idle3=0 other=0 (expect ~200 per busy thread)

@@ -1,0 +1,4 @@
+CPU:X86_64 Release:8.0.0  FreeMem:2884MB/3071MB BootTime:Dec 10 22:43:00 UTC 2026
+Processes: 22, Threads: 115
+Processor1: 721582 Intel 686 F6M186S3 2612MHz FPU
+Processor2: 721582 Intel 686 F6M186S3 2612MHz FPU

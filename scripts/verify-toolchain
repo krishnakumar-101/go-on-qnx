@@ -8,6 +8,7 @@
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 goroot=$(realpath -- "${GOQNX_HOST_GOROOT:-${GO_QNX_GOROOT:-$root/work/go}}")
+export GOROOT=$goroot
 go_bin=$goroot/bin/go
 vm=$root/scripts/qnx-vm
 stage=$(mktemp -d)

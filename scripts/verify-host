@@ -6,6 +6,8 @@
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 checkout=${GO_QNX_GOROOT:-"$root/work/go"}
+checkout=$(realpath -m -- "$checkout")
+export GOROOT=$checkout
 go_bin="$checkout/bin/go"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
