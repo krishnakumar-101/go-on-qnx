@@ -408,6 +408,39 @@ index cb88f49686292a6f93520bd24057e4a861f372a7..5b65a3356cac292fb3e768b391ea94b4
  		}
  		return []string{"-m64"}
  	case sys.S390X:
+diff --git a/src/cmd/link/internal/ld/outbuf_mmap.go b/src/cmd/link/internal/ld/outbuf_mmap.go
+index e92a06dcb25f802960f2cf7dd41b5451bbe4e769..9ad4d809fbec6663f890cd9cde2191e2f6905e92 100644
+--- a/src/cmd/link/internal/ld/outbuf_mmap.go
++++ b/src/cmd/link/internal/ld/outbuf_mmap.go
+@@ -2,7 +2,7 @@
+ // Use of this source code is governed by a BSD-style
+ // license that can be found in the LICENSE file.
+ 
+-//go:build unix
++//go:build unix && !qnx
+ 
+ package ld
+ 
+diff --git a/src/cmd/link/internal/ld/outbuf_nommap.go b/src/cmd/link/internal/ld/outbuf_nommap.go
+index ee63ca18fb21d0c8797b2b99fa6266cff3dbcc55..6e3e945f7f12ec6c3642d11bf6993a4165d63065 100644
+--- a/src/cmd/link/internal/ld/outbuf_nommap.go
++++ b/src/cmd/link/internal/ld/outbuf_nommap.go
+@@ -2,10 +2,14 @@
+ // Use of this source code is governed by a BSD-style
+ // license that can be found in the LICENSE file.
+ 
+-//go:build !unix && !windows
++//go:build (!unix && !windows) || qnx
+ 
+ package ld
+ 
++// The QNX filesystem can keep a shared writable mapping busy after
++// munmap and close. Buffering output in memory lets the program run as
++// soon as the native linker exits.
++
+ // Mmap allocates an in-heap output buffer with the given size. It copies
+ // any old data (if any) to the new buffer.
+ func (out *OutBuf) Mmap(filesize uint64) error {
 diff --git a/src/cmd/link/internal/ld/sym.go b/src/cmd/link/internal/ld/sym.go
 index 6ae110602e4946db0946d40a9fc170f1ce95a0a6..b6bdb5c95e2699ece36c4ab3da9c6297d7941036 100644
 --- a/src/cmd/link/internal/ld/sym.go

@@ -18,6 +18,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
+"$vm" ssh uname -a </dev/null
+free_kb=$("$vm" ssh 'df -k /data' </dev/null | awk '$NF ~ /^\/data\/?$/ {print $4}')
+if [[ ! $free_kb =~ ^[0-9]+$ ]] || (( free_kb < 512 * 1024 )); then
+    printf 'The native Go toolchain needs at least 512 MiB free in /data. Use a fresh GOQNX_VM_DIR with GOQNX_VM_DATA_MB=2048.\n' >&2
+    exit 1
+fi
+
 printf 'Go source: %s %s\n' "$(head -n1 "$goroot/VERSION")" "$(git -C "$goroot" rev-parse HEAD 2>/dev/null || echo unknown)"
 (cd -- "$root" && sha256sum patches/0001-qnx-amd64.patch)
 "$go_bin" version
@@ -100,7 +107,6 @@ on_guest() {
     printf '\nqnx$ %s\n' "$*"
     "$vm" ssh "$env $* 2>&1" </dev/null
 }
-"$vm" ssh uname -a </dev/null
 on_guest 'which qcc gcc cc || echo "no C compiler on the target"'
 on_guest go version
 on_guest go env GOOS GOARCH GOHOSTOS CGO_ENABLED
