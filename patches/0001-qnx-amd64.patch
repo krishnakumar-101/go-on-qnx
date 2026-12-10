@@ -119,6 +119,23 @@ index 6bd8a9ce8dfa6bf2a15f221a15fc244db3141d8d..371ae491805536c1d2e42d9b709280b9
  	fmt.Fprintf(&buf, "\t}\n")
  	if cc := defaultcc[""]; cc != "" {
  		fmt.Fprintf(&buf, "\treturn %s\n", quote(cc))
+diff --git a/src/cmd/go/internal/load/pkg.go b/src/cmd/go/internal/load/pkg.go
+index 2985cff67cec0bde02e247f2e28cf1a72b60ad87..a87c7aaa35a7643f7df2ebdbb64495599c27148a 100644
+--- a/src/cmd/go/internal/load/pkg.go
++++ b/src/cmd/go/internal/load/pkg.go
+@@ -2725,6 +2725,12 @@ func externalLinkingReason(s *modload.Loader, p *Package) (what string) {
+ 		return cfg.Goos + "/" + cfg.Goarch
+ 	}
+ 
++	// The pulse poller lives in runtime/cgo, even when the program
++	// itself does not import a package that uses cgo.
++	if cfg.Goos == "qnx" && cfg.BuildContext.CgoEnabled && slices.Contains(cfg.BuildContext.BuildTags, "qnxpulse") {
++		return "-tags=qnxpulse"
++	}
++
+ 	// Some build modes always require external linking.
+ 	switch cfg.BuildBuildmode {
+ 	case "c-shared":
 diff --git a/src/cmd/go/internal/lockedfile/internal/filelock/filelock_unix.go b/src/cmd/go/internal/lockedfile/internal/filelock/filelock_unix.go
 index 6f73b1bfeea9bb89f338e1770f2c9d9754368217..965f85803d25517865965eed2cdd01abc0ad5a0c 100644
 --- a/src/cmd/go/internal/lockedfile/internal/filelock/filelock_unix.go
@@ -273,6 +290,23 @@ index 2088e13be1233a379efa1cb8d97f1e59a807fb9a..604f23484587d8748f84a8c4aeaeb6f1
 +		objabi.Hqnx,
  		objabi.Hsolaris:
  		asmbElf(ctxt)
+ 	}
+diff --git a/src/cmd/link/internal/ld/config.go b/src/cmd/link/internal/ld/config.go
+index acbebf28598a9c3db2bc871fbc9903c7ede062cc..232225f423c566ecdc4d13915e98875f7ac91fbd 100644
+--- a/src/cmd/link/internal/ld/config.go
++++ b/src/cmd/link/internal/ld/config.go
+@@ -136,6 +136,12 @@ func mustLinkExternal(ctxt *Link) (res bool, reason string) {
+ 		return true, "asan"
+ 	}
+ 
++	// cmd/go can supply runtime/cgo for the pulse poller even when
++	// the input packages do not import it directly.
++	if buildcfg.GOOS == "qnx" && ctxt.PackageFile["runtime/cgo"] != "" {
++		return true, "QNX cgo requires the external linker"
++	}
++
+ 	if iscgo && platform.MustLinkExternal(buildcfg.GOOS, buildcfg.GOARCH, true) {
+ 		return true, buildcfg.GOARCH + " does not support internal cgo"
  	}
 diff --git a/src/cmd/link/internal/ld/data.go b/src/cmd/link/internal/ld/data.go
 index 4a27db5a42ef881a3197fddbbf452c635d869580..683def956157e40476c7b4bb7a318012c5e8ff48 100644
@@ -3640,10 +3674,10 @@ index fab921e2d385bf3f6c99b3e1fe12caf5c4d51cab..8fcebeaa64ab8217831bdb4d0f81d50c
  	for !netpollblock(pd, int32(mode), false) {
 diff --git a/src/runtime/netpoll_pulse_qnx.go b/src/runtime/netpoll_pulse_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..a23983e019846f87d238b9631c1c2d56ccf6454b
+index 0000000000000000000000000000000000000000..878273931c2eb6147dbab28bc1e3c9977517ac0d
 --- /dev/null
 +++ b/src/runtime/netpoll_pulse_qnx.go
-@@ -0,0 +1,320 @@
+@@ -0,0 +1,323 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -3728,6 +3762,9 @@ index 0000000000000000000000000000000000000000..a23983e019846f87d238b9631c1c2d56
 +}
 +
 +func netpollinit() {
++	if _cgo_qnx_netpoll == nil {
++		throw("runtime: QNX pulse poller requires external cgo linking")
++	}
 +	a := qnxPollArgs{op: qnxPollInit}
 +	if rc := qnxPollCall(&a); rc < 0 {
 +		println("runtime: QNX pulse channel initialization failed, errno", -rc)
