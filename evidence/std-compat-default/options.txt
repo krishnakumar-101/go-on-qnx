@@ -1,0 +1,3 @@
+Packages: internal/syscall/unix syscall os os/signal net
+Flags: -short -tags=timetzdata -json -count=1 -p=1 -timeout=12m -exec bash "<repository>/scripts/qnx-test-exec"
+Host GOMAXPROCS: 3

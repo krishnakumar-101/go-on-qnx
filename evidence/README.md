@@ -4,15 +4,17 @@ The [Go source pin](../upstream.env) and the SHA-256 of `patches/0001-qnx-amd64.
 
 ## Current QNX 8.0 validation
 
-Patch `929d3c21…` passed both focused retests on QNX 8.0 x86-64:
+Patch `929d3c21…` passed three focused runs on QNX 8.0 x86-64:
 
 | Mode | Selection | Packages | Top-level passes / failures / skips |
 | --- | --- | ---: | ---: |
 | [Default](std-retest-default/summary.md) | `go/internal/gcimporter`, `go/types`, `runtime`, `sync/atomic`, `syscall` | 5 passed | 786 / 0 / 73 |
 | [Pulse](std-retest-pulse/summary.md) | `internal/poll`, `net`, `net/http/internal/http2`, `os`, `runtime/pprof` | 5 passed | 951 / 0 / 73 |
+| [Default compatibility](std-compat-default/summary.md) | `internal/syscall/unix`, `net`, `os`, `os/signal`, `syscall` | 5 passed | 543 / 0 / 70 |
 
-Both runs used one package at a time. The default run used a 3 GiB guest, prebuilt `objdump`, and a cross-built runtime cgo helper. Each report includes its target memory, patch and runner hashes, options, manifest, and compressed JSON event log.
+The selections overlap. Each run used one package at a time. The default run used a 3 GiB guest, prebuilt `objdump`, and a cross-built runtime cgo helper. Each report includes its target memory, patch and runner hashes, options, manifest, and compressed JSON event log.
 
+- The host toolchain linked the pure-Go binaries without the SDK. Local QNX SDP builds linked four default and two pulse binaries. [Host and SDK checks](host-and-sdk.txt).
 - Unmodified `hey` returned 80 HTTP 200 responses against each poller. [Default transcript](hey-default.txt) · [Pulse transcript](hey-pulse.txt).
 - NATS with the downstream compatibility patch passed Core pub/sub, a file-backed JetStream round trip, and `/varz`. [Transcript](nats-current.txt).
 - The QNX package passed native message passing, pulses, priority inheritance, scheduling, timers, and memory-locking checks. [Transcript](qnx-package.txt).
