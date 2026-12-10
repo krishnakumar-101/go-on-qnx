@@ -844,6 +844,21 @@ index 29fb0f8babbbd0110366839ce261b98016b4c9e6..b8df53a5c159f240bb18e8b3c5810dc8
  const IsSolaris = 0
  const IsWasip1 = 0
  const IsWindows = 0
+diff --git a/src/internal/platform/supported.go b/src/internal/platform/supported.go
+index 321733a4032d2733c90685dd92511d54a1ffce68..2c370e49fc3decbde11eb6c16804793d4d84220f 100644
+--- a/src/internal/platform/supported.go
++++ b/src/internal/platform/supported.go
+@@ -116,6 +116,10 @@ func MustLinkExternal(goos, goarch string, withCgo bool) bool {
+ 		switch goos {
+ 		case "android":
+ 			return true
++		case "qnx":
++			// QNX cgo needs qcc to link C objects, including the
++			// runtime/cgo bridge used by the pulse poller.
++			return true
+ 		case "dragonfly":
+ 			// It seems that on Dragonfly thread local storage is
+ 			// set up by the dynamic linker, so internal cgo linking
 diff --git a/src/internal/platform/zosarch.go b/src/internal/platform/zosarch.go
 index ec6368e8b0531701c758b8a81f91a4cb3d172b96..93dd1164ecc87e5435287a161ab8050062d8752d 100644
 --- a/src/internal/platform/zosarch.go
