@@ -535,7 +535,7 @@ index 0000000000000000000000000000000000000000..959560a90a717aea130b4bd8362e9fb7
 +	panic("FIPS 140-3 entropy generation is not supported on QNX")
 +}
 diff --git a/src/crypto/internal/fips140/fips140.go b/src/crypto/internal/fips140/fips140.go
-index 2f981bf7b1201b83df9d0cba4ddc6f8f83fe99e0..f366bb69d67e655b8d8c4ef232f27e3a6c014c7a 100644
+index 2f981bf7b1201b83df9d0cba4ddc6f8f83fe99e0..f6476acc2156099020dfab54b118f2c3ca50886a 100644
 --- a/src/crypto/internal/fips140/fips140.go
 +++ b/src/crypto/internal/fips140/fips140.go
 @@ -55,7 +55,10 @@ func Supported() error {
@@ -544,8 +544,8 @@ index 2f981bf7b1201b83df9d0cba4ddc6f8f83fe99e0..f366bb69d67e655b8d8c4ef232f27e3a
  		runtime.GOOS == "openbsd", // due to -fexecute-only, see #70880
 -		runtime.GOOS == "aix":
 +		runtime.GOOS == "aix",
-+		// QNX 6.5's clocks advance once per system tick (1ms by
-+		// default), too coarse for the CPU jitter entropy source.
++		// The QNX port has not validated the CPU jitter entropy source
++		// required for FIPS 140-3 mode.
 +		runtime.GOOS == "qnx":
  		return errors.New("FIPS 140-3 mode is not supported on " + runtime.GOOS + "-" + runtime.GOARCH)
  	}
@@ -1472,7 +1472,7 @@ index 2349b6ea64a6d3ae1cc8b8a92820c4a78d38ba1e..8cb5936956148f02f39343e9ee7113c4
  
 diff --git a/src/net/cgo_qnx.go b/src/net/cgo_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..1a9e1c8c29ddbf0dfb631f4c0e7cb74b87e01b01
+index 0000000000000000000000000000000000000000..e68d679f4ee83cef738a4f6814a2b6cab42a2388
 --- /dev/null
 +++ b/src/net/cgo_qnx.go
 @@ -0,0 +1,17 @@
@@ -1490,8 +1490,8 @@ index 0000000000000000000000000000000000000000..1a9e1c8c29ddbf0dfb631f4c0e7cb74b
 +*/
 +import "C"
 +
-+// QNX 6.5's getaddrinfo, getnameinfo and resolver (res_ninit and
-+// friends) live in libsocket, and it has no AI_V4MAPPED or AI_ALL.
++// The QNX resolver lives in libsocket. Request the canonical name
++// and leave address-family selection to the caller.
 +const cgoAddrInfoFlags = C.AI_CANONNAME
 diff --git a/src/net/cgo_resnew.go b/src/net/cgo_resnew.go
 index 3f21c5c4c4fd5bb899cbe9a174b681c905f45c5a..8dcc18ffe44cd7612d37eb576fc8f7dbcd7056fa 100644
@@ -2539,7 +2539,7 @@ index 0000000000000000000000000000000000000000..713e808ef444ca88ee4e13f347ac6339
 +	return f.seekWithDirReset(offset, whence)
 +}
 diff --git a/src/os/file_unix.go b/src/os/file_unix.go
-index 6f9cab788b556005ff4ced5e62b9dd6ac5c5ce14..e9092ba6bf5c9bf16304a270029c0dfb4df60043 100644
+index 6f9cab788b556005ff4ced5e62b9dd6ac5c5ce14..5908838ab6ece72cfcb84baf25d819bcb84c767b 100644
 --- a/src/os/file_unix.go
 +++ b/src/os/file_unix.go
 @@ -24,6 +24,12 @@ func fixLongPath(path string) string {
@@ -2560,8 +2560,8 @@ index 6f9cab788b556005ff4ced5e62b9dd6ac5c5ce14..e9092ba6bf5c9bf16304a270029c0dfb
  	}
  
 +	if syscall.O_DIRECTORY == 0 {
-+		// No O_DIRECTORY (QNX 6.5), so check by hand: reading a
-+		// regular file as a directory would return its contents.
++		// Without O_DIRECTORY, verify the file type before treating
++		// the descriptor as a directory.
 +		var st syscall.Stat_t
 +		e = ignoringEINTR(func() error { return syscall.Fstat(r, &st) })
 +		if e == nil && st.Mode&syscall.S_IFMT != syscall.S_IFDIR {
@@ -4781,7 +4781,7 @@ index 0000000000000000000000000000000000000000..6ad25ccff08f9e6c5cfc16771c8b9059
 +	JMP	runtime·rt0_go(SB)
 diff --git a/src/runtime/security_qnx.go b/src/runtime/security_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..1b0b3f244b9969ff873368daecbf122e9a4a08ba
+index 0000000000000000000000000000000000000000..60d4e37fb46eea51bd6d5633914c54cfe6b9b12b
 --- /dev/null
 +++ b/src/runtime/security_qnx.go
 @@ -0,0 +1,18 @@
@@ -4791,8 +4791,8 @@ index 0000000000000000000000000000000000000000..1b0b3f244b9969ff873368daecbf122e
 +
 +package runtime
 +
-+// QNX 6.5 has no issetugid. As on AIX, secure mode means the real and
-+// effective IDs differ.
++// As on AIX, enable secure mode if the real and effective user IDs
++// or group IDs differ.
 +
 +var secureMode bool
 +
@@ -7077,7 +7077,7 @@ index 0000000000000000000000000000000000000000..59ec9f90fd4acea8cb065bb043f44b19
 +	cp -- "$file" "$src/$file"
 +done
 diff --git a/src/syscall/mksyscall.pl b/src/syscall/mksyscall.pl
-index 6be94c9c44f0657808baa18d5a92ae508815a429..64055e765b1bb2d31403fabd93ebaae2098e0497 100755
+index 6be94c9c44f0657808baa18d5a92ae508815a429..5bf422ec2441c0eac1f5c9a95fe03d63f6dbd5b0 100755
 --- a/src/syscall/mksyscall.pl
 +++ b/src/syscall/mksyscall.pl
 @@ -27,6 +27,7 @@ my $_32bit = "";
@@ -7102,21 +7102,17 @@ index 6be94c9c44f0657808baa18d5a92ae508815a429..64055e765b1bb2d31403fabd93ebaae2
  if($ARGV[0] eq "-netbsd") {
  	$netbsd = 1;
  	shift;
-@@ -86,6 +94,30 @@ if($ARGV[0] =~ /^-/) {
+@@ -86,6 +94,26 @@ if($ARGV[0] =~ /^-/) {
  if($libc) {
  	$extraimports = 'import "internal/abi"';
  }
 +
-+# QNX functions that are in libsocket.so.4 rather than libc.so.3.
-+# QNX has no SA_RESTART: a signal interrupts any call that is a message
-+# to a resource manager (socket, bind, fcntl, open, ...) with EINTR, even
-+# with SA_RESTART set, and Go's handlers rely on it. So on qnx each
-+# wrapper retries on EINTR, except the calls SA_RESTART would not
-+# restart either: those that wait with a timeout (Nanosleep, Select), and
-+# connect, which carries on asynchronously once interrupted (internal/poll
-+# treats its EINTR like EINPROGRESS). close is never retried: the
-+# descriptor may be gone already. exit does not return. spawn may have
-+# created the child before it was interrupted.
++# QNX resource manager calls can return EINTR after a signal.
++# Retry in the generated wrapper unless the caller handles EINTR
++# or retrying could repeat work. Close wraps closeFD with its own
++# retry loop. Nanosleep and Select have timeouts, connect can
++# continue asynchronously, and spawn may have created a child.
++# exit never returns.
 +my %qnx_norestart = map { $_ => 1 } qw(
 +	closeFD
 +	Nanosleep
@@ -7133,7 +7129,7 @@ index 6be94c9c44f0657808baa18d5a92ae508815a429..64055e765b1bb2d31403fabd93ebaae2
  if($darwin) {
  	$extraimports .= "\nimport \"runtime\"";
  }
-@@ -192,7 +224,7 @@ while(<>) {
+@@ -192,7 +220,7 @@ while(<>) {
  			$text .= "\n";
  			push @args, "uintptr(_p$n)", "uintptr(len($name))";
  			$n++;
@@ -7142,7 +7138,7 @@ index 6be94c9c44f0657808baa18d5a92ae508815a429..64055e765b1bb2d31403fabd93ebaae2
  			if (!$libc) {
  				push @args, "0";
  			}
-@@ -266,7 +298,7 @@ while(<>) {
+@@ -266,7 +294,7 @@ while(<>) {
  		print STDERR "$ARGV:$.: too many arguments to system call\n";
  	}
  
@@ -7151,7 +7147,7 @@ index 6be94c9c44f0657808baa18d5a92ae508815a429..64055e765b1bb2d31403fabd93ebaae2
  		# Use extended versions for calls that generate a 64-bit result.
  		my ($name, $type) = parseparam($out[0]);
  		if ($type eq "int64" || ($type eq "uintptr" && $_32bit eq "")) {
-@@ -349,6 +381,11 @@ while(<>) {
+@@ -349,6 +377,11 @@ while(<>) {
  			$text .= "\t$ret[0], $ret[1], $ret[2] := $call\n";
  		}
  	}
@@ -7163,7 +7159,7 @@ index 6be94c9c44f0657808baa18d5a92ae508815a429..64055e765b1bb2d31403fabd93ebaae2
  	$text .= $body;
  
  	if ($plan9 && $ret[2] eq "e1") {
-@@ -373,6 +410,9 @@ while(<>) {
+@@ -373,6 +406,9 @@ while(<>) {
  			if ($darwin) {
  				$libc = "/usr/lib/libSystem.B.dylib";
  			}
@@ -7225,10 +7221,10 @@ index 845bd9df9909706db00bce26b4b2b9be74529b47..dc5a9102ff247eb037d9e837cf7c1cae
  
 diff --git a/src/syscall/syscall_qnx.go b/src/syscall/syscall_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..4b7246cc1d8352ee3b95caa05841a3ef1cc462a7
+index 0000000000000000000000000000000000000000..04180aee2b062bf6b73fd254c4f722039cce68af
 --- /dev/null
 +++ b/src/syscall/syscall_qnx.go
-@@ -0,0 +1,854 @@
+@@ -0,0 +1,848 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -7303,9 +7299,8 @@ index 0000000000000000000000000000000000000000..4b7246cc1d8352ee3b95caa05841a3ef
 +	return 0, 0, ENOSYS
 +}
 +
-+// retryEINTR calls f until it does not fail with EINTR. QNX 6.5 has no
-+// SA_RESTART, so calls that other systems restart transparently after a
-+// signal fail here, and Go's signal handling sends signals routinely.
++// retryEINTR repeats calls that can safely restart after a signal.
++// QNX resource managers can return EINTR to the calling thread.
 +func retryEINTR(f func() error) error {
 +	for {
 +		if err := f(); err != EINTR {
@@ -7812,13 +7807,8 @@ index 0000000000000000000000000000000000000000..4b7246cc1d8352ee3b95caa05841a3ef
 +			}
 +		}
 +		sa.Name = string(unsafe.Slice((*byte)(unsafe.Pointer(&pp.Path[0])), n))
-+		// QNX resolves a socket's path from the root, whatever the
-+		// working directory, and reports it without the leading
-+		// slash. Measured on QNX 6.5.0: a socket bound to /tmp/s was
-+		// named "tmp/s"; one bound to "s" with /tmp as the working
-+		// directory was created as /s, was named "s", and connecting
-+		// to /tmp/s failed. So every name is from the root: restore
-+		// the slash. An unbound socket's name is empty and stays so.
++		// Restore the leading slash when the socket address omits it.
++		// Leave unnamed sockets and absolute paths unchanged.
 +		if n > 0 && sa.Name[0] != '/' {
 +			sa.Name = "/" + sa.Name
 +		}

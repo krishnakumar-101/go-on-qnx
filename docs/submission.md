@@ -27,13 +27,13 @@ Go for QNX 8.0: cross-compile with `GOOS=qnx` and no SDP, run the Go toolchain o
 - **Go on QNX.** `go build`, `go run`, `go vet` and `go test` run on the target, which has no C compiler.
 - **Package `qnx`.** `MsgSend`, `MsgReceive`, `MsgReply`, pulses, `name_attach` and `name_open`, kernel timers, thread priorities, `mlockall`, `ClockCycles`. A Go server inherits its client's priority, and a test measures it.
 - **A QNX-native poller.** `-tags=qnxpulse` uses `ionotify()` and a pulse channel in place of `poll()`.
-- **Go's test suite, natively.** The current patch passed 786 tests in the focused default run and 951 in the focused pulse run, with zero failures in either. The pulse run includes 249 `os` cases and 396 HTTP/2 cases. The [evidence index](../evidence/README.md) includes patch hashes, raw test events, and the reproduced list of 78 earlier `os` failures.
+- **Go's test suite, natively.** Three overlapping runs on patch `929d3c21` passed 786 default regression tests, 543 default compatibility tests and 951 pulse tests, with zero failures in each run. The pulse run includes 249 `os` cases and 396 HTTP/2 cases. The [evidence index](../evidence/README.md) includes patch hashes, raw test events, and the reproduced list of 78 earlier `os` failures.
 
 **Why QNX.** The servo example runs a 1 kHz C controller and a Go gateway that serves HTTP and Prometheus metrics. The gateway sends commands using synchronous QNX messages and receives clamp and settle events as pulses. The verifier exercises both directions while generating HTTP load and garbage collection. It also compares the controller's timing at equal and elevated scheduling priorities on a shared virtual CPU. The demo shows how QNX can prioritize deadline-sensitive C code while Go handles network-facing work.
 
 **What was hard.** A QNX directory descriptor follows the directory’s name, so `os.Root` checks the identity of the directory it opened. Pathnames are edited before links are resolved, so `rename` needed POSIX checks. A process CPU-time timer signals one thread only, so the profiler uses per-thread timers. The pulse poller handles readiness when `ionotify` reports a condition it could not arm. [QNX behavior notes and probes](qnx-behaviour.md).
 
-**Prior work.** The port builds on XIAZY/go-qnx, which targets QNX Neutrino 6.5 and BlackBerry 10, and on Go's OpenBSD and AIX ports. [docs/provenance.md](provenance.md) accounts for it file by file.
+**Prior work.** The port builds on XIAZY/go-qnx, an earlier port for QNX Neutrino and BlackBerry 10, and on Go's OpenBSD and AIX ports. [docs/provenance.md](provenance.md) accounts for it file by file.
 
 **What is next.** Bring up a QNX ARM64 test target, complete the ARM64 runtime and linker work, and work through the Go project’s port and builder requirements.
 

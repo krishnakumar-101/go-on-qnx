@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Measure how much of the Go patch matches XIAZY/go-qnx line for line.
 
-    scripts/provenance /path/to/XIAZY/go-qnx > docs/provenance-table.md
+    scripts/provenance /path/to/XIAZY/go-qnx
 
 For every file that the patch adds, count the lines that also occur in the
 file of the same path in the reference checkout. A line is matched at most as
 often as it occurs there, and blank lines are not counted on either side.
-Files that mkqnx.sh generates from the SDP headers are listed separately.
+Files with a Go code generation marker are listed separately.
 """
 import collections
 import re
@@ -16,18 +16,20 @@ from pathlib import Path
 
 REFERENCE_COMMIT = "b390164129b49f29ddc3daccf17c426d413a2073"
 root = Path(__file__).resolve().parent.parent
-patch = (root / "patches/0001-qnx-amd64.patch").read_text(encoding="utf-8", errors="replace")
+patch = (root / "patches/0001-qnx-amd64.patch").read_bytes().decode("utf-8")
 
 
 def added_files(text):
-    """Yield (path, lines) for each file the patch creates."""
+    """Yield the path and exact text of each new file in the patch."""
     for block in re.split(r"^diff --git ", text, flags=re.M)[1:]:
         header, _, body = block.partition("\n@@")
         if "\nnew file mode" not in header:
             continue
         path = re.search(r"^\+\+\+ b/(.+)$", header, re.M).group(1)
-        lines = [l[1:] for l in ("@@" + body).splitlines() if l.startswith("+")]
-        yield path, lines
+        source = "".join(line[1:] for line in body.splitlines(keepends=True) if line.startswith("+"))
+        if body.rstrip().endswith(r"\ No newline at end of file"):
+            source = source.removesuffix("\n")
+        yield path, source
 
 
 def main():
@@ -38,21 +40,27 @@ def main():
     if head != REFERENCE_COMMIT:
         raise SystemExit(f"reference checkout is at {head or 'no commit'}, want {REFERENCE_COMMIT}")
 
+    paths = subprocess.check_output(
+        ["git", "-C", str(ref), "ls-tree", "-r", "--name-only", REFERENCE_COMMIT, "src"],
+        text=True,
+    )
+    reference_paths = set(paths.splitlines())
     rows, generated = [], []
-    for path, lines in added_files(patch):
+    identical = 0
+    for path, source in added_files(patch):
+        lines = source.splitlines()
         content = [l.strip() for l in lines if l.strip()]
-        name = Path(path).name
-        if re.match(r"z.*_qnx_", name) or name == "defs_qnx_amd64.go":
+        if any(re.fullmatch(r"// Code generated .* DO NOT EDIT\.", line) for line in lines):
             generated.append((path, len(content)))
             continue
-        matched = 0
-        ref_file = ref / path
-        if ref_file.is_file():
-            pool = collections.Counter(l.strip() for l in ref_file.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip())
-            for line in content:
-                if pool[line] > 0:
-                    pool[line] -= 1
-                    matched += 1
+        reference = []
+        if path in reference_paths:
+            blob = subprocess.check_output(["git", "-C", str(ref), "show", f"{REFERENCE_COMMIT}:{path}"])
+            if blob == source.encode("utf-8"):
+                identical += 1
+            reference = blob.decode("utf-8", errors="replace").splitlines()
+        pool = collections.Counter(line.strip() for line in reference if line.strip())
+        matched = sum((collections.Counter(content) & pool).values())
         rows.append((path, len(content), matched))
 
     total = sum(n for _, n, _ in rows)
@@ -60,7 +68,8 @@ def main():
     gen = sum(n for _, n in generated)
     print(f"Reference: XIAZY/go-qnx at `{REFERENCE_COMMIT[:12]}`. Non-blank lines in files the patch adds.\n")
     print(f"- Handwritten: **{total}** lines in {len(rows)} files, of which **{matched} ({matched / total:.1%})** match the reference.")
-    print(f"- Generated from QNX SDP 8.0 headers: {gen} lines in {len(generated)} files.\n")
+    print(f"- Byte-identical handwritten files at the same path: **{identical}**.")
+    print(f"- Generated: {gen} lines in {len(generated)} files.\n")
     print("| File | Lines | Matching XIAZY | Share |")
     print("| --- | ---: | ---: | ---: |")
     for path, n, m in sorted(rows, key=lambda r: (-r[2] / max(r[1], 1), r[0])):

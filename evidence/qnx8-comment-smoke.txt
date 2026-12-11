@@ -1,0 +1,27 @@
+c982d94178fcbfd63496861bb627a3f89c9991a468e50e57e76ce4769f270aab  patches/0001-qnx-amd64.patch
+scripts/build-qnx hello os http
+scripts/verify-qnx hello os http
+
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== hello ==
+a1b1fd4f41d8b4c2a5bdbecb0cc69b3149e470678443a7963dac95e938a56345  <output>/hello
+Hello from Go on QNX
+
+== os ==
+0c727b52b72953280f5c2b27ba9c6b51401c90880ce00fa6cb271192b41d4cfd  <output>/os
+PASS temporary file, environment, os/exec and SIGUSR1
+
+== http ==
+da6b2c87358e956dc82db57d034fe93eefc9a62de1d7f73d4749cd93ba75a87c  <output>/http
+{"arch": "amd64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 18
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 178568
