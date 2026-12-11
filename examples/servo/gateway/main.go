@@ -8,8 +8,8 @@
 // pulses on its own, and runs at the default priority. QNX can schedule the
 // higher-priority controller ahead of the gateway even during Go GC.
 //
-// It also runs a watchdog goroutine on a thread at a QNX real-time priority,
-// to show what a Go thread itself achieves on QNX.
+// The watchdog raises its thread priority only while waiting for a pulse
+// and sampling the clock. It returns to Go with normal scheduling.
 package main
 
 import (
@@ -29,7 +29,7 @@ import (
 
 var (
 	addr     = flag.String("addr", ":8080", "HTTP listen address")
-	wdPrio   = flag.Int("watchdog-priority", 40, "QNX FIFO priority of the Go watchdog thread; 0 leaves it at the process priority")
+	wdPrio   = flag.Int("watchdog-priority", 40, "QNX FIFO priority during the native watchdog wait; 0 leaves it at the process priority")
 	wdPeriod = flag.Duration("watchdog-period", time.Millisecond, "period of the Go watchdog")
 )
 
@@ -82,27 +82,19 @@ func (l *latency) snapshot() latencySnapshot {
 // wdActual is the watchdog thread's QNX priority as the kernel reports it.
 var wdActual atomic.Int32
 
-// watchdog wakes on a QNX kernel timer on a thread at a real-time priority
-// and records how late each wake-up was.
-//
-// A Go thread above the process priority needs a second processor. The Go
-// runtime waits for its other threads in places by spinning and yielding, and
-// on QNX a yield gives way only to threads of equal or higher priority. If
-// the process is confined to one CPU, the high-priority thread can therefore
-// wait forever for a collector thread that it never lets run. Use
-// -watchdog-priority 0 when binding the gateway to a single CPU.
+// Keep bookkeeping and garbage collection at normal priority. With FIFO
+// enabled the native wait samples the clock before restoring the schedule.
 func watchdog(l *latency) {
-	if *wdPrio > 0 {
-		restore, err := qnx.LockThread(qnx.FIFO, *wdPrio)
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if *wdPrio < 0 {
+		log.Fatal("watchdog priority must be nonnegative")
+	}
+	if *wdPrio == 0 {
+		_, prio, err := qnx.ThreadSchedule()
 		if err != nil {
 			log.Fatalf("watchdog: %v", err)
 		}
-		defer restore()
-	} else {
-		runtime.LockOSThread()
-		defer runtime.UnlockOSThread()
-	}
-	if _, prio, err := qnx.ThreadSchedule(); err == nil {
 		wdActual.Store(int32(prio))
 	}
 	tk, err := qnx.NewTicker(*wdPeriod)
@@ -117,11 +109,18 @@ func watchdog(l *latency) {
 	period := uint64(*wdPeriod) * cps / uint64(time.Second)
 	var prev, first uint64
 	for n := 0; ; n++ {
-		overruns, err := tk.Wait()
+		var overruns, active int
+		var now uint64
+		if *wdPrio == 0 {
+			overruns, err = tk.Wait()
+			now = qnx.ClockCycles()
+		} else {
+			overruns, now, active, err = tk.WaitFIFO(*wdPrio)
+			wdActual.Store(int32(active))
+		}
 		if err != nil {
 			log.Fatalf("watchdog: %v", err)
 		}
-		now := qnx.ClockCycles()
 		var late uint64
 		if prev != 0 {
 			if interval := (now - prev) / uint64(1+overruns); interval > period {

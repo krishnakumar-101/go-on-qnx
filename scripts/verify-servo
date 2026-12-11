@@ -5,7 +5,7 @@
 #   scripts/verify-servo
 #
 # Compare an elevated-priority control thread with an equal-priority
-# control thread on one CPU, then observe a Go watchdog on a separate CPU.
+# control thread on one CPU, then allow the controller and watchdog to use both CPUs.
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -100,6 +100,6 @@ run_case() {
 # note on watchdog in examples/servo/gateway/main.go.
 run_case p50 50 'on -C 0' 0
 run_case p10 10 'on -C 0' 0
-# All CPUs, with the gateway's Go watchdog thread at FIFO priority 40.
+# All CPUs, with the gateway's Go watchdog thread waiting for pulses at FIFO priority 40.
 run_case smp 50 '' 40
 python3 "$root/scripts/summarize-servo" "$out" "$seconds"
