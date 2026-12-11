@@ -41,7 +41,7 @@ index b8b8d6baec65543f239ccacf88d4ec8919a80ebb..34824c384cfee4d6ecb31fa078ce71fa
  		return []string{"-m64"}
  	case "arm64":
 diff --git a/src/cmd/dist/build.go b/src/cmd/dist/build.go
-index 78d55bec559987a6b38c6828de433b7fbee5173d..f6d2bf338bb246154ddb58fb6c996055449bda26 100644
+index 78d55bec559987a6b38c6828de433b7fbee5173d..0741a70d8de5db55d41800e1c0b781e1664b1084 100644
 --- a/src/cmd/dist/build.go
 +++ b/src/cmd/dist/build.go
 @@ -96,6 +96,7 @@ var okgoos = []string{
@@ -56,28 +56,32 @@ index 78d55bec559987a6b38c6828de433b7fbee5173d..f6d2bf338bb246154ddb58fb6c996055
  	if cc := m[""]; cc != "" {
  		return cc
  	}
-+	if goos == "qnx" && goarch == "amd64" {
-+		return qnxCompiler(kind)
++	if goos == "qnx" {
++		return qnxCompiler(kind, goarch)
 +	}
  	for _, os := range clangos {
  		if goos == os {
  			if kind == "CXX" {
-@@ -353,6 +357,14 @@ func compilerEnvLookup(kind string, m map[string]string, goos, goarch string) st
+@@ -353,6 +357,18 @@ func compilerEnvLookup(kind string, m map[string]string, goos, goarch string) st
  	return "gcc"
  }
  
-+// qnxCompiler selects the x86-64 target independently of qcc's default.
-+func qnxCompiler(kind string) string {
++// qnxCompiler selects the target independently of the SDK default.
++func qnxCompiler(kind, arch string) string {
++	compiler := "qcc"
 +	if kind == "CXX" {
-+		return "q++ -Vgcc_ntox86_64"
++		compiler = "q++"
 +	}
-+	return "qcc -Vgcc_ntox86_64"
++	if arch == "arm64" {
++		return compiler + " -Vgcc_ntoaarch64le"
++	}
++	return compiler + " -Vgcc_ntox86_64"
 +}
 +
  // rmworkdir deletes the work directory.
  func rmworkdir() {
  	if vflag > 1 {
-@@ -1090,6 +1102,7 @@ var unixOS = map[string]bool{
+@@ -1090,6 +1106,7 @@ var unixOS = map[string]bool{
  	"linux":     true,
  	"netbsd":    true,
  	"openbsd":   true,
@@ -85,36 +89,42 @@ index 78d55bec559987a6b38c6828de433b7fbee5173d..f6d2bf338bb246154ddb58fb6c996055
  	"solaris":   true,
  }
  
-@@ -1827,6 +1840,7 @@ var cgoEnabled = map[string]bool{
+@@ -1827,6 +1844,8 @@ var cgoEnabled = map[string]bool{
  	"plan9/386":       false,
  	"plan9/amd64":     false,
  	"plan9/arm":       false,
 +	"qnx/amd64":       true,
++	"qnx/arm64":       true,
  	"solaris/amd64":   true,
  	"windows/386":     true,
  	"windows/amd64":   true,
-@@ -1840,6 +1854,7 @@ var cgoEnabled = map[string]bool{
+@@ -1840,6 +1859,8 @@ var cgoEnabled = map[string]bool{
  var broken = map[string]bool{
  	"freebsd/riscv64": true, // Broken: go.dev/issue/76475.
  	"linux/sparc64":   true, // An incomplete port. See CL 132155.
 +	"qnx/amd64":       true, // Experimental cross-target.
++	"qnx/arm64":       true, // Experimental cross-target.
  }
  
  // List of platforms which are first class ports. See go.dev/issue/38874.
 diff --git a/src/cmd/dist/buildgo.go b/src/cmd/dist/buildgo.go
-index 6bd8a9ce8dfa6bf2a15f221a15fc244db3141d8d..371ae491805536c1d2e42d9b709280b9764399f4 100644
+index 6bd8a9ce8dfa6bf2a15f221a15fc244db3141d8d..d789980579bd615c3d78b3216ac5f88701236892 100644
 --- a/src/cmd/dist/buildgo.go
 +++ b/src/cmd/dist/buildgo.go
-@@ -81,6 +81,13 @@ func defaultCCFunc(name string, defaultcc map[string]string) string {
+@@ -81,6 +81,17 @@ func defaultCCFunc(name string, defaultcc map[string]string) string {
  	for _, k := range keys {
  		fmt.Fprintf(&buf, "\tcase %s:\n\t\treturn %s\n", quote(k), quote(defaultcc[k]))
  	}
-+	if defaultcc["qnx/amd64"] == "" && defaultcc[""] == "" {
++	for _, arch := range []string{"amd64", "arm64"} {
++		target := "qnx/" + arch
++		if defaultcc[target] != "" || defaultcc[""] != "" {
++			continue
++		}
 +		kind := "CC"
 +		if strings.HasSuffix(name, "CXX") {
 +			kind = "CXX"
 +		}
-+		fmt.Fprintf(&buf, "\tcase %s:\n\t\treturn %s\n", quote("qnx/amd64"), quote(qnxCompiler(kind)))
++		fmt.Fprintf(&buf, "\tcase %s:\n\t\treturn %s\n", quote(target), quote(qnxCompiler(kind, arch)))
 +	}
  	fmt.Fprintf(&buf, "\t}\n")
  	if cc := defaultcc[""]; cc != "" {
@@ -279,6 +289,27 @@ index 3a6141b9091eb6068821c9bfbcea3265491bd0a1..ab98b507da2241d795345613e7b0f742
  		objabi.Hsolaris:   /* solaris */
  		ld.Elfinit(ctxt)
  
+diff --git a/src/cmd/link/internal/arm64/obj.go b/src/cmd/link/internal/arm64/obj.go
+index 3d358155badbca1e07d63b55dd4f7c790c48ace1..f5230e55f456600e5ab6da45e82c00ee2be37fd6 100644
+--- a/src/cmd/link/internal/arm64/obj.go
++++ b/src/cmd/link/internal/arm64/obj.go
+@@ -65,6 +65,7 @@ func Init() (*sys.Arch, ld.Arch) {
+ 			LinuxdynldMusl: "/lib/ld-musl-aarch64.so.1",
+ 
+ 			Freebsddynld:   "/usr/libexec/ld-elf.so.1",
++			Qnxdynld:       "/usr/lib/ldqnx-64.so.2",
+ 			Openbsddynld:   "/usr/libexec/ld.so",
+ 			Netbsddynld:    "/libexec/ld.elf_so",
+ 			Dragonflydynld: "XXX",
+@@ -96,7 +97,7 @@ func archinit(ctxt *ld.Link) {
+ 	case objabi.Hlinux, /* arm64 elf */
+ 		objabi.Hfreebsd,
+ 		objabi.Hnetbsd,
+-		objabi.Hopenbsd:
++		objabi.Hqnx, objabi.Hopenbsd:
+ 		ld.Elfinit(ctxt)
+ 		ld.HEADR = ld.ELFRESERVE
+ 		if *ld.FlagRound == -1 {
 diff --git a/src/cmd/link/internal/ld/asmb.go b/src/cmd/link/internal/ld/asmb.go
 index 2088e13be1233a379efa1cb8d97f1e59a807fb9a..604f23484587d8748f84a8c4aeaeb6f12e246059 100644
 --- a/src/cmd/link/internal/ld/asmb.go
@@ -355,19 +386,23 @@ index 949ca6a3f698aee4b25132550b6e043f2ebcfc33..bff96186a71ebc26b0b825d61084735c
  		ph.Type = elf.PT_GNU_STACK
  		ph.Flags = elf.PF_W + elf.PF_R
 diff --git a/src/cmd/link/internal/ld/lib.go b/src/cmd/link/internal/ld/lib.go
-index cb88f49686292a6f93520bd24057e4a861f372a7..5b65a3356cac292fb3e768b391ea94b443641dcf 100644
+index cb88f49686292a6f93520bd24057e4a861f372a7..2aaa18a0561e27aa736cc64c8f5de4d0fbba97a0 100644
 --- a/src/cmd/link/internal/ld/lib.go
 +++ b/src/cmd/link/internal/ld/lib.go
-@@ -490,6 +490,8 @@ func (ctxt *Link) extld() []string {
+@@ -490,6 +490,12 @@ func (ctxt *Link) extld() []string {
  		switch buildcfg.GOOS {
  		case "darwin", "freebsd", "openbsd":
  			flagExtld = []string{"clang"}
 +		case "qnx":
-+			flagExtld = []string{"qcc", "-Vgcc_ntox86_64"}
++			if buildcfg.GOARCH == "arm64" {
++				flagExtld = []string{"qcc", "-Vgcc_ntoaarch64le"}
++			} else {
++				flagExtld = []string{"qcc", "-Vgcc_ntox86_64"}
++			}
  		default:
  			flagExtld = []string{"gcc"}
  		}
-@@ -1522,6 +1524,10 @@ func (ctxt *Link) hostlink() {
+@@ -1522,6 +1528,10 @@ func (ctxt *Link) hostlink() {
  			// See issue #59615.
  			argv = append(argv, "-Wl,--no-execute-only")
  		}
@@ -378,7 +413,7 @@ index cb88f49686292a6f93520bd24057e4a861f372a7..5b65a3356cac292fb3e768b391ea94b4
  	case objabi.Hwindows:
  		isMSVC = ctxt.isMSVC()
  		isLLD = ctxt.isLLD()
-@@ -1832,7 +1838,11 @@ func (ctxt *Link) hostlink() {
+@@ -1832,7 +1842,11 @@ func (ctxt *Link) hostlink() {
  	switch {
  	case ctxt.IsELF:
  		if ctxt.DynlinkingGo() || ctxt.BuildMode == BuildModeCShared || !linkerFlagSupported(ctxt.Arch, argv[0], altLinker, "-Wl,--export-dynamic-symbol=main") {
@@ -391,7 +426,7 @@ index cb88f49686292a6f93520bd24057e4a861f372a7..5b65a3356cac292fb3e768b391ea94b4
  		} else {
  			var exports []string
  			ctxt.loader.ForAllCgoExportDynamic(func(s loader.Sym) {
-@@ -1885,6 +1895,11 @@ func (ctxt *Link) hostlink() {
+@@ -1885,6 +1899,11 @@ func (ctxt *Link) hostlink() {
  
  	argv = append(argv, godotopath)
  	argv = append(argv, hostObjCopyPaths...)
@@ -403,7 +438,7 @@ index cb88f49686292a6f93520bd24057e4a861f372a7..5b65a3356cac292fb3e768b391ea94b4
  	if ctxt.HeadType == objabi.Haix {
  		// We want to have C files after Go files to remove
  		// trampolines csects made by ld.
-@@ -1960,7 +1975,7 @@ func (ctxt *Link) hostlink() {
+@@ -1960,7 +1979,7 @@ func (ctxt *Link) hostlink() {
  	checkStatic := func(arg string) {
  		if ctxt.IsELF && arg == "-static" {
  			for i := range argv {
@@ -412,7 +447,7 @@ index cb88f49686292a6f93520bd24057e4a861f372a7..5b65a3356cac292fb3e768b391ea94b4
  					argv[i] = "-static"
  				}
  			}
-@@ -1980,8 +1995,13 @@ func (ctxt *Link) hostlink() {
+@@ -1980,8 +1999,13 @@ func (ctxt *Link) hostlink() {
  	// issue #17847. To avoid this problem pass -no-pie to the
  	// toolchain if it is supported.
  	if ctxt.BuildMode == BuildModeExe && !ctxt.linkShared && !(ctxt.IsDarwin() && ctxt.IsARM64()) {
@@ -428,7 +463,7 @@ index cb88f49686292a6f93520bd24057e4a861f372a7..5b65a3356cac292fb3e768b391ea94b4
  			if linkerFlagSupported(ctxt.Arch, argv[0], altLinker, nopie) {
  				argv = append(argv, nopie)
  				break
-@@ -2386,8 +2406,12 @@ func hostlinkArchArgs(arch *sys.Arch) []string {
+@@ -2386,8 +2410,12 @@ func hostlinkArchArgs(arch *sys.Arch) []string {
  	case sys.I386:
  		return []string{"-m32"}
  	case sys.AMD64:
@@ -894,22 +929,24 @@ index 321733a4032d2733c90685dd92511d54a1ffce68..2c370e49fc3decbde11eb6c16804793d
  			// It seems that on Dragonfly thread local storage is
  			// set up by the dynamic linker, so internal cgo linking
 diff --git a/src/internal/platform/zosarch.go b/src/internal/platform/zosarch.go
-index ec6368e8b0531701c758b8a81f91a4cb3d172b96..93dd1164ecc87e5435287a161ab8050062d8752d 100644
+index ec6368e8b0531701c758b8a81f91a4cb3d172b96..14b9148bb8b356d13d154607426ecce361622a0a 100644
 --- a/src/internal/platform/zosarch.go
 +++ b/src/internal/platform/zosarch.go
-@@ -52,6 +52,7 @@ var List = []OSArch{
+@@ -52,6 +52,8 @@ var List = []OSArch{
  	{"plan9", "386"},
  	{"plan9", "amd64"},
  	{"plan9", "arm"},
 +	{"qnx", "amd64"},
++	{"qnx", "arm64"},
  	{"solaris", "amd64"},
  	{"wasip1", "wasm"},
  	{"windows", "386"},
-@@ -104,6 +105,7 @@ var distInfo = map[OSArch]osArchInfo{
+@@ -104,6 +106,8 @@ var distInfo = map[OSArch]osArchInfo{
  	{"plan9", "386"}:       {},
  	{"plan9", "amd64"}:     {},
  	{"plan9", "arm"}:       {},
 +	{"qnx", "amd64"}:       {CgoSupported: true, Broken: true},
++	{"qnx", "arm64"}:       {CgoSupported: true, Broken: true},
  	{"solaris", "amd64"}:   {CgoSupported: true},
  	{"wasip1", "wasm"}:     {},
  	{"windows", "386"}:     {CgoSupported: true, FirstClass: true},
@@ -3436,7 +3473,7 @@ index f7891a9adbbc95c0e5e332329d81a207f653db12..0e137a3fff34f805a06bb6a1fdd190da
  	testprog.Lock()
 diff --git a/src/runtime/defs_qnx_amd64.go b/src/runtime/defs_qnx_amd64.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..ff8dfb1ffbcc1b7acfad9b6b93107a028d576be0
+index 0000000000000000000000000000000000000000..546ccfd9bd97d69da0fdcc0643497480fd6e4304
 --- /dev/null
 +++ b/src/runtime/defs_qnx_amd64.go
 @@ -0,0 +1,161 @@
@@ -3562,7 +3599,7 @@ index 0000000000000000000000000000000000000000..ff8dfb1ffbcc1b7acfad9b6b93107a02
 +	Mask     uint64
 +}
 +
-+type x86regs struct {
++type cpuRegs struct {
 +	Rdi    uint64
 +	Rsi    uint64
 +	Rdx    uint64
@@ -3585,6 +3622,154 @@ index 0000000000000000000000000000000000000000..ff8dfb1ffbcc1b7acfad9b6b93107a02
 +	Rsp    uint64
 +	Ss     uint32
 +	Rsvd2  uint32
++}
++type stackt struct {
++	ss_sp     uintptr
++	ss_size   uintptr
++	ss_flags  int32
++	Pad_cgo_0 [4]byte
++}
++type timeval struct {
++	tv_sec    int64
++	tv_usec   int32
++	Pad_cgo_0 [4]byte
++}
++type itimerval struct {
++	it_interval timeval
++	it_value    timeval
++}
+diff --git a/src/runtime/defs_qnx_arm64.go b/src/runtime/defs_qnx_arm64.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..a14e8759ae3272f81265910b024f604a8dc67fce
+--- /dev/null
++++ b/src/runtime/defs_qnx_arm64.go
+@@ -0,0 +1,142 @@
++// Code generated by cmd/cgo -godefs; DO NOT EDIT.
++// cgo -godefs -- -D_QNX_SOURCE runtime-abi.go
++
++package runtime
++
++const (
++	_EAGAIN    = 0xb
++	_EINTR     = 0x4
++	_ENOMEM    = 0xc
++	_ETIMEDOUT = 0x104
++
++	_CLOCK_MONOTONIC = 0x2
++	_CLOCK_REALTIME  = 0x0
++
++	_PROT_NONE  = 0x0
++	_PROT_READ  = 0x100
++	_PROT_WRITE = 0x200
++
++	_MAP_ANON    = 0x80000
++	_MAP_FIXED   = 0x10
++	_MAP_PRIVATE = 0x2
++
++	_O_RDONLY            = 0x0
++	_O_CLOEXEC           = 0x2000
++	_O_CREAT             = 0x100
++	_O_WRONLY            = 0x1
++	_O_TRUNC             = 0x200
++	_O_NONBLOCK          = 0x80
++	_F_GETFL             = 0x3
++	_F_SETFL             = 0x4
++	_POSIX_MADV_DONTNEED = 0x4
++
++	_POLLIN  = 0x5
++	_POLLOUT = 0x2
++	_POLLERR = 0x20
++	_POLLHUP = 0x40
++
++	_SA_SIGINFO             = 0x2
++	_SA_ONSTACK             = 0x8
++	_SS_DISABLE             = 0x2
++	_SIG_BLOCK              = 0x0
++	_SIG_UNBLOCK            = 0x1
++	_SIG_SETMASK            = 0x2
++	_SI_USER                = 0x0
++	_NSIG                   = 0x39
++	_ITIMER_PROF            = 0x2
++	_siginfoCodeOffset      = 0x4
++	_siginfoAddrOffset      = 0x20
++	_sigactionHandlerOffset = 0x0
++	_uctxCPUOffset          = 0x30
++	_SIGSEGV                = 0xb
++	_SIGURG                 = 0x15
++	_SIGIO                  = 0x16
++	_SIGHUP                 = 0x1
++	_SIGINT                 = 0x2
++	_SIGQUIT                = 0x3
++	_SIGILL                 = 0x4
++	_SIGTRAP                = 0x5
++	_SIGABRT                = 0x6
++	_SIGFPE                 = 0x8
++	_SIGKILL                = 0x9
++	_SIGBUS                 = 0xa
++	_SIGSYS                 = 0xc
++	_SIGPIPE                = 0xd
++	_SIGALRM                = 0xe
++	_SIGTERM                = 0xf
++	_SIGUSR1                = 0x10
++	_SIGUSR2                = 0x11
++	_SIGCHLD                = 0x12
++	_SIGWINCH               = 0x14
++	_SIGSTOP                = 0x17
++	_SIGTSTP                = 0x18
++	_SIGCONT                = 0x19
++	_SIGTTIN                = 0x1a
++	_SIGTTOU                = 0x1b
++	_SIGVTALRM              = 0x1c
++	_SIGPROF                = 0x1d
++	_SIGXCPU                = 0x1e
++	_SIGXFSZ                = 0x1f
++	_FPE_INTDIV             = 0x1
++	_FPE_INTOVF             = 0x2
++	_BUS_ADRALN             = 0x1
++	_BUS_ADRERR             = 0x2
++	_BUS_OBJERR             = 0x3
++	_SEGV_MAPERR            = 0x1
++	_SEGV_ACCERR            = 0x2
++
++	_SC_PAGESIZE         = 0xb
++	_SC_NPROCESSORS_ONLN = 0x5b
++
++	_PTHREAD_CREATE_DETACHED = 0x1
++)
++
++type timespec struct {
++	Sec  int64
++	Nsec int64
++}
++type pollfd struct {
++	Fd      int32
++	Events  int16
++	Revents int16
++}
++type pthread int32
++type pthreadattr [0x68 / 8]uint64
++type semt struct {
++	X__u     [4]byte
++	X__owner uint32
++}
++type sigset uint64
++type siginfo struct {
++	Signo     int32
++	Code      int32
++	Errno     int32
++	Pad_cgo_0 [4]byte
++	X__data   [32]byte
++}
++type sigactiont struct {
++	X__sa_un [8]byte
++	Flags    int32
++	Mask     uint64
++}
++
++type cpuRegs struct {
++	Gpr    [32]uint64
++	Elr    uint64
++	Pstate uint64
 +}
 +type stackt struct {
 +	ss_sp     uintptr
@@ -4703,6 +4888,23 @@ index 0000000000000000000000000000000000000000..c1f0a2bf0e7e2814b8318de932fc219b
 +func (tv *timeval) set_usec(value int32) {
 +	tv.tv_usec = value
 +}
+diff --git a/src/runtime/os_qnx_arm64.go b/src/runtime/os_qnx_arm64.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b2c6e3fe9619c82e3ca2f788a3bf308119e35c1
+--- /dev/null
++++ b/src/runtime/os_qnx_arm64.go
+@@ -0,0 +1,11 @@
++// Copyright 2019 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++
++package runtime
++
++//go:nosplit
++func cputicks() int64 {
++	// runtime·nanotime() is a poor approximation of CPU ticks that is enough for the profiler.
++	return nanotime()
++}
 diff --git a/src/runtime/pprof/pprof_rusage.go b/src/runtime/pprof/pprof_rusage.go
 index aa429fb06afc17866f84e42e695e59ecd73bc7d7..73cb93d37750979c327c7472ce6d140acb7a7eb2 100644
 --- a/src/runtime/pprof/pprof_rusage.go
@@ -4779,6 +4981,38 @@ index 0000000000000000000000000000000000000000..6ad25ccff08f9e6c5cfc16771c8b9059
 +	MOVQ	R12, DI
 +	MOVQ	R13, SI
 +	JMP	runtime·rt0_go(SB)
+diff --git a/src/runtime/rt0_qnx_arm64.s b/src/runtime/rt0_qnx_arm64.s
+new file mode 100644
+index 0000000000000000000000000000000000000000..14daa4ac9c218ad22879eee2e390e59fb501a261
+--- /dev/null
++++ b/src/runtime/rt0_qnx_arm64.s
+@@ -0,0 +1,26 @@
++// Copyright 2026 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++
++#include "textflag.h"
++
++// The QNX loader passes its exit handler in R0 and the initial process
++// vector on the stack. Initialize libc and thread storage before entering
++// Go. Externally linked programs use the SDK's crt1.o and enter at main.
++TEXT _rt0_arm64_qnx(SB),NOSPLIT|NOFRAME,$0
++	MOVD	R0, R4
++	MOVWU	(RSP), R19		// argc
++	ADD	$8, RSP, R20		// argv
++	ADD	R19<<3, R20, R2
++	ADD	$8, R2			// envp
++	MOVD	R2, R3
++env:
++	MOVD.P	8(R3), R5
++	CBNZ	R5, env			// auxv follows the null terminator
++	MOVD	R19, R0
++	MOVD	R20, R1
++	BL	libc__init_libc(SB)
++	MOVD	R19, R0
++	MOVD	R20, R1
++	MOVD	ZR, R29
++	JMP	runtime·rt0_go(SB)
 diff --git a/src/runtime/security_qnx.go b/src/runtime/security_qnx.go
 new file mode 100644
 index 0000000000000000000000000000000000000000..60d4e37fb46eea51bd6d5633914c54cfe6b9b12b
@@ -4813,6 +5047,19 @@ index 8ade2088362e6c365b3d7f2d6dfea1f0f7b9e331..161fd11c7dcfd9d83f50aece5a89c2e3
  
 -//go:build amd64 && (darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris)
 +//go:build amd64 && (darwin || dragonfly || freebsd || linux || netbsd || openbsd || qnx || solaris)
+ 
+ package runtime
+ 
+diff --git a/src/runtime/signal_arm64.go b/src/runtime/signal_arm64.go
+index af7d29f9de1d31d457d0d65b833b477eb934a1c7..54d9806b6d825c2913c6e90f34cb5d1c6e296e14 100644
+--- a/src/runtime/signal_arm64.go
++++ b/src/runtime/signal_arm64.go
+@@ -2,7 +2,7 @@
+ // Use of this source code is governed by a BSD-style
+ // license that can be found in the LICENSE file.
+ 
+-//go:build darwin || freebsd || linux || netbsd || openbsd
++//go:build darwin || freebsd || linux || netbsd || openbsd || qnx
  
  package runtime
  
@@ -4861,7 +5108,7 @@ index 0000000000000000000000000000000000000000..f26db111149af985d10b386c4666baf3
 +}
 diff --git a/src/runtime/signal_qnx_amd64.go b/src/runtime/signal_qnx_amd64.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..6964f86db3310f186b50e0b5d4d291e04943ebc3
+index 0000000000000000000000000000000000000000..31cf2d16ed5512d98654b3d26287b5c0acddb838
 --- /dev/null
 +++ b/src/runtime/signal_qnx_amd64.go
 @@ -0,0 +1,52 @@
@@ -4880,8 +5127,8 @@ index 0000000000000000000000000000000000000000..6964f86db3310f186b50e0b5d4d291e0
 +
 +//go:nosplit
 +//go:nowritebarrierrec
-+func (c *sigctxt) regs() *x86regs {
-+	return (*x86regs)(add(c.ctxt, _uctxCPUOffset))
++func (c *sigctxt) regs() *cpuRegs {
++	return (*cpuRegs)(add(c.ctxt, _uctxCPUOffset))
 +}
 +
 +func (c *sigctxt) rax() uint64    { return uint64(c.regs().Rax) }
@@ -4917,6 +5164,88 @@ index 0000000000000000000000000000000000000000..6964f86db3310f186b50e0b5d4d291e0
 +
 +func (c *sigctxt) set_rip(value uint64) { c.regs().Rip = value }
 +func (c *sigctxt) set_rsp(value uint64) { c.regs().Rsp = value }
+diff --git a/src/runtime/signal_qnx_arm64.go b/src/runtime/signal_qnx_arm64.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ba45fcb99fbca50f54a9f0484b03d7dca29ec90
+--- /dev/null
++++ b/src/runtime/signal_qnx_arm64.go
+@@ -0,0 +1,76 @@
++// Copyright 2026 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++
++package runtime
++
++import "unsafe"
++
++type sigctxt struct {
++	info *siginfo
++	ctxt unsafe.Pointer
++}
++
++//go:nosplit
++//go:nowritebarrierrec
++func (c *sigctxt) regs() *cpuRegs {
++	return (*cpuRegs)(add(c.ctxt, _uctxCPUOffset))
++}
++
++func (c *sigctxt) r0() uint64  { return c.regs().Gpr[0] }
++func (c *sigctxt) r1() uint64  { return c.regs().Gpr[1] }
++func (c *sigctxt) r2() uint64  { return c.regs().Gpr[2] }
++func (c *sigctxt) r3() uint64  { return c.regs().Gpr[3] }
++func (c *sigctxt) r4() uint64  { return c.regs().Gpr[4] }
++func (c *sigctxt) r5() uint64  { return c.regs().Gpr[5] }
++func (c *sigctxt) r6() uint64  { return c.regs().Gpr[6] }
++func (c *sigctxt) r7() uint64  { return c.regs().Gpr[7] }
++func (c *sigctxt) r8() uint64  { return c.regs().Gpr[8] }
++func (c *sigctxt) r9() uint64  { return c.regs().Gpr[9] }
++func (c *sigctxt) r10() uint64 { return c.regs().Gpr[10] }
++func (c *sigctxt) r11() uint64 { return c.regs().Gpr[11] }
++func (c *sigctxt) r12() uint64 { return c.regs().Gpr[12] }
++func (c *sigctxt) r13() uint64 { return c.regs().Gpr[13] }
++func (c *sigctxt) r14() uint64 { return c.regs().Gpr[14] }
++func (c *sigctxt) r15() uint64 { return c.regs().Gpr[15] }
++func (c *sigctxt) r16() uint64 { return c.regs().Gpr[16] }
++func (c *sigctxt) r17() uint64 { return c.regs().Gpr[17] }
++func (c *sigctxt) r18() uint64 { return c.regs().Gpr[18] }
++func (c *sigctxt) r19() uint64 { return c.regs().Gpr[19] }
++func (c *sigctxt) r20() uint64 { return c.regs().Gpr[20] }
++func (c *sigctxt) r21() uint64 { return c.regs().Gpr[21] }
++func (c *sigctxt) r22() uint64 { return c.regs().Gpr[22] }
++func (c *sigctxt) r23() uint64 { return c.regs().Gpr[23] }
++func (c *sigctxt) r24() uint64 { return c.regs().Gpr[24] }
++func (c *sigctxt) r25() uint64 { return c.regs().Gpr[25] }
++func (c *sigctxt) r26() uint64 { return c.regs().Gpr[26] }
++func (c *sigctxt) r27() uint64 { return c.regs().Gpr[27] }
++func (c *sigctxt) r28() uint64 { return c.regs().Gpr[28] }
++func (c *sigctxt) r29() uint64 { return c.regs().Gpr[29] }
++
++func (c *sigctxt) lr() uint64 { return c.regs().Gpr[30] }
++func (c *sigctxt) sp() uint64 { return c.regs().Gpr[31] }
++
++//go:nosplit
++//go:nowritebarrierrec
++func (c *sigctxt) pc() uint64     { return c.regs().Elr }
++func (c *sigctxt) fault() uintptr { return uintptr(c.sigaddr()) }
++
++func (c *sigctxt) sigcode() uint64 {
++	return uint64(*(*int32)(add(unsafe.Pointer(c.info), _siginfoCodeOffset)))
++}
++
++func (c *sigctxt) sigaddr() uint64 {
++	return *(*uint64)(add(unsafe.Pointer(c.info), _siginfoAddrOffset))
++}
++
++func (c *sigctxt) set_pc(x uint64)  { c.regs().Elr = x }
++func (c *sigctxt) set_sp(x uint64)  { c.regs().Gpr[31] = x }
++func (c *sigctxt) set_lr(x uint64)  { c.regs().Gpr[30] = x }
++func (c *sigctxt) set_r28(x uint64) { c.regs().Gpr[28] = x }
++func (c *sigctxt) set_sigcode(x uint64) {
++	*(*int32)(add(unsafe.Pointer(c.info), _siginfoCodeOffset)) = int32(x)
++}
++func (c *sigctxt) set_sigaddr(x uint64) {
++	*(*uint64)(add(unsafe.Pointer(c.info), _siginfoAddrOffset)) = x
++}
 diff --git a/src/runtime/stubs2.go b/src/runtime/stubs2.go
 index 39bde15b1caa18093865ea1dc29e217344e47eaa..5107d2712e8887eb3d9dcfbddd1bcc673e89d893 100644
 --- a/src/runtime/stubs2.go
@@ -4958,10 +5287,10 @@ index 214e87931993af1983acf0f410c285396b47797e..8410e549f73c38ac7f520e48fdbcfc79
  
 diff --git a/src/runtime/sys_qnx.go b/src/runtime/sys_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..4ca7f8a6fb14e122244c491df89dd8d1df20fd8c
+index 0000000000000000000000000000000000000000..63267b8964da953b672b18b945104f3533c113dc
 --- /dev/null
 +++ b/src/runtime/sys_qnx.go
-@@ -0,0 +1,436 @@
+@@ -0,0 +1,438 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -5318,7 +5647,9 @@ index 0000000000000000000000000000000000000000..4ca7f8a6fb14e122244c491df89dd8d1
 +//go:nosplit
 +func clockTime(clock int32) timespec {
 +	var ts timespec
-+	args := qnxCall(abi.FuncPCABI0(qnxClockGettime_trampoline), uintptr(clock), uintptr(unsafe.Pointer(&ts)), 0)
++	// Avoid an extra qnxCall frame on the signal handler's nosplit path.
++	args := qnxCallArgs{a1: uintptr(clock), a2: uintptr(unsafe.Pointer(&ts))}
++	libcCall(unsafe.Pointer(abi.FuncPCABI0(qnxClockGettime_trampoline)), noescape(unsafe.Pointer(&args)))
 +	if args.errno != 0 {
 +		throw("clock_gettime failed")
 +	}
@@ -5920,11 +6251,475 @@ index 0000000000000000000000000000000000000000..b895a654c327f086ed077189f8a37ee4
 +	MOVQ 0(SP), DI
 +	MOVL AX, 0(DI)
 +	RET
-diff --git a/src/runtime/syscall_qnx_amd64.go b/src/runtime/syscall_qnx_amd64.go
+diff --git a/src/runtime/sys_qnx_arm64.s b/src/runtime/sys_qnx_arm64.s
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b1b11f1b045799e553ca2c31548b68812773e83
+--- /dev/null
++++ b/src/runtime/sys_qnx_arm64.s
+@@ -0,0 +1,458 @@
++// Copyright 2019 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++//
++// QNX uses the host C ABI for libc, pthreads and signal handlers.
++// The ABI transitions follow sys_openbsd_arm64.s.
++
++#include "go_asm.h"
++#include "go_tls.h"
++#include "textflag.h"
++#include "cgo/abi_arm64.h"
++
++TEXT runtime·mstart_stub(SB),NOSPLIT,$144
++	// R0 points to the m.
++	// We are already on m's g0 stack.
++
++	// Save callee-save registers.
++	SAVE_R19_TO_R28(8)
++	SAVE_F8_TO_F15(88)
++
++	MOVD    m_g0(R0), g
++	BL	runtime·save_g(SB)
++
++	BL	runtime·mstart(SB)
++
++	// Restore callee-save registers.
++	RESTORE_R19_TO_R28(8)
++	RESTORE_F8_TO_F15(88)
++
++	// Go is all done with this OS thread.
++	// Tell pthread everything is ok (we never join with this thread, so
++	// the value here doesn't really matter).
++	MOVD	$0, R0
++
++	RET
++
++TEXT runtime·sigfwd(SB),NOSPLIT,$0-32
++	MOVW	sig+8(FP), R0
++	MOVD	info+16(FP), R1
++	MOVD	ctx+24(FP), R2
++	MOVD	fn+0(FP), R11
++	BL	(R11)			// Alignment for ELF ABI?
++	RET
++
++TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$192
++	// Save callee-save registers in the case of signal forwarding.
++	// Please refer to https://golang.org/issue/31827 .
++	SAVE_R19_TO_R28(8*4)
++	SAVE_F8_TO_F15(8*14)
++
++	// If called from an external code context, g will not be set.
++	// Save R0, since runtime·load_g will clobber it.
++	MOVW	R0, 8(RSP)		// signum
++	BL	runtime·load_g(SB)
++
++	// Restore signum to R0.
++	MOVW	8(RSP), R0
++	// R1 and R2 already contain info and ctx, respectively.
++	BL	runtime·sigtrampgo<ABIInternal>(SB)
++
++	// Restore callee-save registers.
++	RESTORE_R19_TO_R28(8*4)
++	RESTORE_F8_TO_F15(8*14)
++
++	RET
++
++TEXT runtime·pthread_attr_init_trampoline(SB),NOSPLIT,$0
++	MOVD	0(R0), R0		// arg 1 - attr
++	CALL	libc_pthread_attr_init(SB)
++	RET
++
++TEXT runtime·pthread_attr_destroy_trampoline(SB),NOSPLIT,$0
++	MOVD	0(R0), R0		// arg 1 - attr
++	CALL	libc_pthread_attr_destroy(SB)
++	RET
++
++TEXT runtime·pthread_attr_getstacksize_trampoline(SB),NOSPLIT,$0
++	MOVD	8(R0), R1		// arg 2 - size
++	MOVD	0(R0), R0		// arg 1 - attr
++	CALL	libc_pthread_attr_getstacksize(SB)
++	RET
++
++TEXT runtime·pthread_attr_setdetachstate_trampoline(SB),NOSPLIT,$0
++	MOVD	8(R0), R1		// arg 2 - state
++	MOVD	0(R0), R0		// arg 1 - attr
++	CALL	libc_pthread_attr_setdetachstate(SB)
++	RET
++
++TEXT runtime·pthread_create_trampoline(SB),NOSPLIT,$0
++	MOVD	0(R0), R1		// arg 2 - attr
++	MOVD	8(R0), R2		// arg 3 - start
++	MOVD	16(R0), R3		// arg 4 - arg
++	SUB	$16, RSP
++	MOVD	RSP, R0			// arg 1 - &threadid (discard)
++	CALL	libc_pthread_create(SB)
++	ADD	$16, RSP
++	RET
++
++TEXT runtime·exit_trampoline(SB),NOSPLIT,$0
++	MOVW	0(R0), R0		// arg 1 - status
++	CALL	libc_exit(SB)
++	MOVD	$0, R0			// crash on failure
++	MOVD	R0, (R0)
++	RET
++
++TEXT runtime·raiseproc_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19			// pointer to args
++	CALL	libc_getpid(SB)		// arg 1 - pid
++	MOVW	0(R19), R1		// arg 2 - signal
++	CALL	libc_kill(SB)
++	RET
++
++TEXT runtime·sched_yield_trampoline(SB),NOSPLIT,$0
++	CALL	libc_sched_yield(SB)
++	RET
++
++TEXT runtime·mmap_trampoline(SB),NOSPLIT,$0
++	MOVD    R0, R19			// pointer to args
++	MOVD	0(R19), R0		// arg 1 - addr
++	MOVD	8(R19), R1		// arg 2 - len
++	MOVW	16(R19), R2		// arg 3 - prot
++	MOVW	20(R19), R3		// arg 4 - flags
++	MOVW	24(R19), R4		// arg 5 - fid
++	MOVW	28(R19), R5		// arg 6 - offset
++	CALL	libc_mmap(SB)
++	MOVD	$0, R1
++	CMP	$-1, R0
++	BNE	noerr
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R1		// errno
++	MOVD	$0, R0
++noerr:
++	MOVD	R0, 32(R19)
++	MOVD	R1, 40(R19)
++	RET
++
++TEXT runtime·munmap_trampoline(SB),NOSPLIT,$0
++	MOVD	8(R0), R1		// arg 2 - len
++	MOVD	0(R0), R0		// arg 1 - addr
++	CALL	libc_munmap(SB)
++	CMPW	$-1, R0
++	BNE	3(PC)
++	MOVD	$0, R0			// crash on failure
++	MOVD	R0, (R0)
++	RET
++
++TEXT runtime·madvise_trampoline(SB), NOSPLIT, $0
++	MOVD	8(R0), R1		// arg 2 - len
++	MOVW	16(R0), R2		// arg 3 - advice
++	MOVD	0(R0), R0		// arg 1 - addr
++	CALL	libc_posix_madvise(SB)
++	// ignore failure - maybe pages are locked
++	RET
++
++TEXT runtime·open_trampoline(SB),NOSPLIT,$0
++	MOVW	8(R0), R1		// arg 2 - flags
++	MOVW	12(R0), R2		// arg 3 - mode
++	MOVD	0(R0), R0		// arg 1 - path
++	MOVD	$0, R3			// varargs
++	CALL	libc_open(SB)
++	RET
++
++TEXT runtime·close_trampoline(SB),NOSPLIT,$0
++	MOVW	0(R0), R0		// arg 1 - fd
++	CALL	libc_close(SB)
++	RET
++
++TEXT runtime·read_trampoline(SB),NOSPLIT,$0
++	MOVD	8(R0), R1		// arg 2 - buf
++	MOVW	16(R0), R2		// arg 3 - count
++	MOVW	0(R0), R0		// arg 1 - fd
++	CALL	libc_read(SB)
++	CMP	$-1, R0
++	BNE	noerr
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0		// errno
++	NEG	R0, R0			// caller expects negative errno value
++noerr:
++	RET
++
++TEXT runtime·write_trampoline(SB),NOSPLIT,$0
++	MOVD	8(R0), R1		// arg 2 - buf
++	MOVW	16(R0), R2		// arg 3 - count
++	MOVW	0(R0), R0		// arg 1 - fd
++	CALL	libc_write(SB)
++	CMP	$-1, R0
++	BNE	noerr
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0		// errno
++	NEG	R0, R0			// caller expects negative errno value
++noerr:
++	RET
++
++TEXT runtime·setitimer_trampoline(SB),NOSPLIT,$0
++	MOVD	8(R0), R1		// arg 2 - new
++	MOVD	16(R0), R2		// arg 3 - old
++	MOVW	0(R0), R0		// arg 1 - which
++	CALL	libc_setitimer(SB)
++	RET
++
++TEXT runtime·usleep_trampoline(SB),NOSPLIT,$0
++	MOVW	0(R0), R0		// arg 1 - usec
++	CALL	libc_usleep(SB)
++	RET
++
++TEXT runtime·fcntl_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVW	0(R19), R0		// arg 1 - fd
++	MOVW	4(R19), R1		// arg 2 - cmd
++	MOVW	8(R19), R2		// arg 3 - arg
++	MOVD	$0, R3			// vararg
++	CALL	libc_fcntl(SB)
++	MOVD	$0, R1
++	CMPW	$-1, R0
++	BNE	noerr
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R1
++	MOVW	$-1, R0
++noerr:
++	MOVW	R0, 12(R19)
++	MOVW	R1, 16(R19)
++	RET
++
++TEXT runtime·sigaction_trampoline(SB),NOSPLIT,$0
++	MOVD	8(R0), R1		// arg 2 - new
++	MOVD	16(R0), R2		// arg 3 - old
++	MOVW	0(R0), R0		// arg 1 - sig
++	CALL	libc_sigaction(SB)
++	CMPW	$-1, R0
++	BNE	3(PC)
++	MOVD	$0, R0			// crash on syscall failure
++	MOVD	R0, (R0)
++	RET
++
++TEXT runtime·sigprocmask_trampoline(SB),NOSPLIT,$0
++	MOVD	8(R0), R1		// arg 2 - new
++	MOVD	16(R0), R2		// arg 3 - old
++	MOVW	0(R0), R0		// arg 1 - how
++	CALL	libc_pthread_sigmask(SB)
++	CMPW	$0, R0
++	BEQ	3(PC)
++	MOVD	$0, R0			// crash on syscall failure
++	MOVD	R0, (R0)
++	RET
++
++TEXT runtime·sigaltstack_trampoline(SB),NOSPLIT,$0
++	MOVD	8(R0), R1		// arg 2 - old
++	MOVD	0(R0), R0		// arg 1 - new
++	CALL	libc_sigaltstack(SB)
++	CMPW	$-1, R0
++	BNE	3(PC)
++	MOVD	$0, R0			// crash on syscall failure
++	MOVD	R0, (R0)
++	RET
++
++TEXT runtime·timer_create_trampoline(SB),NOSPLIT,$0
++	MOVD	8(R0), R1
++	MOVD	16(R0), R2
++	MOVW	(R0), R0
++	CALL	libc_timer_create(SB)
++	RET
++
++TEXT runtime·timer_settime_trampoline(SB),NOSPLIT,$0
++	MOVW	4(R0), R1
++	MOVD	8(R0), R2
++	MOVD	16(R0), R3
++	MOVW	(R0), R0
++	CALL	libc_timer_settime(SB)
++	RET
++
++TEXT runtime·timer_delete_trampoline(SB),NOSPLIT,$0
++	MOVW	(R0), R0
++	CALL	libc_timer_delete(SB)
++	RET
++
++// qnxCallArgs holds up to three arguments, the result and optional errno.
++TEXT runtime·qnxSysconf_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_sysconf(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	RET
++
++TEXT runtime·qnxPthreadSetStackSize_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVD	qnxCallArgs_a2(R19), R1
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_pthread_attr_setstacksize(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	RET
++
++TEXT runtime·qnxPthreadSelf_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	CALL	libc_pthread_self(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	RET
++
++TEXT runtime·qnxPthreadKill_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVD	qnxCallArgs_a2(R19), R1
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_pthread_kill(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	RET
++
++TEXT runtime·qnxSemInit_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVD	qnxCallArgs_a3(R19), R2
++	MOVD	qnxCallArgs_a2(R19), R1
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_sem_init(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	CMPW	$-1, R0
++	BNE	ok
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVW	R0, qnxCallArgs_errno(R19)
++ok:
++	RET
++
++TEXT runtime·qnxSemWait_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_sem_wait(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	CMPW	$-1, R0
++	BNE	ok
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVW	R0, qnxCallArgs_errno(R19)
++ok:
++	RET
++
++TEXT runtime·qnxSemTimedwait_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVD	qnxCallArgs_a2(R19), R1
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_sem_timedwait_monotonic(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	CMPW	$-1, R0
++	BNE	ok
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVW	R0, qnxCallArgs_errno(R19)
++ok:
++	RET
++
++TEXT runtime·qnxSemPost_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_sem_post(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	CMPW	$-1, R0
++	BNE	ok
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVW	R0, qnxCallArgs_errno(R19)
++ok:
++	RET
++
++TEXT runtime·qnxSemDestroy_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_sem_destroy(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	CMPW	$-1, R0
++	BNE	ok
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVW	R0, qnxCallArgs_errno(R19)
++ok:
++	RET
++
++TEXT runtime·qnxClockGettime_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVD	qnxCallArgs_a2(R19), R1
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_clock_gettime(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	CMPW	$-1, R0
++	BNE	ok
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVW	R0, qnxCallArgs_errno(R19)
++ok:
++	RET
++
++TEXT runtime·qnxPipe_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_pipe(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	CMPW	$-1, R0
++	BNE	ok
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVW	R0, qnxCallArgs_errno(R19)
++ok:
++	RET
++
++TEXT runtime·qnxSigaddset_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVW	qnxCallArgs_a2(R19), R1
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_sigaddset(SB)
++	RET
++
++TEXT runtime·qnxSigdelset_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVW	qnxCallArgs_a2(R19), R1
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_sigdelset(SB)
++	RET
++
++TEXT runtime·qnxSigfillset_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_sigfillset(SB)
++	RET
++
++TEXT runtime·qnxPoll_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	MOVW	qnxCallArgs_a3(R19), R2
++	MOVD	qnxCallArgs_a2(R19), R1
++	MOVD	qnxCallArgs_a1(R19), R0
++	CALL	libc_poll(SB)
++	MOVD	R0, qnxCallArgs_result(R19)
++	CMPW	$-1, R0
++	BNE	ok
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVW	R0, qnxCallArgs_errno(R19)
++ok:
++	RET
++
++TEXT runtime·getuid_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	CALL	libc_getuid(SB)
++	MOVW	R0, (R19)
++	RET
++
++TEXT runtime·geteuid_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	CALL	libc_geteuid(SB)
++	MOVW	R0, (R19)
++	RET
++
++TEXT runtime·getgid_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	CALL	libc_getgid(SB)
++	MOVW	R0, (R19)
++	RET
++
++TEXT runtime·getegid_trampoline(SB),NOSPLIT,$0
++	MOVD	R0, R19
++	CALL	libc_getegid(SB)
++	MOVW	R0, (R19)
++	RET
+diff --git a/src/runtime/syscall_qnx.go b/src/runtime/syscall_qnx.go
 new file mode 100644
 index 0000000000000000000000000000000000000000..a0299c7060d7832030180bb2d878b05851c04046
 --- /dev/null
-+++ b/src/runtime/syscall_qnx_amd64.go
++++ b/src/runtime/syscall_qnx.go
 @@ -0,0 +1,161 @@
 +// Copyright 2020 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
@@ -6437,6 +7232,235 @@ index 0000000000000000000000000000000000000000..6c6ad7fb1d5df4c905abc49627f33bba
 +ok:
 +	XORL	AX, AX        // no error (it's ignored anyway)
 +	RET
+diff --git a/src/runtime/syscall_qnx_arm64.s b/src/runtime/syscall_qnx_arm64.s
+new file mode 100644
+index 0000000000000000000000000000000000000000..d1afb2a754562dc11433aae991ed77168be8e419
+--- /dev/null
++++ b/src/runtime/syscall_qnx_arm64.s
+@@ -0,0 +1,223 @@
++// Copyright 2019 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++//
++#include "textflag.h"
++
++// Like OpenBSD, call libc through a function pointer on the system stack.
++// The X variants check a full 64-bit result. Pointer calls fail on NULL.
++
++TEXT runtime·syscall(SB),NOSPLIT,$0
++	MOVD    R0, R19			// pointer to args
++
++	MOVD	(0*8)(R19), R11		// fn
++	MOVD	(1*8)(R19), R0		// a1
++	MOVD	(2*8)(R19), R1		// a2
++	MOVD	(3*8)(R19), R2		// a3
++	MOVD	$0, R3			// vararg
++
++	CALL	R11
++
++	MOVD	R0, (4*8)(R19)		// r1
++	MOVD	R1, (5*8)(R19)		// r2
++
++	// Standard libc functions return -1 on error
++	// and set errno.
++	CMPW	$-1, R0
++	BNE	ok
++
++	// Get error code from libc.
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVD	R0, (6*8)(R19)		// err
++
++ok:
++	RET
++
++TEXT runtime·syscallX(SB),NOSPLIT,$0
++	MOVD    R0, R19			// pointer to args
++
++	MOVD	(0*8)(R19), R11		// fn
++	MOVD	(1*8)(R19), R0		// a1
++	MOVD	(2*8)(R19), R1		// a2
++	MOVD	(3*8)(R19), R2		// a3
++	MOVD	$0, R3			// vararg
++
++	CALL	R11
++
++	MOVD	R0, (4*8)(R19)		// r1
++	MOVD	R1, (5*8)(R19)		// r2
++
++	// Standard libc functions return -1 on error
++	// and set errno.
++	CMP	$-1, R0
++	BNE	ok
++
++	// Get error code from libc.
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVD	R0, (6*8)(R19)		// err
++
++ok:
++	RET
++
++TEXT runtime·syscall6(SB),NOSPLIT,$0
++	MOVD    R0, R19			// pointer to args
++
++	MOVD	(0*8)(R19), R11		// fn
++	MOVD	(1*8)(R19), R0		// a1
++	MOVD	(2*8)(R19), R1		// a2
++	MOVD	(3*8)(R19), R2		// a3
++	MOVD	(4*8)(R19), R3		// a4
++	MOVD	(5*8)(R19), R4		// a5
++	MOVD	(6*8)(R19), R5		// a6
++	MOVD	$0, R6			// vararg
++
++	CALL	R11
++
++	MOVD	R0, (7*8)(R19)		// r1
++	MOVD	R1, (8*8)(R19)		// r2
++
++	// Standard libc functions return -1 on error
++	// and set errno.
++	CMPW	$-1, R0
++	BNE	ok
++
++	// Get error code from libc.
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVD	R0, (9*8)(R19)		// err
++
++ok:
++	RET
++
++TEXT runtime·syscall6X(SB),NOSPLIT,$0
++	MOVD    R0, R19			// pointer to args
++
++	MOVD	(0*8)(R19), R11		// fn
++	MOVD	(1*8)(R19), R0		// a1
++	MOVD	(2*8)(R19), R1		// a2
++	MOVD	(3*8)(R19), R2		// a3
++	MOVD	(4*8)(R19), R3		// a4
++	MOVD	(5*8)(R19), R4		// a5
++	MOVD	(6*8)(R19), R5		// a6
++	MOVD	$0, R6			// vararg
++
++	CALL	R11
++
++	MOVD	R0, (7*8)(R19)		// r1
++	MOVD	R1, (8*8)(R19)		// r2
++
++	// Standard libc functions return -1 on error
++	// and set errno.
++	CMP	$-1, R0
++	BNE	ok
++
++	// Get error code from libc.
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVD	R0, (9*8)(R19)		// err
++
++ok:
++	RET
++
++TEXT runtime·syscall10(SB),NOSPLIT,$0
++	MOVD    R0, R19			// pointer to args
++
++	MOVD	(0*8)(R19), R11		// fn
++	MOVD	(1*8)(R19), R0		// a1
++	MOVD	(2*8)(R19), R1		// a2
++	MOVD	(3*8)(R19), R2		// a3
++	MOVD	(4*8)(R19), R3		// a4
++	MOVD	(5*8)(R19), R4		// a5
++	MOVD	(6*8)(R19), R5		// a6
++	MOVD	(7*8)(R19), R6		// a7
++	MOVD	(8*8)(R19), R7		// a8
++	MOVD	(9*8)(R19), R8		// a9
++	MOVD	(10*8)(R19), R9		// a10
++	MOVD	$0, R10			// vararg
++
++	// AAPCS64 passes arguments nine and ten on the stack.
++	STP.W	(R8, R9), -16(RSP)
++	CALL	R11
++	ADD	$16, RSP
++
++	MOVD	R0, (11*8)(R19)		// r1
++	MOVD	R1, (12*8)(R19)		// r2
++
++	// Standard libc functions return -1 on error
++	// and set errno.
++	CMPW	$-1, R0
++	BNE	ok
++
++	// Get error code from libc.
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVD	R0, (13*8)(R19)		// err
++
++ok:
++	RET
++
++TEXT runtime·syscall10X(SB),NOSPLIT,$0
++	MOVD    R0, R19			// pointer to args
++
++	MOVD	(0*8)(R19), R11		// fn
++	MOVD	(1*8)(R19), R0		// a1
++	MOVD	(2*8)(R19), R1		// a2
++	MOVD	(3*8)(R19), R2		// a3
++	MOVD	(4*8)(R19), R3		// a4
++	MOVD	(5*8)(R19), R4		// a5
++	MOVD	(6*8)(R19), R5		// a6
++	MOVD	(7*8)(R19), R6		// a7
++	MOVD	(8*8)(R19), R7		// a8
++	MOVD	(9*8)(R19), R8		// a9
++	MOVD	(10*8)(R19), R9		// a10
++	MOVD	$0, R10			// vararg
++
++	// AAPCS64 passes arguments nine and ten on the stack.
++	STP.W	(R8, R9), -16(RSP)
++	CALL	R11
++	ADD	$16, RSP
++
++	MOVD	R0, (11*8)(R19)		// r1
++	MOVD	R1, (12*8)(R19)		// r2
++
++	// Standard libc functions return -1 on error
++	// and set errno.
++	CMP	$-1, R0
++	BNE	ok
++
++	// Get error code from libc.
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVD	R0, (13*8)(R19)		// err
++
++ok:
++	RET
++
++TEXT runtime·syscallPtr(SB),NOSPLIT,$0
++	MOVD    R0, R19			// pointer to args
++
++	MOVD	(0*8)(R19), R11		// fn
++	MOVD	(1*8)(R19), R0		// a1
++	MOVD	(2*8)(R19), R1		// a2
++	MOVD	(3*8)(R19), R2		// a3
++	MOVD	$0, R3			// vararg
++
++	CALL	R11
++
++	MOVD	R0, (4*8)(R19)		// r1
++	MOVD	R1, (5*8)(R19)		// r2
++
++	// Standard libc functions return NULL on error
++	// and set errno.
++	CMP	$0, R0
++	BNE	ok
++
++	// Get error code from libc.
++	CALL	libc___get_errno_ptr(SB)
++	MOVW	(R0), R0
++	MOVD	R0, (6*8)(R19)		// err
++
++ok:
++	RET
 diff --git a/src/runtime/testdata/testprogcgo/eintr.go b/src/runtime/testdata/testprogcgo/eintr.go
 index 6e9677f988bb5de5a50d799275ca3a3804c1c151..21fb1446fc2565ee7dfacd7f16723f65bdd64780 100644
 --- a/src/runtime/testdata/testprogcgo/eintr.go
@@ -6490,6 +7514,55 @@ index 336bac4b98e4ce4077329f6a2e50c62d7edce1f2..7825f77b9a503bf92eb756994b88241f
  
  package runtime
  
+diff --git a/src/runtime/tls_arm64.h b/src/runtime/tls_arm64.h
+index 3aa8c63d39d7b244f5c7d32401899bd326a846d9..7218265797bb0ae863965695f3fee4de4e076154 100644
+--- a/src/runtime/tls_arm64.h
++++ b/src/runtime/tls_arm64.h
+@@ -32,6 +32,10 @@
+ #define MRS_TPIDR_R0 WORD $0xd53bd040 // MRS TPIDRRO_EL0, R0
+ #endif
+ 
++#ifdef GOOS_qnx
++#define MRS_TPIDR_R0 WORD $0xd53bd040 // MRS TPIDR_EL0, R0
++#endif
++
+ #ifdef GOOS_openbsd
+ #define MRS_TPIDR_R0 WORD $0xd53bd040 // MRS TPIDR_EL0, R0
+ #endif
+diff --git a/src/runtime/tls_arm64.s b/src/runtime/tls_arm64.s
+index 52b3e8f2228e8078c8ae6b1c0a54ac283c1274b7..e94291186c811831a0bc74c4214876bc7ac9fe4b 100644
+--- a/src/runtime/tls_arm64.s
++++ b/src/runtime/tls_arm64.s
+@@ -10,12 +10,14 @@
+ 
+ TEXT runtime·load_g(SB),NOSPLIT,$0
+ #ifndef GOOS_darwin
++#ifndef GOOS_qnx
+ #ifndef GOOS_openbsd
+ #ifndef GOOS_windows
+ 	MOVB	runtime·iscgo(SB), R0
+ 	CBZ	R0, nocgo
+ #endif
+ #endif
++#endif
+ #endif
+ 
+ 	MRS_TPIDR_R0
+@@ -31,12 +33,14 @@ nocgo:
+ 
+ TEXT runtime·save_g(SB),NOSPLIT,$0
+ #ifndef GOOS_darwin
++#ifndef GOOS_qnx
+ #ifndef GOOS_openbsd
+ #ifndef GOOS_windows
+ 	MOVB	runtime·iscgo(SB), R0
+ 	CBZ	R0, nocgo
+ #endif
+ #endif
++#endif
+ #endif
+ 
+ 	MRS_TPIDR_R0
 diff --git a/src/syscall/exec_qnx.go b/src/syscall/exec_qnx.go
 new file mode 100644
 index 0000000000000000000000000000000000000000..ed781b0d370092e0b24d83a28ca199ff16a50267
@@ -7029,12 +8102,12 @@ index ddd55332efd5e23fcbfcd50fe32eea86639ff1ed..90f768f7abd70ef96cf92457661f5510
  	echo -E "
 diff --git a/src/syscall/mkqnx.sh b/src/syscall/mkqnx.sh
 new file mode 100755
-index 0000000000000000000000000000000000000000..59ec9f90fd4acea8cb065bb043f44b19d7cdfa07
+index 0000000000000000000000000000000000000000..538f19ca1415e14210157566519d164cd65090df
 --- /dev/null
 +++ b/src/syscall/mkqnx.sh
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,50 @@
 +#!/usr/bin/env bash
-+# Generate syscall bindings with QNX SDP 8.0 x86-64.
++# Generate syscall bindings with QNX SDP 8.0.
 +# Source qnxsdp-env.sh and put the patched Go toolchain on PATH first.
 +set -euo pipefail
 +
@@ -7048,15 +8121,22 @@ index 0000000000000000000000000000000000000000..59ec9f90fd4acea8cb065bb043f44b19
 +cd "$work"
 +
 +# Use a standalone compiler path plus arguments for cgo and mkerrors.sh.
-+export CC="$QNX_HOST/usr/bin/qcc -Vgcc_ntox86_64"
-+export GOOS=qnx GOARCH=amd64 CGO_ENABLED=1
++case ${GOARCH:-amd64} in
++    amd64) target=gcc_ntox86_64 ;;
++    arm64) target=gcc_ntoaarch64le ;;
++    *) echo "Unsupported QNX architecture: $GOARCH" >&2; exit 2 ;;
++esac
++export CC="$QNX_HOST/usr/bin/qcc -V$target"
++export GOOS=qnx GOARCH=${GOARCH:-amd64} CGO_ENABLED=1
 +export QNX_CONSTANTS_ONLY=1
 +export PATH="$(dirname "$(command -v "$go_bin")"):$PATH"
 +
-+cp -- "$src"/{mkerrors.sh,mksyscall.pl,mkasm.go,syscall_qnx.go,syscall_qnx_amd64.go,types_qnx.go} .
++cp -- "$src"/{mkerrors.sh,mksyscall.pl,mkasm.go,syscall_qnx.go,time_qnx.go,types_qnx.go} .
 +
++# mkasm reads the architecture-specific filename. Both LP64 targets share the same helpers.
++ln -s time_qnx.go "syscall_qnx_${GOARCH}.go"
 +flags=(-D_QNX_SOURCE -fsigned-char)
-+bash mkerrors.sh "${flags[@]}" > zerrors_qnx_amd64.go
++bash mkerrors.sh "${flags[@]}" > zerrors_qnx_${GOARCH}.go
 +# cgo flattens the anonymous struct stat timestamp unions to their
 +# first member and eight bytes of padding. Expose their timespec views.
 +"$go_bin" tool cgo -godefs -- "${flags[@]}" types_qnx.go | awk '
@@ -7069,11 +8149,11 @@ index 0000000000000000000000000000000000000000..59ec9f90fd4acea8cb065bb043f44b19
 +    }
 +    { print }
 +    END { if (timestamps != 3) exit 1 }
-+' > ztypes_qnx_amd64.go
-+perl mksyscall.pl -qnx -tags qnx,amd64 syscall_qnx.go syscall_qnx_amd64.go > zsyscall_qnx_amd64.go
-+GOOS=linux GOARCH=amd64 "$go_bin" run mkasm.go qnx amd64
-+"$(dirname "$(command -v "$go_bin")")/gofmt" -w zerrors_qnx_amd64.go ztypes_qnx_amd64.go zsyscall_qnx_amd64.go
-+for file in zerrors_qnx_amd64.go ztypes_qnx_amd64.go zsyscall_qnx_amd64.go zsyscall_qnx_amd64.s; do
++' > ztypes_qnx_${GOARCH}.go
++perl mksyscall.pl -qnx -tags qnx,$GOARCH syscall_qnx.go time_qnx.go > zsyscall_qnx_${GOARCH}.go
++GOOS=linux GOARCH=amd64 "$go_bin" run mkasm.go qnx "$GOARCH"
++"$(dirname "$(command -v "$go_bin")")/gofmt" -w zerrors_qnx_${GOARCH}.go ztypes_qnx_${GOARCH}.go zsyscall_qnx_${GOARCH}.go
++for file in zerrors_qnx_${GOARCH}.go ztypes_qnx_${GOARCH}.go zsyscall_qnx_${GOARCH}.go zsyscall_qnx_${GOARCH}.s; do
 +	cp -- "$file" "$src/$file"
 +done
 diff --git a/src/syscall/mksyscall.pl b/src/syscall/mksyscall.pl
@@ -8073,11 +9153,36 @@ index 0000000000000000000000000000000000000000..04180aee2b062bf6b73fd254c4f72203
 +//sysnb	pipe(p *[2]_C_int) (err error)
 +//sysnb	execve(path *byte, argv **byte, envp **byte) (err error)
 +//sysnb	exit(res int) (err error) = SYS__exit
-diff --git a/src/syscall/syscall_qnx_amd64.go b/src/syscall/syscall_qnx_amd64.go
+diff --git a/src/syscall/syscall_qnx_test.go b/src/syscall/syscall_qnx_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..ccce09d2b9da825c9240d710a1fedc52593149ac
+--- /dev/null
++++ b/src/syscall/syscall_qnx_test.go
+@@ -0,0 +1,19 @@
++// Copyright 2026 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++
++package syscall_test
++
++import (
++	"syscall"
++	"testing"
++)
++
++func TestQNXTerminalProcessGroupInvalidFD(t *testing.T) {
++	if _, err := syscall.Tcgetpgrp(-1); err != syscall.EBADF {
++		t.Errorf("Tcgetpgrp(-1): got %v, want EBADF", err)
++	}
++	if err := syscall.Tcsetpgrp(-1, syscall.Getpgrp()); err != syscall.EBADF {
++		t.Errorf("Tcsetpgrp(-1, getpgrp()): got %v, want EBADF", err)
++	}
++}
+diff --git a/src/syscall/time_qnx.go b/src/syscall/time_qnx.go
 new file mode 100644
 index 0000000000000000000000000000000000000000..8c0ec03c976e6635610a1192d991a8a7985cec4e
 --- /dev/null
-+++ b/src/syscall/syscall_qnx_amd64.go
++++ b/src/syscall/time_qnx.go
 @@ -0,0 +1,25 @@
 +// Copyright 2026 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
@@ -8104,34 +9209,9 @@ index 0000000000000000000000000000000000000000..8c0ec03c976e6635610a1192d991a8a7
 +func (cmsg *Cmsghdr) SetLen(length int) {
 +	cmsg.Len = uint32(length)
 +}
-diff --git a/src/syscall/syscall_qnx_test.go b/src/syscall/syscall_qnx_test.go
-new file mode 100644
-index 0000000000000000000000000000000000000000..ccce09d2b9da825c9240d710a1fedc52593149ac
---- /dev/null
-+++ b/src/syscall/syscall_qnx_test.go
-@@ -0,0 +1,19 @@
-+// Copyright 2026 The Go Authors. All rights reserved.
-+// Use of this source code is governed by a BSD-style
-+// license that can be found in the LICENSE file.
-+
-+package syscall_test
-+
-+import (
-+	"syscall"
-+	"testing"
-+)
-+
-+func TestQNXTerminalProcessGroupInvalidFD(t *testing.T) {
-+	if _, err := syscall.Tcgetpgrp(-1); err != syscall.EBADF {
-+		t.Errorf("Tcgetpgrp(-1): got %v, want EBADF", err)
-+	}
-+	if err := syscall.Tcsetpgrp(-1, syscall.Getpgrp()); err != syscall.EBADF {
-+		t.Errorf("Tcsetpgrp(-1, getpgrp()): got %v, want EBADF", err)
-+	}
-+}
 diff --git a/src/syscall/types_qnx.go b/src/syscall/types_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..da9ed682c2887905a86f3a88daaad02f7925297a
+index 0000000000000000000000000000000000000000..655c4605f749bb5b108b0818a1c8b6336a2318c0
 --- /dev/null
 +++ b/src/syscall/types_qnx.go
 @@ -0,0 +1,233 @@
@@ -8144,7 +9224,7 @@ index 0000000000000000000000000000000000000000..da9ed682c2887905a86f3a88daaad02f
 +/*
 +Input to cgo -godefs.  See also mkerrors.sh and mkall.sh
 +
-+Run with CC set to the QNX SDP 8 x86-64 C compiler;
++Run with CC set to the QNX SDP 8 C compiler for the target;
 +nothing here needs a QNX machine.
 +*/
 +
@@ -9940,13 +11020,1585 @@ index 0000000000000000000000000000000000000000..5f5e00ecf8f07f924d00ca6bb4406d47
 +	0x1e: "CPU time limit exceeded",
 +	0x1f: "file size limit exceeded",
 +}
+diff --git a/src/syscall/zerrors_qnx_arm64.go b/src/syscall/zerrors_qnx_arm64.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..5f5e00ecf8f07f924d00ca6bb4406d4727467e75
+--- /dev/null
++++ b/src/syscall/zerrors_qnx_arm64.go
+@@ -0,0 +1,1566 @@
++// mkerrors.sh -D_QNX_SOURCE -fsigned-char
++// Code generated by the command above; DO NOT EDIT.
++
++// Code generated by cmd/cgo -godefs; DO NOT EDIT.
++// cgo -godefs -- -D_QNX_SOURCE -fsigned-char _const.go
++
++package syscall
++
++const (
++	AF_APPLETALK                 = 0x10
++	AF_ARP                       = 0x23
++	AF_ATM                       = 0x1e
++	AF_BLUETOOTH                 = 0x24
++	AF_CCITT                     = 0xa
++	AF_CHAOS                     = 0x5
++	AF_CNT                       = 0x15
++	AF_COIP                      = 0x14
++	AF_DATAKIT                   = 0x9
++	AF_DECnet                    = 0xc
++	AF_DIVERT                    = 0x2c
++	AF_DLI                       = 0xd
++	AF_E164                      = 0x1a
++	AF_ECMA                      = 0x8
++	AF_HYLINK                    = 0xf
++	AF_HYPERV                    = 0x2b
++	AF_IEEE80211                 = 0x25
++	AF_IMPLINK                   = 0x3
++	AF_INET                      = 0x2
++	AF_INET6                     = 0x1c
++	AF_INET6_SDP                 = 0x2a
++	AF_INET_SDP                  = 0x28
++	AF_IPX                       = 0x17
++	AF_ISDN                      = 0x1a
++	AF_ISO                       = 0x7
++	AF_LAT                       = 0xe
++	AF_LINK                      = 0x12
++	AF_LOCAL                     = 0x1
++	AF_MAX                       = 0x2c
++	AF_NATM                      = 0x1d
++	AF_NETBIOS                   = 0x6
++	AF_NETGRAPH                  = 0x20
++	AF_NETLINK                   = 0x26
++	AF_OSI                       = 0x7
++	AF_PUP                       = 0x4
++	AF_ROUTE                     = 0x11
++	AF_SCLUSTER                  = 0x22
++	AF_SIP                       = 0x18
++	AF_SLOW                      = 0x21
++	AF_SNA                       = 0xb
++	AF_UNIX                      = 0x1
++	AF_UNSPEC                    = 0x0
++	AF_VENDOR00                  = 0x27
++	AF_VENDOR01                  = 0x29
++	AF_VENDOR03                  = 0x2d
++	AF_VENDOR04                  = 0x2f
++	AF_VENDOR05                  = 0x31
++	AF_VENDOR06                  = 0x33
++	AF_VENDOR07                  = 0x35
++	AF_VENDOR08                  = 0x37
++	AF_VENDOR09                  = 0x39
++	AF_VENDOR10                  = 0x3b
++	AF_VENDOR11                  = 0x3d
++	AF_VENDOR12                  = 0x3f
++	AF_VENDOR13                  = 0x41
++	AF_VENDOR14                  = 0x43
++	AF_VENDOR15                  = 0x45
++	AF_VENDOR16                  = 0x47
++	AF_VENDOR17                  = 0x49
++	AF_VENDOR18                  = 0x4b
++	AF_VENDOR19                  = 0x4d
++	AF_VENDOR20                  = 0x4f
++	AF_VENDOR21                  = 0x51
++	AF_VENDOR22                  = 0x53
++	AF_VENDOR23                  = 0x55
++	AF_VENDOR24                  = 0x57
++	AF_VENDOR25                  = 0x59
++	AF_VENDOR26                  = 0x5b
++	AF_VENDOR27                  = 0x5d
++	AF_VENDOR28                  = 0x5f
++	AF_VENDOR29                  = 0x61
++	AF_VENDOR30                  = 0x63
++	AF_VENDOR31                  = 0x65
++	AF_VENDOR32                  = 0x67
++	AF_VENDOR33                  = 0x69
++	AF_VENDOR34                  = 0x6b
++	AF_VENDOR35                  = 0x6d
++	AF_VENDOR36                  = 0x6f
++	AF_VENDOR37                  = 0x71
++	AF_VENDOR38                  = 0x73
++	AF_VENDOR39                  = 0x75
++	AF_VENDOR40                  = 0x77
++	AF_VENDOR41                  = 0x79
++	AF_VENDOR42                  = 0x7b
++	AF_VENDOR43                  = 0x7d
++	AF_VENDOR44                  = 0x7f
++	AF_VENDOR45                  = 0x81
++	AF_VENDOR46                  = 0x83
++	AF_VENDOR47                  = 0x85
++	B0                           = 0x0
++	B110                         = 0x6e
++	B115200                      = 0x1c200
++	B1200                        = 0x4b0
++	B134                         = 0x86
++	B150                         = 0x96
++	B1800                        = 0x708
++	B19200                       = 0x4b00
++	B200                         = 0xc8
++	B2400                        = 0x960
++	B300                         = 0x12c
++	B38400                       = 0x9600
++	B4800                        = 0x12c0
++	B50                          = 0x32
++	B57600                       = 0xe100
++	B600                         = 0x258
++	B75                          = 0x4b
++	B76800                       = 0x12c00
++	B9600                        = 0x2580
++	BRKINT                       = 0x2
++	CLOCAL                       = 0x800
++	CREAD                        = 0x80
++	CS5                          = 0x0
++	CS6                          = 0x10
++	CS7                          = 0x20
++	CS8                          = 0x30
++	CSIZE                        = 0x30
++	CSTOPB                       = 0x40
++	ECHO                         = 0x8
++	ECHOCTL                      = 0x200
++	ECHOE                        = 0x10
++	ECHOK                        = 0x20
++	ECHOKE                       = 0x800
++	ECHONL                       = 0x40
++	ENDIAN_STRINGNAME            = "le"
++	EXTA                         = 0x4b00
++	EXTB                         = 0x9600
++	FD_CLOEXEC                   = 0x1
++	FD_SETSIZE                   = 0x100
++	F_ALLOCSP                    = 0x6e
++	F_ALLOCSP64                  = 0x6e
++	F_BLKSIZE                    = 0x13
++	F_BLOCKS                     = 0x12
++	F_CHKFL                      = 0x8
++	F_DUP2FD                     = 0x25
++	F_DUPFD                      = 0x0
++	F_DUPFD_CLOEXEC              = 0x5
++	F_EXLCK                      = 0x4
++	F_FLOCK                      = 0x80
++	F_FREESP                     = 0x6f
++	F_FREESP64                   = 0x6f
++	F_GETFD                      = 0x1
++	F_GETFL                      = 0x3
++	F_GETLK                      = 0x72
++	F_GETLK64                    = 0x72
++	F_GETOWN                     = 0x23
++	F_GROWSP                     = 0x6d
++	F_GROWSP64                   = 0x6d
++	F_ISSTREAM                   = 0xd
++	F_LOCK                       = 0x1
++	F_NPRIV                      = 0x10
++	F_OK                         = 0x0
++	F_PRIV                       = 0xf
++	F_QUOTACTL                   = 0x11
++	F_RDLCK                      = 0x1
++	F_RGETLK                     = 0x15
++	F_RSETLK                     = 0x14
++	F_RSETLKW                    = 0x16
++	F_SETFD                      = 0x2
++	F_SETFL                      = 0x4
++	F_SETLK                      = 0x6a
++	F_SETLK64                    = 0x6a
++	F_SETLKW                     = 0x6b
++	F_SETLKW64                   = 0x6b
++	F_SETOWN                     = 0x24
++	F_TEST                       = 0x3
++	F_TLOCK                      = 0x2
++	F_ULOCK                      = 0x0
++	F_UNLCK                      = 0x3
++	F_WRLCK                      = 0x2
++	HUPCL                        = 0x400
++	ICANON                       = 0x2
++	ICMP6_FILTER                 = 0x12
++	ICRNL                        = 0x100
++	IEXTEN                       = 0x8000
++	IFAN_ARRIVAL                 = 0x0
++	IFAN_DEPARTURE               = 0x1
++	IFF_ALLMULTI                 = 0x200
++	IFF_ALTPHYS                  = 0x4000
++	IFF_BRIDGELRO                = 0x10000000
++	IFF_BROADCAST                = 0x2
++	IFF_CANTCHANGE               = 0x218f72
++	IFF_CANTCONFIG               = 0x10000
++	IFF_DEBUG                    = 0x4
++	IFF_DRV_OACTIVE              = 0x400
++	IFF_DRV_RUNNING              = 0x40
++	IFF_DYING                    = 0x200000
++	IFF_LINK0                    = 0x1000
++	IFF_LINK1                    = 0x2000
++	IFF_LINK2                    = 0x4000
++	IFF_LOOPBACK                 = 0x8
++	IFF_MONITOR                  = 0x40000
++	IFF_MULTICAST                = 0x8000
++	IFF_NEEDSEPOCH               = 0x20
++	IFF_NETLINK_1                = 0x1000000
++	IFF_NOARP                    = 0x80
++	IFF_OACTIVE                  = 0x400
++	IFF_PALLMULTI                = 0x800000
++	IFF_POINTOPOINT              = 0x10
++	IFF_PPROMISC                 = 0x20000
++	IFF_PROMISC                  = 0x100
++	IFF_RENAMING                 = 0x400000
++	IFF_RUNNING                  = 0x40
++	IFF_SIMPLEX                  = 0x800
++	IFF_STATICARP                = 0x80000
++	IFF_STICKYARP                = 0x100000
++	IFF_UP                       = 0x1
++	IFF_VLANMULTI                = 0x20000000
++	IFNAMSIZ                     = 0x10
++	IFT_BRIDGE                   = 0xd1
++	IFT_IEEE1394                 = 0x90
++	IFT_INFINIBAND               = 0xc7
++	IFT_L2VLAN                   = 0x87
++	IFT_L3IPVLAN                 = 0x88
++	IFT_PPP                      = 0x17
++	IFT_PROPVIRTUAL              = 0x35
++	IGNBRK                       = 0x1
++	IGNCR                        = 0x80
++	IGNPAR                       = 0x4
++	IMAXBEL                      = 0x2000
++	INLCR                        = 0x40
++	INPCK                        = 0x10
++	IN_CLASSA_HOST               = 0xffffff
++	IN_CLASSA_MAX                = 0x80
++	IN_CLASSA_NET                = 0xff000000
++	IN_CLASSA_NSHIFT             = 0x18
++	IN_CLASSB_HOST               = 0xffff
++	IN_CLASSB_MAX                = 0x10000
++	IN_CLASSB_NET                = 0xffff0000
++	IN_CLASSB_NSHIFT             = 0x10
++	IN_CLASSC_HOST               = 0xff
++	IN_CLASSC_NET                = 0xffffff00
++	IN_CLASSC_NSHIFT             = 0x8
++	IN_CLASSD_HOST               = 0xfffffff
++	IN_CLASSD_NET                = 0xf0000000
++	IN_CLASSD_NSHIFT             = 0x1c
++	IN_LOOPBACKNET               = 0x7f
++	IN_NETMASK_DEFAULT           = 0xffffff00
++	IN_RFC3021_MASK              = 0xfffffffe
++	IPPROTO_3PC                  = 0x22
++	IPPROTO_ADFS                 = 0x44
++	IPPROTO_AH                   = 0x33
++	IPPROTO_AHIP                 = 0x3d
++	IPPROTO_APES                 = 0x63
++	IPPROTO_ARGUS                = 0xd
++	IPPROTO_AX25                 = 0x5d
++	IPPROTO_BHA                  = 0x31
++	IPPROTO_BLT                  = 0x1e
++	IPPROTO_BRSATMON             = 0x4c
++	IPPROTO_CARP                 = 0x70
++	IPPROTO_CFTP                 = 0x3e
++	IPPROTO_CHAOS                = 0x10
++	IPPROTO_CMTP                 = 0x26
++	IPPROTO_CPHB                 = 0x49
++	IPPROTO_CPNX                 = 0x48
++	IPPROTO_DCCP                 = 0x21
++	IPPROTO_DDP                  = 0x25
++	IPPROTO_DGP                  = 0x56
++	IPPROTO_DIVERT               = 0x102
++	IPPROTO_DONE                 = 0x101
++	IPPROTO_DSTOPTS              = 0x3c
++	IPPROTO_EGP                  = 0x8
++	IPPROTO_EMCON                = 0xe
++	IPPROTO_ENCAP                = 0x62
++	IPPROTO_EON                  = 0x50
++	IPPROTO_ESP                  = 0x32
++	IPPROTO_ETHERIP              = 0x61
++	IPPROTO_FRAGMENT             = 0x2c
++	IPPROTO_GGP                  = 0x3
++	IPPROTO_GMTP                 = 0x64
++	IPPROTO_GRE                  = 0x2f
++	IPPROTO_HELLO                = 0x3f
++	IPPROTO_HIP                  = 0x8b
++	IPPROTO_HMP                  = 0x14
++	IPPROTO_HOPOPTS              = 0x0
++	IPPROTO_ICMP                 = 0x1
++	IPPROTO_ICMPV6               = 0x3a
++	IPPROTO_IDP                  = 0x16
++	IPPROTO_IDPR                 = 0x23
++	IPPROTO_IDRP                 = 0x2d
++	IPPROTO_IGMP                 = 0x2
++	IPPROTO_IGP                  = 0x55
++	IPPROTO_IGRP                 = 0x58
++	IPPROTO_IL                   = 0x28
++	IPPROTO_INLSP                = 0x34
++	IPPROTO_INP                  = 0x20
++	IPPROTO_IP                   = 0x0
++	IPPROTO_IPCOMP               = 0x6c
++	IPPROTO_IPCV                 = 0x47
++	IPPROTO_IPEIP                = 0x5e
++	IPPROTO_IPIP                 = 0x4
++	IPPROTO_IPPC                 = 0x43
++	IPPROTO_IPV4                 = 0x4
++	IPPROTO_IPV6                 = 0x29
++	IPPROTO_IRTP                 = 0x1c
++	IPPROTO_KRYPTOLAN            = 0x41
++	IPPROTO_LARP                 = 0x5b
++	IPPROTO_LEAF1                = 0x19
++	IPPROTO_LEAF2                = 0x1a
++	IPPROTO_MAX                  = 0x100
++	IPPROTO_MEAS                 = 0x13
++	IPPROTO_MH                   = 0x87
++	IPPROTO_MHRP                 = 0x30
++	IPPROTO_MICP                 = 0x5f
++	IPPROTO_MOBILE               = 0x37
++	IPPROTO_MPLS                 = 0x89
++	IPPROTO_MTP                  = 0x5c
++	IPPROTO_MUX                  = 0x12
++	IPPROTO_ND                   = 0x4d
++	IPPROTO_NHRP                 = 0x36
++	IPPROTO_NONE                 = 0x3b
++	IPPROTO_NSP                  = 0x1f
++	IPPROTO_NVPII                = 0xb
++	IPPROTO_OLD_DIVERT           = 0xfe
++	IPPROTO_OSPFIGP              = 0x59
++	IPPROTO_PFSYNC               = 0xf0
++	IPPROTO_PGM                  = 0x71
++	IPPROTO_PIGP                 = 0x9
++	IPPROTO_PIM                  = 0x67
++	IPPROTO_PRM                  = 0x15
++	IPPROTO_PUP                  = 0xc
++	IPPROTO_PVP                  = 0x4b
++	IPPROTO_RAW                  = 0xff
++	IPPROTO_RCCMON               = 0xa
++	IPPROTO_RDP                  = 0x1b
++	IPPROTO_RESERVED_253         = 0xfd
++	IPPROTO_RESERVED_254         = 0xfe
++	IPPROTO_ROUTING              = 0x2b
++	IPPROTO_RSVP                 = 0x2e
++	IPPROTO_RVD                  = 0x42
++	IPPROTO_SATEXPAK             = 0x40
++	IPPROTO_SATMON               = 0x45
++	IPPROTO_SCCSP                = 0x60
++	IPPROTO_SCTP                 = 0x84
++	IPPROTO_SDRP                 = 0x2a
++	IPPROTO_SEND                 = 0x103
++	IPPROTO_SHIM6                = 0x8c
++	IPPROTO_SKIP                 = 0x39
++	IPPROTO_SPACER               = 0x7fff
++	IPPROTO_SRPC                 = 0x5a
++	IPPROTO_ST                   = 0x7
++	IPPROTO_SVMTP                = 0x52
++	IPPROTO_SWIPE                = 0x35
++	IPPROTO_TCF                  = 0x57
++	IPPROTO_TCP                  = 0x6
++	IPPROTO_TLSP                 = 0x38
++	IPPROTO_TP                   = 0x1d
++	IPPROTO_TPXX                 = 0x27
++	IPPROTO_TRUNK1               = 0x17
++	IPPROTO_TRUNK2               = 0x18
++	IPPROTO_TTP                  = 0x54
++	IPPROTO_UDP                  = 0x11
++	IPPROTO_UDPLITE              = 0x88
++	IPPROTO_VINES                = 0x53
++	IPPROTO_VISA                 = 0x46
++	IPPROTO_VMTP                 = 0x51
++	IPPROTO_WBEXPAK              = 0x4f
++	IPPROTO_WBMON                = 0x4e
++	IPPROTO_WSN                  = 0x4a
++	IPPROTO_XNET                 = 0xf
++	IPPROTO_XTP                  = 0x24
++	IPV6_AUTOFLOWLABEL           = 0x3b
++	IPV6_BINDANY                 = 0x40
++	IPV6_BINDV6ONLY              = 0x1b
++	IPV6_CHECKSUM                = 0x1a
++	IPV6_DEFAULT_MULTICAST_HOPS  = 0x1
++	IPV6_DEFAULT_MULTICAST_LOOP  = 0x1
++	IPV6_DEFFRAGTTL              = 0xea60
++	IPV6_DEFHLIM                 = 0x40
++	IPV6_DONTFRAG                = 0x3e
++	IPV6_DSTOPTS                 = 0x32
++	IPV6_ECN_MASK                = 0x3000
++	IPV6_FLOWID                  = 0x43
++	IPV6_FLOWINFO_MASK           = 0xffffff0f
++	IPV6_FLOWLABEL_LEN           = 0x14
++	IPV6_FLOWLABEL_MASK          = 0xffff0f00
++	IPV6_FLOWTYPE                = 0x44
++	IPV6_FW_ADD                  = 0x1e
++	IPV6_FW_DEL                  = 0x1f
++	IPV6_FW_FLUSH                = 0x20
++	IPV6_FW_GET                  = 0x22
++	IPV6_FW_ZERO                 = 0x21
++	IPV6_HLIMDEC                 = 0x1
++	IPV6_HOPLIMIT                = 0x2f
++	IPV6_HOPOPTS                 = 0x31
++	IPV6_IPSEC_POLICY            = 0x1c
++	IPV6_JOIN_GROUP              = 0xc
++	IPV6_LEAVE_GROUP             = 0xd
++	IPV6_MAXHLIM                 = 0xff
++	IPV6_MAXOPTHDR               = 0x800
++	IPV6_MAXPACKET               = 0xffff
++	IPV6_MAX_GROUP_SRC_FILTER    = 0x200
++	IPV6_MAX_MEMBERSHIPS         = 0xfff
++	IPV6_MAX_SOCK_SRC_FILTER     = 0x80
++	IPV6_MMTU                    = 0x500
++	IPV6_MSFILTER                = 0x4a
++	IPV6_MULTICAST_HOPS          = 0xa
++	IPV6_MULTICAST_IF            = 0x9
++	IPV6_MULTICAST_LOOP          = 0xb
++	IPV6_NEXTHOP                 = 0x30
++	IPV6_ORIGDSTADDR             = 0x48
++	IPV6_PATHMTU                 = 0x2c
++	IPV6_PKTINFO                 = 0x2e
++	IPV6_PORTRANGE               = 0xe
++	IPV6_PORTRANGE_DEFAULT       = 0x0
++	IPV6_PORTRANGE_HIGH          = 0x1
++	IPV6_PORTRANGE_LOW           = 0x2
++	IPV6_PREFER_TEMPADDR         = 0x3f
++	IPV6_RECVDSTOPTS             = 0x28
++	IPV6_RECVFLOWID              = 0x46
++	IPV6_RECVHOPLIMIT            = 0x25
++	IPV6_RECVHOPOPTS             = 0x27
++	IPV6_RECVORIGDSTADDR         = 0x48
++	IPV6_RECVPATHMTU             = 0x2b
++	IPV6_RECVPKTINFO             = 0x24
++	IPV6_RECVRSSBUCKETID         = 0x47
++	IPV6_RECVRTHDR               = 0x26
++	IPV6_RECVTCLASS              = 0x39
++	IPV6_RSSBUCKETID             = 0x45
++	IPV6_RTHDR                   = 0x33
++	IPV6_RTHDRDSTOPTS            = 0x23
++	IPV6_RTHDR_LOOSE             = 0x0
++	IPV6_RTHDR_STRICT            = 0x1
++	IPV6_RTHDR_TYPE_0            = 0x0
++	IPV6_SOCKOPT_RESERVED1       = 0x3
++	IPV6_TCLASS                  = 0x3d
++	IPV6_UNICAST_HOPS            = 0x4
++	IPV6_USE_MIN_MTU             = 0x2a
++	IPV6_V6ONLY                  = 0x1b
++	IPV6_VERSION                 = 0x60
++	IPV6_VERSION_MASK            = 0xf0
++	IPV6_VLAN_PCP                = 0x4b
++	IP_ADD_MEMBERSHIP            = 0xc
++	IP_ADD_SOURCE_MEMBERSHIP     = 0x46
++	IP_BINDANY                   = 0x18
++	IP_BLOCK_SOURCE              = 0x48
++	IP_DEFAULT_MULTICAST_LOOP    = 0x1
++	IP_DEFAULT_MULTICAST_TTL     = 0x1
++	IP_DF                        = 0x4000
++	IP_DONTFRAG                  = 0x43
++	IP_DROP_MEMBERSHIP           = 0xd
++	IP_DROP_SOURCE_MEMBERSHIP    = 0x47
++	IP_DUMMYNET3                 = 0x31
++	IP_DUMMYNET_CONFIGURE        = 0x3c
++	IP_DUMMYNET_DEL              = 0x3d
++	IP_DUMMYNET_FLUSH            = 0x3e
++	IP_DUMMYNET_GET              = 0x40
++	IP_FLOWID                    = 0x5a
++	IP_FLOWTYPE                  = 0x5b
++	IP_FW3                       = 0x30
++	IP_FW_ADD                    = 0x32
++	IP_FW_DEL                    = 0x33
++	IP_FW_FLUSH                  = 0x34
++	IP_FW_GET                    = 0x36
++	IP_FW_NAT_CFG                = 0x38
++	IP_FW_NAT_DEL                = 0x39
++	IP_FW_NAT_GET_CONFIG         = 0x3a
++	IP_FW_NAT_GET_LOG            = 0x3b
++	IP_FW_RESETLOG               = 0x37
++	IP_FW_TABLE_ADD              = 0x28
++	IP_FW_TABLE_DEL              = 0x29
++	IP_FW_TABLE_FLUSH            = 0x2a
++	IP_FW_TABLE_GETSIZE          = 0x2b
++	IP_FW_TABLE_LIST             = 0x2c
++	IP_FW_ZERO                   = 0x35
++	IP_HDRINCL                   = 0x2
++	IP_IPSEC_POLICY              = 0x15
++	IP_MAXPACKET                 = 0xffff
++	IP_MAX_GROUP_SRC_FILTER      = 0x200
++	IP_MAX_MEMBERSHIPS           = 0xfff
++	IP_MAX_SOCK_MUTE_FILTER      = 0x80
++	IP_MAX_SOCK_SRC_FILTER       = 0x80
++	IP_MF                        = 0x2000
++	IP_MINTTL                    = 0x42
++	IP_MSFILTER                  = 0x4a
++	IP_MSS                       = 0x240
++	IP_MULTICAST_IF              = 0x9
++	IP_MULTICAST_LOOP            = 0xb
++	IP_MULTICAST_TTL             = 0xa
++	IP_MULTICAST_VIF             = 0xe
++	IP_OFFMASK                   = 0x1fff
++	IP_ONESBCAST                 = 0x17
++	IP_OPTIONS                   = 0x1
++	IP_ORIGDSTADDR               = 0x1b
++	IP_PORTRANGE                 = 0x13
++	IP_PORTRANGE_DEFAULT         = 0x0
++	IP_PORTRANGE_HIGH            = 0x1
++	IP_PORTRANGE_LOW             = 0x2
++	IP_RECVDSTADDR               = 0x7
++	IP_RECVFLOWID                = 0x5d
++	IP_RECVIF                    = 0x14
++	IP_RECVOPTS                  = 0x5
++	IP_RECVORIGDSTADDR           = 0x1b
++	IP_RECVRETOPTS               = 0x6
++	IP_RECVRSSBUCKETID           = 0x5e
++	IP_RECVTOS                   = 0x44
++	IP_RECVTTL                   = 0x41
++	IP_RETOPTS                   = 0x8
++	IP_RF                        = 0x8000
++	IP_RSSBUCKETID               = 0x5c
++	IP_RSVP_OFF                  = 0x10
++	IP_RSVP_ON                   = 0xf
++	IP_RSVP_VIF_OFF              = 0x12
++	IP_RSVP_VIF_ON               = 0x11
++	IP_SENDSRCADDR               = 0x7
++	IP_TOS                       = 0x3
++	IP_TTL                       = 0x4
++	IP_UNBLOCK_SOURCE            = 0x49
++	IP_VLAN_PCP                  = 0x4b
++	ISIG                         = 0x1
++	ISTRIP                       = 0x20
++	IUTF8                        = 0x4000
++	IXANY                        = 0x800
++	IXOFF                        = 0x1000
++	IXON                         = 0x400
++	LOCK_EX                      = 0x2
++	LOCK_NB                      = 0x4
++	LOCK_SH                      = 0x1
++	LOCK_UN                      = 0x8
++	MAP_ANON                     = 0x80000
++	MAP_ANONYMOUS                = 0x80000
++	MAP_BELOW                    = 0x2000
++	MAP_DEVICE_FAILED            = 0xffffffffffffffff
++	MAP_ELF                      = 0x20
++	MAP_FILE                     = 0x0
++	MAP_FIXED                    = 0x10
++	MAP_HANDLE                   = 0x40000
++	MAP_LAZY                     = 0x80
++	MAP_NOINHERIT                = 0x20000
++	MAP_NOINIT                   = 0x4000
++	MAP_NOSYNCFILE               = 0x0
++	MAP_PHYS                     = 0x10000
++	MAP_PRIVATE                  = 0x2
++	MAP_RESERVMASK               = 0xfff00000
++	MAP_SHARED                   = 0x1
++	MAP_STACK                    = 0x1000
++	MAP_SYSRAM                   = 0x1000000
++	MAP_TYPE                     = 0x3
++	MCL_CURRENT                  = 0x1
++	MCL_FUTURE                   = 0x2
++	MSG_CMSG_CLOEXEC             = 0x40000
++	MSG_COMPAT                   = 0x8000
++	MSG_CTRUNC                   = 0x20
++	MSG_DONTROUTE                = 0x4
++	MSG_DONTWAIT                 = 0x80
++	MSG_EOF                      = 0x100
++	MSG_EOR                      = 0x8
++	MSG_HDREXTEN                 = 0x80000000
++	MSG_NBIO                     = 0x4000
++	MSG_NOSIGNAL                 = 0x20000
++	MSG_NOTIFICATION             = 0x2000
++	MSG_NOTIMEO                  = 0x40000000
++	MSG_OOB                      = 0x1
++	MSG_PEEK                     = 0x2
++	MSG_TRUNC                    = 0x10
++	MSG_WAITALL                  = 0x40
++	MSG_WAITFORONE               = 0x80000
++	MS_ASYNC                     = 0x1
++	MS_CACHE_EXEC                = 0x80000000
++	MS_CACHE_ONLY                = 0x2000000
++	MS_CLEAN_ONLY                = 0x4000000
++	MS_INVALIDATE                = 0x4
++	MS_INVALIDATE_ICACHE         = 0x1000000
++	MS_INVALIDATE_LOCKED         = 0x100000
++	MS_INVALIDATE_RESIZE         = 0x40000000
++	MS_SYNC                      = 0x2
++	MS_SYNC_FULL                 = 0x8000000
++	NAME_MAX                     = 0x1ff
++	NET_RT_DUMP                  = 0x1
++	NET_RT_FLAGS                 = 0x2
++	NET_RT_IFLIST                = 0x3
++	NET_RT_IFLISTL               = 0x5
++	NET_RT_IFMALIST              = 0x4
++	NET_RT_NHGRP                 = 0x7
++	NET_RT_NHOP                  = 0x6
++	NOFLSH                       = 0x80
++	OCRNL                        = 0x8
++	OFDEL                        = 0x80
++	OFILL                        = 0x40
++	ONLCR                        = 0x4
++	ONLRET                       = 0x20
++	ONOCR                        = 0x10
++	OPOST                        = 0x1
++	O_ACCMODE                    = 0x7
++	O_ANON                       = 0x40000
++	O_APPEND                     = 0x8
++	O_ASYNC                      = 0x10000
++	O_BINARY                     = 0x0
++	O_CLOEXEC                    = 0x2000
++	O_CREAT                      = 0x100
++	O_DIRECTORY                  = 0x100000
++	O_DIRFD                      = 0x200000
++	O_DSYNC                      = 0x10
++	O_EXCL                       = 0x400
++	O_EXEC                       = 0x3
++	O_LARGEFILE                  = 0x8000
++	O_NDELAY                     = 0x80
++	O_NOCTTY                     = 0x800
++	O_NOFOLLOW                   = 0x1000
++	O_NONBLOCK                   = 0x80
++	O_NOSYMLINK                  = 0x20000
++	O_PERMCHECK                  = 0x80000
++	O_RDONLY                     = 0x0
++	O_RDWR                       = 0x2
++	O_REALIDS                    = 0x4000
++	O_RSYNC                      = 0x40
++	O_SETFLAG                    = 0x80f8
++	O_SYNC                       = 0x20
++	O_TEXT                       = 0x0
++	O_TRUNC                      = 0x200
++	O_WRONLY                     = 0x1
++	PARENB                       = 0x100
++	PARMRK                       = 0x8
++	PARODD                       = 0x200
++	PARSTK                       = 0x4
++	PRIO_PGRP                    = 0x1
++	PRIO_PROCESS                 = 0x0
++	PRIO_USER                    = 0x2
++	PROT_EXEC                    = 0x400
++	PROT_MASK                    = 0xf00
++	PROT_NOCACHE                 = 0x800
++	PROT_NONE                    = 0x0
++	PROT_READ                    = 0x100
++	PROT_WRITE                   = 0x200
++	RLIMIT_AS                    = 0x6
++	RLIMIT_CORE                  = 0x4
++	RLIMIT_CPU                   = 0x0
++	RLIMIT_DATA                  = 0x2
++	RLIMIT_FSIZE                 = 0x1
++	RLIMIT_NOFILE                = 0x5
++	RLIMIT_STACK                 = 0x3
++	RLIM_INFINITY                = 0xfffffffffffffffd
++	RTAX_AUTHOR                  = 0x6
++	RTAX_BRD                     = 0x7
++	RTAX_DST                     = 0x0
++	RTAX_GATEWAY                 = 0x1
++	RTAX_GENMASK                 = 0x3
++	RTAX_IFA                     = 0x5
++	RTAX_IFP                     = 0x4
++	RTAX_MAX                     = 0x8
++	RTAX_NETMASK                 = 0x2
++	RTA_AUTHOR                   = 0x40
++	RTA_BRD                      = 0x80
++	RTA_DST                      = 0x1
++	RTA_GATEWAY                  = 0x2
++	RTA_GENMASK                  = 0x8
++	RTA_IFA                      = 0x20
++	RTA_IFP                      = 0x10
++	RTA_NETMASK                  = 0x4
++	RTF_BLACKHOLE                = 0x1000
++	RTF_BROADCAST                = 0x400000
++	RTF_DONE                     = 0x40
++	RTF_DYNAMIC                  = 0x10
++	RTF_FIXEDMTU                 = 0x80000
++	RTF_FMASK                    = 0x1004d808
++	RTF_GATEWAY                  = 0x2
++	RTF_GWFLAG_COMPAT            = 0x80000000
++	RTF_HOST                     = 0x4
++	RTF_LLDATA                   = 0x400
++	RTF_LLINFO                   = 0x400
++	RTF_LOCAL                    = 0x200000
++	RTF_MODIFIED                 = 0x20
++	RTF_MULTICAST                = 0x800000
++	RTF_PINNED                   = 0x100000
++	RTF_PROTO1                   = 0x8000
++	RTF_PROTO2                   = 0x4000
++	RTF_PROTO3                   = 0x40000
++	RTF_REJECT                   = 0x8
++	RTF_STATIC                   = 0x800
++	RTF_STICKY                   = 0x10000000
++	RTF_UP                       = 0x1
++	RTF_XRESOLVE                 = 0x200
++	RTM_ADD                      = 0x1
++	RTM_CHANGE                   = 0x3
++	RTM_DELADDR                  = 0xd
++	RTM_DELETE                   = 0x2
++	RTM_DELMADDR                 = 0x10
++	RTM_GET                      = 0x4
++	RTM_IEEE80211                = 0x12
++	RTM_IFANNOUNCE               = 0x11
++	RTM_IFINFO                   = 0xe
++	RTM_LOCK                     = 0x8
++	RTM_LOSING                   = 0x5
++	RTM_MISS                     = 0x7
++	RTM_NEWADDR                  = 0xc
++	RTM_NEWMADDR                 = 0xf
++	RTM_REDIRECT                 = 0x6
++	RTM_RESOLVE                  = 0xb
++	RTM_RTTUNIT                  = 0xf4240
++	RTM_VERSION                  = 0x5
++	RTV_EXPIRE                   = 0x4
++	RTV_HOPCOUNT                 = 0x2
++	RTV_MTU                      = 0x1
++	RTV_RPIPE                    = 0x8
++	RTV_RTT                      = 0x40
++	RTV_RTTVAR                   = 0x80
++	RTV_SPIPE                    = 0x10
++	RTV_SSTHRESH                 = 0x20
++	RTV_WEIGHT                   = 0x100
++	RT_ALL_FIBS                  = -0x1
++	RT_BLACKHOLE                 = 0x40
++	RT_DEFAULT_FIB               = 0x0
++	RT_DEFAULT_WEIGHT            = 0x1
++	RT_HAS_GW                    = 0x80
++	RT_HAS_HEADER                = 0x10
++	RT_HAS_HEADER_BIT            = 0x4
++	RT_L2_ME                     = 0x4
++	RT_L2_ME_BIT                 = 0x2
++	RT_LLE_CACHE                 = 0x100
++	RT_MAX_WEIGHT                = 0xffffff
++	RT_MAY_LOOP                  = 0x8
++	RT_MAY_LOOP_BIT              = 0x3
++	RT_REJECT                    = 0x20
++	RUSAGE_CHILDREN              = -0x1
++	RUSAGE_SELF                  = 0x0
++	SCM_BINTIME                  = 0x4
++	SCM_CREDS                    = 0x3
++	SCM_CREDS2                   = 0x8
++	SCM_MONOTONIC                = 0x6
++	SCM_PTP                      = 0xff
++	SCM_REALTIME                 = 0x5
++	SCM_RIGHTS                   = 0x1
++	SCM_TIMESTAMP                = 0x2
++	SCM_TIME_INFO                = 0x7
++	SHUT_RD                      = 0x0
++	SHUT_RDWR                    = 0x2
++	SHUT_WR                      = 0x1
++	SIOCADDMULTI                 = -0x7fdf96cf
++	SIOCAIFADDR                  = -0x7fbb96d5
++	SIOCAIFGROUP                 = -0x7fd79679
++	SIOCATMARK                   = 0x40047307
++	SIOCDELMULTI                 = -0x7fdf96ce
++	SIOCDIFADDR                  = -0x7fdf96e7
++	SIOCDIFGROUP                 = -0x7fd79677
++	SIOCDIFPHYADDR               = -0x7fdf96b7
++	SIOCGDRVSPEC                 = -0x3fd79685
++	SIOCGETSGCNT                 = -0x3fdf8df0
++	SIOCGETVIFCNT                = -0x3fd78df1
++	SIOCGHIWAT                   = 0x40047301
++	SIOCGHWADDR                  = -0x3fdf96c2
++	SIOCGI2C                     = -0x3fdf96c3
++	SIOCGIFADDR                  = -0x3fdf96df
++	SIOCGIFALIAS                 = -0x3fbb96d3
++	SIOCGIFBRDADDR               = -0x3fdf96dd
++	SIOCGIFCAP                   = -0x3fdf96e1
++	SIOCGIFCAPNV                 = -0x3fdf9664
++	SIOCGIFCONF                  = -0x3fef96dc
++	SIOCGIFDATA                  = -0x7fdf96d4
++	SIOCGIFDESCR                 = -0x3fdf96d6
++	SIOCGIFDOWNREASON            = -0x3fa79666
++	SIOCGIFDSTADDR               = -0x3fdf96de
++	SIOCGIFFIB                   = -0x3fdf96a4
++	SIOCGIFFLAGS                 = -0x3fdf96ef
++	SIOCGIFGENERIC               = -0x3fdf96c6
++	SIOCGIFGMEMB                 = -0x3fd79676
++	SIOCGIFGROUP                 = -0x3fd79678
++	SIOCGIFINDEX                 = -0x3fdf96e0
++	SIOCGIFMAC                   = -0x3fdf96da
++	SIOCGIFMEDIA                 = -0x3fcf96c8
++	SIOCGIFMETRIC                = -0x3fdf96e9
++	SIOCGIFMTU                   = -0x3fdf96cd
++	SIOCGIFNETMASK               = -0x3fdf96db
++	SIOCGIFPDSTADDR              = -0x3fdf96b8
++	SIOCGIFPHYS                  = -0x3fdf96cb
++	SIOCGIFPSRCADDR              = -0x3fdf96b9
++	SIOCGIFRSSHASH               = -0x3fe79669
++	SIOCGIFRSSKEY                = -0x3f6b966a
++	SIOCGIFSTATUS                = -0x3cce96c5
++	SIOCGIFXMEDIA                = -0x3fcf9675
++	SIOCGLANPCP                  = -0x3fdf9668
++	SIOCGLOWAT                   = 0x40047303
++	SIOCGPGRP                    = 0x40047309
++	SIOCGPRIVATE_0               = -0x3fdf96b0
++	SIOCGPRIVATE_1               = -0x3fdf96af
++	SIOCGTUNFIB                  = -0x3fdf96a2
++	SIOCGUMBINFO                 = -0x3fdf9663
++	SIOCGUMBPARAM                = -0x3fdf9661
++	SIOCIFCREATE                 = -0x3fdf9686
++	SIOCIFCREATE2                = -0x3fdf9684
++	SIOCIFDESTROY                = -0x7fdf9687
++	SIOCIFGCLONERS               = -0x3fef9688
++	SIOCPTREMBED                 = -0x3ff79700
++	SIOCSDRVSPEC                 = -0x7fd79685
++	SIOCSHIWAT                   = -0x7ffb8d00
++	SIOCSIFADDR                  = -0x7fdf96f4
++	SIOCSIFBRDADDR               = -0x7fdf96ed
++	SIOCSIFCAP                   = -0x7fdf96e2
++	SIOCSIFCAPNV                 = -0x7fdf9665
++	SIOCSIFDESCR                 = -0x7fdf96d7
++	SIOCSIFDSTADDR               = -0x7fdf96f2
++	SIOCSIFFIB                   = -0x7fdf96a3
++	SIOCSIFFLAGS                 = -0x7fdf96f0
++	SIOCSIFGENERIC               = -0x7fdf96c7
++	SIOCSIFLLADDR                = -0x7fdf96c4
++	SIOCSIFMAC                   = -0x7fdf96d9
++	SIOCSIFMEDIA                 = -0x3fdf96c9
++	SIOCSIFMETRIC                = -0x7fdf96e8
++	SIOCSIFMTU                   = -0x7fdf96cc
++	SIOCSIFNAME                  = -0x7fdf96d8
++	SIOCSIFNETMASK               = -0x7fdf96ea
++	SIOCSIFPHYADDR               = -0x7fbb96ba
++	SIOCSIFPHYS                  = -0x7fdf96ca
++	SIOCSIFRVNET                 = -0x3fdf96a5
++	SIOCSIFVNET                  = -0x3fdf96a6
++	SIOCSLANPCP                  = -0x7fdf9667
++	SIOCSLOWAT                   = -0x7ffb8cfe
++	SIOCSPGRP                    = -0x7ffb8cf8
++	SIOCSTUNFIB                  = -0x7fdf96a1
++	SIOCSUMBPARAM                = -0x7fdf9662
++	SOCK_CLOEXEC                 = 0x10000000
++	SOCK_DGRAM                   = 0x2
++	SOCK_MAXADDRLEN              = 0xff
++	SOCK_NONBLOCK                = 0x20000000
++	SOCK_RAW                     = 0x3
++	SOCK_RDM                     = 0x4
++	SOCK_SEQPACKET               = 0x5
++	SOCK_STREAM                  = 0x1
++	SOL_SOCKET                   = 0xffff
++	SOMAXCONN                    = 0x80
++	SO_ACCEPTCONN                = 0x2
++	SO_ACCEPTFILTER              = 0x1000
++	SO_BINTIME                   = 0x2000
++	SO_BROADCAST                 = 0x20
++	SO_DEBUG                     = 0x1
++	SO_DOMAIN                    = 0x1019
++	SO_DONTROUTE                 = 0x10
++	SO_ERROR                     = 0x1007
++	SO_FIB                       = 0x1014
++	SO_KEEPALIVE                 = 0x8
++	SO_LABEL                     = 0x1009
++	SO_LINGER                    = 0x80
++	SO_LISTENINCQLEN             = 0x1013
++	SO_LISTENQLEN                = 0x1012
++	SO_LISTENQLIMIT              = 0x1011
++	SO_MAX_PACING_RATE           = 0x1018
++	SO_NOSIGPIPE                 = 0x800
++	SO_NO_DDP                    = 0x8000
++	SO_NO_OFFLOAD                = 0x4000
++	SO_OOBINLINE                 = 0x100
++	SO_PEERLABEL                 = 0x1010
++	SO_PROTOCOL                  = 0x1016
++	SO_PROTOTYPE                 = 0x1016
++	SO_RCVBUF                    = 0x1002
++	SO_RCVLOWAT                  = 0x1004
++	SO_RCVTIMEO                  = 0x1006
++	SO_RERROR                    = 0x20000
++	SO_REUSEADDR                 = 0x4
++	SO_REUSEPORT                 = 0x200
++	SO_REUSEPORT_LB              = 0x10000
++	SO_SETFIB                    = 0x1014
++	SO_SNDBUF                    = 0x1001
++	SO_SNDLOWAT                  = 0x1003
++	SO_SNDTIMEO                  = 0x1005
++	SO_SPLICE                    = 0x1023
++	SO_TIMESTAMP                 = 0x400
++	SO_TS_BINTIME                = 0x1
++	SO_TS_CLOCK                  = 0x1017
++	SO_TS_CLOCK_MAX              = 0x4
++	SO_TS_DEFAULT                = 0x0
++	SO_TS_MONOTONIC              = 0x3
++	SO_TS_PTP                    = 0x4
++	SO_TS_REALTIME               = 0x2
++	SO_TS_REALTIME_MICRO         = 0x0
++	SO_TYPE                      = 0x1008
++	SO_USELOOPBACK               = 0x40
++	SO_USER_COOKIE               = 0x1015
++	SO_VENDOR                    = 0x80000000
++	S_ALLPERMS                   = 0xfff
++	S_ENFMT                      = 0x400
++	S_IEXEC                      = 0x40
++	S_IFBLK                      = 0x6000
++	S_IFCHR                      = 0x2000
++	S_IFDIR                      = 0x4000
++	S_IFIFO                      = 0x1000
++	S_IFLNK                      = 0xa000
++	S_IFMT                       = 0xf000
++	S_IFNAM                      = 0x5000
++	S_IFREG                      = 0x8000
++	S_IFSOCK                     = 0xc000
++	S_INMQ                       = 0x3
++	S_INSEM                      = 0x1
++	S_INSHD                      = 0x2
++	S_INTMO                      = 0x4
++	S_IPERMS                     = 0x1ff
++	S_IREAD                      = 0x100
++	S_IRGRP                      = 0x20
++	S_IROTH                      = 0x4
++	S_IRUSR                      = 0x100
++	S_IRWXG                      = 0x38
++	S_IRWXO                      = 0x7
++	S_IRWXU                      = 0x1c0
++	S_ISGID                      = 0x400
++	S_ISUID                      = 0x800
++	S_ISVTX                      = 0x200
++	S_IWGRP                      = 0x10
++	S_IWOTH                      = 0x2
++	S_IWRITE                     = 0x80
++	S_IWUSR                      = 0x80
++	S_IXGRP                      = 0x8
++	S_IXOTH                      = 0x1
++	S_IXUSR                      = 0x40
++	TCFLSH                       = -0x7ffbabf9
++	TCIFLUSH                     = 0x0
++	TCIOFLUSH                    = 0x2
++	TCOFLUSH                     = 0x1
++	TCP_BBR_ACK_COMP_ALG         = 0x448
++	TCP_BBR_ALGORITHM            = 0x43b
++	TCP_BBR_DRAIN_INC_EXTRA      = 0x43c
++	TCP_BBR_DRAIN_PG             = 0x42e
++	TCP_BBR_EXTRA_GAIN           = 0x449
++	TCP_BBR_EXTRA_STATE          = 0x453
++	TCP_BBR_FLOOR_MIN_TSO        = 0x454
++	TCP_BBR_HDWR_PACE            = 0x451
++	TCP_BBR_HOLD_TARGET          = 0x436
++	TCP_BBR_IWINTSO              = 0x42b
++	TCP_BBR_LOWGAIN_FD           = 0x436
++	TCP_BBR_LOWGAIN_HALF         = 0x435
++	TCP_BBR_LOWGAIN_THRESH       = 0x434
++	TCP_BBR_MAX_RTO              = 0x439
++	TCP_BBR_MIN_RTO              = 0x438
++	TCP_BBR_MIN_TOPACEOUT        = 0x455
++	TCP_BBR_ONE_RETRAN           = 0x431
++	TCP_BBR_PACE_CROSS           = 0x442
++	TCP_BBR_PACE_DEL_TAR         = 0x43f
++	TCP_BBR_PACE_OH              = 0x435
++	TCP_BBR_PACE_PER_SEC         = 0x43e
++	TCP_BBR_PACE_SEG_MAX         = 0x440
++	TCP_BBR_PACE_SEG_MIN         = 0x441
++	TCP_BBR_POLICER_DETECT       = 0x457
++	TCP_BBR_PROBE_RTT_GAIN       = 0x44d
++	TCP_BBR_PROBE_RTT_INT        = 0x430
++	TCP_BBR_PROBE_RTT_LEN        = 0x44e
++	TCP_BBR_RACK_INIT_RATE       = 0x458
++	TCP_BBR_RACK_RTT_USE         = 0x44a
++	TCP_BBR_RECFORCE             = 0x42c
++	TCP_BBR_REC_OVER_HPTS        = 0x43a
++	TCP_BBR_RETRAN_WTSO          = 0x44b
++	TCP_BBR_RWND_IS_APP          = 0x42f
++	TCP_BBR_SEND_IWND_IN_TSO     = 0x44f
++	TCP_BBR_STARTUP_EXIT_EPOCH   = 0x43d
++	TCP_BBR_STARTUP_LOSS_EXIT    = 0x432
++	TCP_BBR_STARTUP_PG           = 0x42d
++	TCP_BBR_TMR_PACE_OH          = 0x448
++	TCP_BBR_TSLIMITS             = 0x434
++	TCP_BBR_TSTMP_RAISES         = 0x456
++	TCP_BBR_UNLIMITED            = 0x43b
++	TCP_BBR_USEDEL_RATE          = 0x437
++	TCP_BBR_USE_LOWGAIN          = 0x433
++	TCP_BBR_USE_RACK_CHEAT       = 0x450
++	TCP_BBR_USE_RACK_RR          = 0x450
++	TCP_BBR_UTTER_MAX_TSO        = 0x452
++	TCP_CA_NAME_MAX              = 0x10
++	TCP_CCALGOOPT                = 0x41
++	TCP_CONGESTION               = 0x40
++	TCP_DATA_AFTER_CLOSE         = 0x44c
++	TCP_DEFER_OPTIONS            = 0x470
++	TCP_DELACK                   = 0x48
++	TCP_FASTOPEN                 = 0x401
++	TCP_FASTOPEN_MAX_COOKIE_LEN  = 0x10
++	TCP_FASTOPEN_MIN_COOKIE_LEN  = 0x4
++	TCP_FASTOPEN_PSK_LEN         = 0x10
++	TCP_FAST_RSM_HACK            = 0x471
++	TCP_FIN_IS_RST               = 0x49
++	TCP_FUNCTION_ALIAS           = 0x2001
++	TCP_FUNCTION_BLK             = 0x2000
++	TCP_FUNCTION_NAME_LEN_MAX    = 0x20
++	TCP_HDWR_RATE_CAP            = 0x46a
++	TCP_HDWR_UP_ONLY             = 0x46c
++	TCP_HYBRID_PACING            = 0x47e
++	TCP_HYBRID_PACING_CSPR       = 0x4
++	TCP_HYBRID_PACING_CU         = 0x1
++	TCP_HYBRID_PACING_DTL        = 0x2
++	TCP_HYBRID_PACING_ENABLE     = 0x10
++	TCP_HYBRID_PACING_H_MS       = 0x8
++	TCP_HYBRID_PACING_SETMSS     = 0x1000
++	TCP_HYBRID_PACING_S_MSS      = 0x20
++	TCP_HYBRID_PACING_WASSET     = 0x2000
++	TCP_IDLE_REDUCE              = 0x46
++	TCP_INFO                     = 0x20
++	TCP_IWND_NB                  = 0x2b
++	TCP_IWND_NSEG                = 0x2c
++	TCP_KEEPCNT                  = 0x400
++	TCP_KEEPIDLE                 = 0x100
++	TCP_KEEPINIT                 = 0x80
++	TCP_KEEPINTVL                = 0x200
++	TCP_LOG                      = 0x22
++	TCP_LOGBUF                   = 0x23
++	TCP_LOGDUMP                  = 0x25
++	TCP_LOGDUMPID                = 0x26
++	TCP_LOGID                    = 0x24
++	TCP_LOGID_CNT                = 0x2e
++	TCP_LOG_HTTPD_RANGE_END      = 0x2
++	TCP_LOG_HTTPD_RANGE_START    = 0x1
++	TCP_LOG_HTTPD_TS             = 0x1
++	TCP_LOG_HTTPD_TS_REQ         = 0x2
++	TCP_LOG_ID_LEN               = 0x40
++	TCP_LOG_LIMIT                = 0x4a
++	TCP_LOG_TAG                  = 0x2f
++	TCP_LOG_USER_HTTPD           = 0x1
++	TCP_LRD                      = 0x4f
++	TCP_MAXBURST                 = 0x4
++	TCP_MAXHLEN                  = 0x3c
++	TCP_MAXOLEN                  = 0x28
++	TCP_MAXPEAKRATE              = 0x45
++	TCP_MAXSEG                   = 0x2
++	TCP_MAXUNACKTIME             = 0x44
++	TCP_MAXWIN                   = 0xffff
++	TCP_MAX_SACK                 = 0x4
++	TCP_MAX_WINSHIFT             = 0xe
++	TCP_MD5SIG                   = 0x10
++	TCP_MINMSS                   = 0xd8
++	TCP_MSS                      = 0x218
++	TCP_NODELAY                  = 0x1
++	TCP_NOOPT                    = 0x8
++	TCP_NOPUSH                   = 0x4
++	TCP_NO_PRR                   = 0x462
++	TCP_NUM_CNT_COUNTERS         = 0xd
++	TCP_NUM_PROC_COUNTERS        = 0xb
++	TCP_PACING_DND               = 0x47f
++	TCP_PACING_RATE_CAP          = 0x46b
++	TCP_PCAP_IN                  = 0x1000
++	TCP_PCAP_OUT                 = 0x800
++	TCP_PERF_INFO                = 0x4e
++	TCP_PROC_ACCOUNTING          = 0x4c
++	TCP_RACK_ABC_VAL             = 0x46d
++	TCP_RACK_CHEAT_NOT_CONF_RATE = 0x459
++	TCP_RACK_DGP_IN_REC          = 0x47c
++	TCP_RACK_DO_DETECTION        = 0x449
++	TCP_RACK_DSACK_OPT           = 0x475
++	TCP_RACK_EARLY_RECOV         = 0x423
++	TCP_RACK_EARLY_SEG           = 0x424
++	TCP_RACK_ENABLE_HYSTART      = 0x476
++	TCP_RACK_FORCE_MSEG          = 0x45d
++	TCP_RACK_GP_INCREASE         = 0x446
++	TCP_RACK_GP_INCREASE_CA      = 0x45a
++	TCP_RACK_GP_INCREASE_REC     = 0x45c
++	TCP_RACK_GP_INCREASE_SS      = 0x45b
++	TCP_RACK_HI_BETA             = 0x478
++	TCP_RACK_IDLE_REDUCE_HIGH    = 0x444
++	TCP_RACK_MBUF_QUEUE          = 0x41a
++	TCP_RACK_MEASURE_CNT         = 0x46f
++	TCP_RACK_MIN_PACE            = 0x445
++	TCP_RACK_MIN_PACE_SEG        = 0x446
++	TCP_RACK_MIN_TO              = 0x422
++	TCP_RACK_NONRXT_CFG_RATE     = 0x463
++	TCP_RACK_NO_PUSH_AT_MAX      = 0x466
++	TCP_RACK_PACE_ALWAYS         = 0x41f
++	TCP_RACK_PACE_MAX_SEG        = 0x41e
++	TCP_RACK_PACE_MIN_SEG        = 0x47b
++	TCP_RACK_PACE_RATE_CA        = 0x45e
++	TCP_RACK_PACE_RATE_REC       = 0x460
++	TCP_RACK_PACE_RATE_SS        = 0x45f
++	TCP_RACK_PACE_REDUCE         = 0x41d
++	TCP_RACK_PACE_TO_FILL        = 0x467
++	TCP_RACK_PACING_BETA         = 0x472
++	TCP_RACK_PACING_BETA_ECN     = 0x473
++	TCP_RACK_PACING_DIVISOR      = 0x47a
++	TCP_RACK_PKT_DELAY           = 0x428
++	TCP_RACK_PROFILE             = 0x469
++	TCP_RACK_PROP                = 0x41b
++	TCP_RACK_PROP_RATE           = 0x420
++	TCP_RACK_PRR_SENDALOT        = 0x421
++	TCP_RACK_REORD_FADE          = 0x426
++	TCP_RACK_REORD_THRESH        = 0x425
++	TCP_RACK_RR_CONF             = 0x459
++	TCP_RACK_SET_RXT_OPTIONS     = 0x477
++	TCP_RACK_SPLIT_LIMIT         = 0x479
++	TCP_RACK_TIMER_SLOP          = 0x474
++	TCP_RACK_TLP_INC_VAR         = 0x429
++	TCP_RACK_TLP_REDUCE          = 0x41c
++	TCP_RACK_TLP_THRESH          = 0x427
++	TCP_RACK_TLP_USE             = 0x447
++	TCP_REC_ABC_VAL              = 0x46e
++	TCP_REMOTE_UDP_ENCAPS_PORT   = 0x47
++	TCP_REUSPORT_LB_NUMA         = 0x402
++	TCP_REUSPORT_LB_NUMA_CURDOM  = -0x1
++	TCP_REUSPORT_LB_NUMA_NODOM   = -0x2
++	TCP_RXTLS_ENABLE             = 0x29
++	TCP_RXTLS_MODE               = 0x2a
++	TCP_RXT_CLAMP                = 0x47d
++	TCP_SHARED_CWND_ALLOWED      = 0x4b
++	TCP_SHARED_CWND_ENABLE       = 0x464
++	TCP_SHARED_CWND_TIME_LIMIT   = 0x468
++	TCP_STATS                    = 0x21
++	TCP_TIMELY_DYN_ADJ           = 0x465
++	TCP_TLS_MODE_IFNET           = 0x2
++	TCP_TLS_MODE_NONE            = 0x0
++	TCP_TLS_MODE_SW              = 0x1
++	TCP_TLS_MODE_TOE             = 0x3
++	TCP_TXTLS_ENABLE             = 0x27
++	TCP_TXTLS_MODE               = 0x28
++	TCP_USER_LOG                 = 0x30
++	TCP_USE_CMP_ACKS             = 0x4d
++	TCP_VENDOR                   = 0x80000000
++	TCSAFLUSH                    = 0x4
++	TIOCCBRK                     = 0x747a
++	TIOCCDTR                     = 0x7478
++	TIOCDRAIN                    = 0x745e
++	TIOCEXCL                     = 0x740d
++	TIOCFLUSH                    = -0x7ffb8bf0
++	TIOCGETA                     = 0x404c7413
++	TIOCGETPGRP                  = 0x40047483
++	TIOCGPGRP                    = 0x40047477
++	TIOCGSIZE                    = 0x40087468
++	TIOCGWINSZ                   = 0x40087468
++	TIOCHPCL                     = 0x7402
++	TIOCLGET                     = 0x4004747c
++	TIOCLSET                     = -0x7ffb8b83
++	TIOCMBIC                     = -0x7ffb8b95
++	TIOCMBIS                     = -0x7ffb8b94
++	TIOCMGET                     = 0x4004746a
++	TIOCMSET                     = -0x7ffb8b93
++	TIOCM_CAR                    = 0x8000
++	TIOCM_CD                     = 0x8000
++	TIOCM_CTS                    = 0x1000
++	TIOCM_DSR                    = 0x2000
++	TIOCM_DTR                    = 0x1
++	TIOCM_LE                     = 0x100
++	TIOCM_RI                     = 0x4000
++	TIOCM_RNG                    = 0x4000
++	TIOCM_RTS                    = 0x2
++	TIOCM_SR                     = 0x400
++	TIOCM_ST                     = 0x200
++	TIOCNOTTY                    = 0x7471
++	TIOCNXCL                     = 0x740e
++	TIOCOUTQ                     = 0x40047473
++	TIOCPKT                      = -0x7ffb8b90
++	TIOCPKT_DATA                 = 0x0
++	TIOCPKT_DOSTOP               = 0x20
++	TIOCPKT_FLUSHREAD            = 0x1
++	TIOCPKT_FLUSHWRITE           = 0x2
++	TIOCPKT_IOCTL                = 0x40
++	TIOCPKT_NOSTOP               = 0x10
++	TIOCPKT_START                = 0x8
++	TIOCPKT_STOP                 = 0x4
++	TIOCSBRK                     = 0x747b
++	TIOCSCTTY                    = 0x7461
++	TIOCSDTR                     = 0x7479
++	TIOCSETA                     = -0x7fb38bec
++	TIOCSETAF                    = -0x7fb38bea
++	TIOCSETAW                    = -0x7fb38beb
++	TIOCSETPGRP                  = -0x7ffb8b7e
++	TIOCSINUSE                   = 0x740d
++	TIOCSPGRP                    = -0x7ffb8b8a
++	TIOCSSIZE                    = -0x7ff78b99
++	TIOCSTART                    = 0x746e
++	TIOCSTI                      = -0x7ffe8b8e
++	TIOCSTOP                     = 0x746f
++	TIOCSWINSZ                   = -0x7ff78b99
++	TOSTOP                       = 0x100
++	VCAN                         = 0x23
++	VDEL                         = 0x21
++	VDISCARD                     = 0xd
++	VDOWN                        = 0x1f
++	VDSUSP                       = 0xb
++	VEND                         = 0x25
++	VEOF                         = 0x4
++	VEOL                         = 0x5
++	VEOL2                        = 0x6
++	VERASE                       = 0x2
++	VFWD                         = 0x12
++	VHOME                        = 0x24
++	VINS                         = 0x20
++	VINTR                        = 0x0
++	VKILL                        = 0x3
++	VLEFT                        = 0x1c
++	VLNEXT                       = 0xf
++	VLOGIN                       = 0x13
++	VMIN                         = 0x10
++	VPREFIX                      = 0x14
++	VQUIT                        = 0x1
++	VREPRINT                     = 0xc
++	VRIGHT                       = 0x1d
++	VRUB                         = 0x22
++	VSPARE3                      = 0x26
++	VSPARE4                      = 0x27
++	VSTART                       = 0x8
++	VSTOP                        = 0x9
++	VSUFFIX                      = 0x18
++	VSUSP                        = 0xa
++	VSWTCH                       = 0x7
++	VT0                          = 0x0
++	VT1                          = 0x4000
++	VTDLY                        = 0x4000
++	VTIME                        = 0x11
++	VUP                          = 0x1e
++	VWERASE                      = 0xe
++	WCONTFLG                     = 0xffff
++	WCONTINUED                   = 0x8
++	WCOREFLG                     = 0x80
++	WEXITED                      = 0x1
++	WNOHANG                      = 0x40
++	WNOWAIT                      = 0x80
++	WOPTMASK                     = 0xcf
++	WSIGMASK                     = 0x7f
++	WSTOPFLG                     = 0x7f
++	WSTOPPED                     = 0x4
++	WTRAPPED                     = 0x2
++	WUNTRACED                    = 0x4
++)
++
++// Errors
++const (
++	E2BIG           = Errno(0x7)
++	EACCES          = Errno(0xd)
++	EADDRINUSE      = Errno(0xf8)
++	EADDRNOTAVAIL   = Errno(0xf9)
++	EADV            = Errno(0x44)
++	EAFNOSUPPORT    = Errno(0xf7)
++	EAGAIN          = Errno(0xb)
++	EALREADY        = Errno(0xed)
++	EBADE           = Errno(0x32)
++	EBADF           = Errno(0x9)
++	EBADFD          = Errno(0x51)
++	EBADFSYS        = Errno(0x12e)
++	EBADMSG         = Errno(0x4d)
++	EBADR           = Errno(0x33)
++	EBADRPC         = Errno(0x110)
++	EBADRQC         = Errno(0x36)
++	EBADRUNMASK     = Errno(0x13b)
++	EBADSLT         = Errno(0x37)
++	EBFONT          = Errno(0x39)
++	EBUSY           = Errno(0x10)
++	ECANCELED       = Errno(0x2f)
++	ECHILD          = Errno(0xa)
++	ECHRNG          = Errno(0x25)
++	ECOMM           = Errno(0x46)
++	ECONNABORTED    = Errno(0xfd)
++	ECONNREFUSED    = Errno(0x105)
++	ECONNRESET      = Errno(0xfe)
++	ECTRLTERM       = Errno(0x136)
++	ECTX            = Errno(0x13c)
++	EDEADLK         = Errno(0x2d)
++	EDEADLOCK       = Errno(0x38)
++	EDESTADDRREQ    = Errno(0xef)
++	EDOM            = Errno(0x21)
++	EDQUOT          = Errno(0x31)
++	EENDIAN         = Errno(0x139)
++	EEXIST          = Errno(0x11)
++	EFAULT          = Errno(0xe)
++	EFBIG           = Errno(0x1b)
++	EFPOS           = Errno(0x6e)
++	EHOSTDOWN       = Errno(0x108)
++	EHOSTUNREACH    = Errno(0x109)
++	EIDRM           = Errno(0x24)
++	EILSEQ          = Errno(0x58)
++	EINPROGRESS     = Errno(0xec)
++	EINTR           = Errno(0x4)
++	EINVAL          = Errno(0x16)
++	EIO             = Errno(0x5)
++	EISCONN         = Errno(0x100)
++	EISDIR          = Errno(0x15)
++	EL2HLT          = Errno(0x2c)
++	EL2NSYNC        = Errno(0x26)
++	EL3HLT          = Errno(0x27)
++	EL3RST          = Errno(0x28)
++	ELIBACC         = Errno(0x53)
++	ELIBBAD         = Errno(0x54)
++	ELIBEXEC        = Errno(0x57)
++	ELIBMAX         = Errno(0x56)
++	ELIBSCN         = Errno(0x55)
++	ELNRNG          = Errno(0x29)
++	ELOOP           = Errno(0x5a)
++	EMFILE          = Errno(0x18)
++	EMLINK          = Errno(0x1f)
++	EMORE           = Errno(0x135)
++	EMSGSIZE        = Errno(0xf0)
++	EMULTIHOP       = Errno(0x4a)
++	ENAMETOOLONG    = Errno(0x4e)
++	ENETDOWN        = Errno(0xfa)
++	ENETRESET       = Errno(0xfc)
++	ENETUNREACH     = Errno(0xfb)
++	ENFILE          = Errno(0x17)
++	ENOANO          = Errno(0x35)
++	ENOBUFS         = Errno(0xff)
++	ENOCSI          = Errno(0x2b)
++	ENODATA         = Errno(0x3d)
++	ENODEV          = Errno(0x13)
++	ENOENT          = Errno(0x2)
++	ENOEXEC         = Errno(0x8)
++	ENOLCK          = Errno(0x2e)
++	ENOLIC          = Errno(0x137)
++	ENOLINK         = Errno(0x43)
++	ENOMEM          = Errno(0xc)
++	ENOMSG          = Errno(0x23)
++	ENONDP          = Errno(0x12d)
++	ENONET          = Errno(0x40)
++	ENOPKG          = Errno(0x41)
++	ENOPROTOOPT     = Errno(0xf2)
++	ENOREMOTE       = Errno(0x12c)
++	ENOSPC          = Errno(0x1c)
++	ENOSR           = Errno(0x3f)
++	ENOSTR          = Errno(0x3c)
++	ENOSYS          = Errno(0x59)
++	ENOTBLK         = Errno(0xf)
++	ENOTCONN        = Errno(0x101)
++	ENOTDIR         = Errno(0x14)
++	ENOTEMPTY       = Errno(0x5d)
++	ENOTRECOVERABLE = Errno(0x5f)
++	ENOTSOCK        = Errno(0xee)
++	ENOTSUP         = Errno(0x30)
++	ENOTTY          = Errno(0x19)
++	ENOTUNIQ        = Errno(0x50)
++	ENXIO           = Errno(0x6)
++	EOK             = Errno(0x0)
++	EOPNOTSUPP      = Errno(0x67)
++	EOVERFLOW       = Errno(0x4f)
++	EOWNERDEAD      = Errno(0x3a)
++	EPERM           = Errno(0x1)
++	EPFNOSUPPORT    = Errno(0xf6)
++	EPIPE           = Errno(0x20)
++	EPROCUNAVAIL    = Errno(0x114)
++	EPROGMISMATCH   = Errno(0x113)
++	EPROGUNAVAIL    = Errno(0x112)
++	EPROTO          = Errno(0x47)
++	EPROTONOSUPPORT = Errno(0xf3)
++	EPROTOTYPE      = Errno(0xf1)
++	ERANGE          = Errno(0x22)
++	EREMCHG         = Errno(0x52)
++	EREMOTE         = Errno(0x42)
++	ERESTART        = Errno(0x5b)
++	EROFS           = Errno(0x1e)
++	ERPCMISMATCH    = Errno(0x111)
++	ESECTYPEINVAL   = Errno(0x13a)
++	ESHUTDOWN       = Errno(0x102)
++	ESOCKTNOSUPPORT = Errno(0xf4)
++	ESPIPE          = Errno(0x1d)
++	ESRCH           = Errno(0x3)
++	ESRMNT          = Errno(0x45)
++	ESRVRFAULT      = Errno(0x138)
++	ESTALE          = Errno(0x7a)
++	ESTRPIPE        = Errno(0x5c)
++	ETIME           = Errno(0x3e)
++	ETIMEDOUT       = Errno(0x104)
++	ETOOMANYREFS    = Errno(0x103)
++	ETXTBSY         = Errno(0x1a)
++	EUNATCH         = Errno(0x2a)
++	EUSERS          = Errno(0x5e)
++	EWOULDBLOCK     = Errno(0xb)
++	EXDEV           = Errno(0x12)
++	EXFULL          = Errno(0x34)
++)
++
++// Signals
++const (
++	SIGABRT   = Signal(0x6)
++	SIGALRM   = Signal(0xe)
++	SIGBUS    = Signal(0xa)
++	SIGCHLD   = Signal(0x12)
++	SIGCLD    = Signal(0x12)
++	SIGCONT   = Signal(0x19)
++	SIGDEADLK = Signal(0x7)
++	SIGDOOM   = Signal(0x20)
++	SIGEMT    = Signal(0x7)
++	SIGFPE    = Signal(0x8)
++	SIGHUP    = Signal(0x1)
++	SIGILL    = Signal(0x4)
++	SIGINT    = Signal(0x2)
++	SIGIO     = Signal(0x16)
++	SIGIOT    = Signal(0x6)
++	SIGKILL   = Signal(0x9)
++	SIGPIPE   = Signal(0xd)
++	SIGPOLL   = Signal(0x16)
++	SIGPROF   = Signal(0x1d)
++	SIGPWR    = Signal(0x13)
++	SIGQUIT   = Signal(0x3)
++	SIGSEGV   = Signal(0xb)
++	SIGSELECT = Signal(0x39)
++	SIGSTOP   = Signal(0x17)
++	SIGSYS    = Signal(0xc)
++	SIGTERM   = Signal(0xf)
++	SIGTRAP   = Signal(0x5)
++	SIGTSTP   = Signal(0x18)
++	SIGTTIN   = Signal(0x1a)
++	SIGTTOU   = Signal(0x1b)
++	SIGURG    = Signal(0x15)
++	SIGUSR1   = Signal(0x10)
++	SIGUSR2   = Signal(0x11)
++	SIGVTALRM = Signal(0x1c)
++	SIGWINCH  = Signal(0x14)
++	SIGXCPU   = Signal(0x1e)
++	SIGXFSZ   = Signal(0x1f)
++)
++
++var errors = [...]string{
++	0x7:   "E2BIG",
++	0xd:   "EACCES",
++	0xf8:  "EADDRINUSE",
++	0xf9:  "EADDRNOTAVAIL",
++	0x44:  "EADV",
++	0xf7:  "EAFNOSUPPORT",
++	0xb:   "EAGAIN",
++	0xed:  "EALREADY",
++	0x32:  "EBADE",
++	0x9:   "EBADF",
++	0x51:  "EBADFD",
++	0x12e: "EBADFSYS",
++	0x4d:  "EBADMSG",
++	0x33:  "EBADR",
++	0x110: "EBADRPC",
++	0x36:  "EBADRQC",
++	0x13b: "EBADRUNMASK",
++	0x37:  "EBADSLT",
++	0x39:  "EBFONT",
++	0x10:  "EBUSY",
++	0x2f:  "ECANCELED",
++	0xa:   "ECHILD",
++	0x25:  "ECHRNG",
++	0x46:  "ECOMM",
++	0xfd:  "ECONNABORTED",
++	0x105: "ECONNREFUSED",
++	0xfe:  "ECONNRESET",
++	0x136: "ECTRLTERM",
++	0x13c: "ECTX",
++	0x2d:  "EDEADLK",
++	0x38:  "EDEADLOCK",
++	0xef:  "EDESTADDRREQ",
++	0x21:  "EDOM",
++	0x31:  "EDQUOT",
++	0x139: "EENDIAN",
++	0x11:  "EEXIST",
++	0xe:   "EFAULT",
++	0x1b:  "EFBIG",
++	0x6e:  "EFPOS",
++	0x108: "EHOSTDOWN",
++	0x109: "EHOSTUNREACH",
++	0x24:  "EIDRM",
++	0x58:  "EILSEQ",
++	0xec:  "EINPROGRESS",
++	0x4:   "EINTR",
++	0x16:  "EINVAL",
++	0x5:   "EIO",
++	0x100: "EISCONN",
++	0x15:  "EISDIR",
++	0x2c:  "EL2HLT",
++	0x26:  "EL2NSYNC",
++	0x27:  "EL3HLT",
++	0x28:  "EL3RST",
++	0x53:  "ELIBACC",
++	0x54:  "ELIBBAD",
++	0x57:  "ELIBEXEC",
++	0x56:  "ELIBMAX",
++	0x55:  "ELIBSCN",
++	0x29:  "ELNRNG",
++	0x5a:  "ELOOP",
++	0x18:  "EMFILE",
++	0x1f:  "EMLINK",
++	0x135: "EMORE",
++	0xf0:  "EMSGSIZE",
++	0x4a:  "EMULTIHOP",
++	0x4e:  "ENAMETOOLONG",
++	0xfa:  "ENETDOWN",
++	0xfc:  "ENETRESET",
++	0xfb:  "ENETUNREACH",
++	0x17:  "ENFILE",
++	0x35:  "ENOANO",
++	0xff:  "ENOBUFS",
++	0x2b:  "ENOCSI",
++	0x3d:  "ENODATA",
++	0x13:  "ENODEV",
++	0x2:   "ENOENT",
++	0x8:   "ENOEXEC",
++	0x2e:  "ENOLCK",
++	0x137: "ENOLIC",
++	0x43:  "ENOLINK",
++	0xc:   "ENOMEM",
++	0x23:  "ENOMSG",
++	0x12d: "ENONDP",
++	0x40:  "ENONET",
++	0x41:  "ENOPKG",
++	0xf2:  "ENOPROTOOPT",
++	0x12c: "ENOREMOTE",
++	0x1c:  "ENOSPC",
++	0x3f:  "ENOSR",
++	0x3c:  "ENOSTR",
++	0x59:  "ENOSYS",
++	0xf:   "ENOTBLK",
++	0x101: "ENOTCONN",
++	0x14:  "ENOTDIR",
++	0x5d:  "ENOTEMPTY",
++	0x5f:  "ENOTRECOVERABLE",
++	0xee:  "ENOTSOCK",
++	0x30:  "ENOTSUP",
++	0x19:  "ENOTTY",
++	0x50:  "ENOTUNIQ",
++	0x6:   "ENXIO",
++	0x0:   "EOK",
++	0x67:  "EOPNOTSUPP",
++	0x4f:  "EOVERFLOW",
++	0x3a:  "EOWNERDEAD",
++	0x1:   "EPERM",
++	0xf6:  "EPFNOSUPPORT",
++	0x20:  "broken pipe",
++	0x114: "EPROCUNAVAIL",
++	0x113: "EPROGMISMATCH",
++	0x112: "EPROGUNAVAIL",
++	0x47:  "EPROTO",
++	0xf3:  "EPROTONOSUPPORT",
++	0xf1:  "EPROTOTYPE",
++	0x22:  "ERANGE",
++	0x52:  "EREMCHG",
++	0x42:  "EREMOTE",
++	0x5b:  "ERESTART",
++	0x1e:  "EROFS",
++	0x111: "ERPCMISMATCH",
++	0x13a: "ESECTYPEINVAL",
++	0x102: "ESHUTDOWN",
++	0xf4:  "ESOCKTNOSUPPORT",
++	0x1d:  "ESPIPE",
++	0x3:   "ESRCH",
++	0x45:  "ESRMNT",
++	0x138: "ESRVRFAULT",
++	0x7a:  "ESTALE",
++	0x5c:  "ESTRPIPE",
++	0x3e:  "ETIME",
++	0x104: "ETIMEDOUT",
++	0x103: "ETOOMANYREFS",
++	0x1a:  "ETXTBSY",
++	0x2a:  "EUNATCH",
++	0x5e:  "EUSERS",
++	0x12:  "EXDEV",
++	0x34:  "EXFULL",
++}
++var signals = [...]string{
++	0x6:  "aborted",
++	0xe:  "alarm clock",
++	0xa:  "bus error",
++	0x12: "child exited",
++	0x19: "continued",
++	0x7:  "SIGDEADLK",
++	0x20: "SIGDOOM",
++	0x8:  "floating point exception",
++	0x1:  "hangup",
++	0x4:  "illegal instruction",
++	0x2:  "interrupt",
++	0x16: "I/O possible",
++	0x9:  "killed",
++	0xd:  "broken pipe",
++	0x1d: "profiling timer expired",
++	0x13: "SIGPWR",
++	0x3:  "quit",
++	0xb:  "segmentation fault",
++	0x39: "SIGSELECT",
++	0x17: "stopped (signal)",
++	0xc:  "bad system call",
++	0xf:  "terminated",
++	0x5:  "trace/breakpoint trap",
++	0x18: "stopped",
++	0x1a: "stopped (tty input)",
++	0x1b: "stopped (tty output)",
++	0x15: "urgent I/O condition",
++	0x10: "user defined signal 1",
++	0x11: "user defined signal 2",
++	0x1c: "virtual timer expired",
++	0x14: "window changed",
++	0x1e: "CPU time limit exceeded",
++	0x1f: "file size limit exceeded",
++}
 diff --git a/src/syscall/zsyscall_qnx_amd64.go b/src/syscall/zsyscall_qnx_amd64.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..e268383133df82b9f78eee98b5ec99510379c077
+index 0000000000000000000000000000000000000000..3160bca8e6e247564f7c22171712ce4cdd621d61
 --- /dev/null
 +++ b/src/syscall/zsyscall_qnx_amd64.go
 @@ -0,0 +1,1920 @@
-+// mksyscall.pl -qnx -tags qnx,amd64 syscall_qnx.go syscall_qnx_amd64.go
++// mksyscall.pl -qnx -tags qnx,amd64 syscall_qnx.go time_qnx.go
 +// Code generated by the command above; DO NOT EDIT.
 +
 +//go:build qnx && amd64
@@ -12091,11 +14743,2556 @@ index 0000000000000000000000000000000000000000..f421294d742944645f795a2e2b901c79
 +	JMP	libc_execve(SB)
 +TEXT ·libc__exit_trampoline(SB),NOSPLIT,$0-0
 +	JMP	libc__exit(SB)
+diff --git a/src/syscall/zsyscall_qnx_arm64.go b/src/syscall/zsyscall_qnx_arm64.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..24072ea3e4516d69aa5a4756b0bd3b48b51cc5e1
+--- /dev/null
++++ b/src/syscall/zsyscall_qnx_arm64.go
+@@ -0,0 +1,1920 @@
++// mksyscall.pl -qnx -tags qnx,arm64 syscall_qnx.go time_qnx.go
++// Code generated by the command above; DO NOT EDIT.
++
++//go:build qnx && arm64
++
++package syscall
++
++import "unsafe"
++import "internal/abi"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func getgroups(ngid int, gid *_Gid_t) (n int, err error) {
++	r0, _, e1 := rawSyscall(abi.FuncPCABI0(libc_getgroups_trampoline), uintptr(ngid), uintptr(unsafe.Pointer(gid)), 0)
++	for e1 == EINTR {
++		r0, _, e1 = rawSyscall(abi.FuncPCABI0(libc_getgroups_trampoline), uintptr(ngid), uintptr(unsafe.Pointer(gid)), 0)
++	}
++	n = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_getgroups_trampoline()
++
++//go:cgo_import_dynamic libc_getgroups getgroups "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func setgroups(ngid int, gid *_Gid_t) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_setgroups_trampoline), uintptr(ngid), uintptr(unsafe.Pointer(gid)), 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_setgroups_trampoline), uintptr(ngid), uintptr(unsafe.Pointer(gid)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_setgroups_trampoline()
++
++//go:cgo_import_dynamic libc_setgroups setgroups "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func wait4(pid int, wstatus *_C_int, options int, rusage *Rusage) (wpid int, err error) {
++	r0, _, e1 := syscall6(abi.FuncPCABI0(libc_wait4_trampoline), uintptr(pid), uintptr(unsafe.Pointer(wstatus)), uintptr(options), uintptr(unsafe.Pointer(rusage)), 0, 0)
++	for e1 == EINTR {
++		r0, _, e1 = syscall6(abi.FuncPCABI0(libc_wait4_trampoline), uintptr(pid), uintptr(unsafe.Pointer(wstatus)), uintptr(options), uintptr(unsafe.Pointer(rusage)), 0, 0)
++	}
++	wpid = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_wait4_trampoline()
++
++//go:cgo_import_dynamic libc_wait4 wait4 "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func utimensat(dirfd int, path string, ts *[2]Timespec, flag int) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall6(abi.FuncPCABI0(libc_utimensat_trampoline), uintptr(dirfd), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(ts)), uintptr(flag), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall6(abi.FuncPCABI0(libc_utimensat_trampoline), uintptr(dirfd), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(ts)), uintptr(flag), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_utimensat_trampoline()
++
++//go:cgo_import_dynamic libc_utimensat utimensat "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func futimens(fd int, ts *[2]Timespec) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_futimens_trampoline), uintptr(fd), uintptr(unsafe.Pointer(ts)), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_futimens_trampoline), uintptr(fd), uintptr(unsafe.Pointer(ts)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_futimens_trampoline()
++
++//go:cgo_import_dynamic libc_futimens futimens "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func accept(s int, rsa *RawSockaddrAny, addrlen *_Socklen) (fd int, err error) {
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_accept_trampoline), uintptr(s), uintptr(unsafe.Pointer(rsa)), uintptr(unsafe.Pointer(addrlen)))
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_accept_trampoline), uintptr(s), uintptr(unsafe.Pointer(rsa)), uintptr(unsafe.Pointer(addrlen)))
++	}
++	fd = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_accept_trampoline()
++
++//go:cgo_import_dynamic libc_accept accept "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func bind(s int, addr unsafe.Pointer, addrlen _Socklen) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_bind_trampoline), uintptr(s), uintptr(addr), uintptr(addrlen))
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_bind_trampoline), uintptr(s), uintptr(addr), uintptr(addrlen))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_bind_trampoline()
++
++//go:cgo_import_dynamic libc_bind bind "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func connect(s int, addr unsafe.Pointer, addrlen _Socklen) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_connect_trampoline), uintptr(s), uintptr(addr), uintptr(addrlen))
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_connect_trampoline()
++
++//go:cgo_import_dynamic libc_connect connect "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func socket(domain int, typ int, proto int) (fd int, err error) {
++	r0, _, e1 := rawSyscall(abi.FuncPCABI0(libc_socket_trampoline), uintptr(domain), uintptr(typ), uintptr(proto))
++	for e1 == EINTR {
++		r0, _, e1 = rawSyscall(abi.FuncPCABI0(libc_socket_trampoline), uintptr(domain), uintptr(typ), uintptr(proto))
++	}
++	fd = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_socket_trampoline()
++
++//go:cgo_import_dynamic libc_socket socket "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func getsockopt(s int, level int, name int, val unsafe.Pointer, vallen *_Socklen) (err error) {
++	_, _, e1 := syscall6(abi.FuncPCABI0(libc_getsockopt_trampoline), uintptr(s), uintptr(level), uintptr(name), uintptr(val), uintptr(unsafe.Pointer(vallen)), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall6(abi.FuncPCABI0(libc_getsockopt_trampoline), uintptr(s), uintptr(level), uintptr(name), uintptr(val), uintptr(unsafe.Pointer(vallen)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_getsockopt_trampoline()
++
++//go:cgo_import_dynamic libc_getsockopt getsockopt "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func setsockopt(s int, level int, name int, val unsafe.Pointer, vallen uintptr) (err error) {
++	_, _, e1 := syscall6(abi.FuncPCABI0(libc_setsockopt_trampoline), uintptr(s), uintptr(level), uintptr(name), uintptr(val), uintptr(vallen), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall6(abi.FuncPCABI0(libc_setsockopt_trampoline), uintptr(s), uintptr(level), uintptr(name), uintptr(val), uintptr(vallen), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_setsockopt_trampoline()
++
++//go:cgo_import_dynamic libc_setsockopt setsockopt "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func getpeername(fd int, rsa *RawSockaddrAny, addrlen *_Socklen) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_getpeername_trampoline), uintptr(fd), uintptr(unsafe.Pointer(rsa)), uintptr(unsafe.Pointer(addrlen)))
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_getpeername_trampoline), uintptr(fd), uintptr(unsafe.Pointer(rsa)), uintptr(unsafe.Pointer(addrlen)))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_getpeername_trampoline()
++
++//go:cgo_import_dynamic libc_getpeername getpeername "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func getsockname(fd int, rsa *RawSockaddrAny, addrlen *_Socklen) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_getsockname_trampoline), uintptr(fd), uintptr(unsafe.Pointer(rsa)), uintptr(unsafe.Pointer(addrlen)))
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_getsockname_trampoline), uintptr(fd), uintptr(unsafe.Pointer(rsa)), uintptr(unsafe.Pointer(addrlen)))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_getsockname_trampoline()
++
++//go:cgo_import_dynamic libc_getsockname getsockname "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Shutdown(s int, how int) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_shutdown_trampoline), uintptr(s), uintptr(how), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_shutdown_trampoline), uintptr(s), uintptr(how), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_shutdown_trampoline()
++
++//go:cgo_import_dynamic libc_shutdown shutdown "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Listen(s int, backlog int) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_listen_trampoline), uintptr(s), uintptr(backlog), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_listen_trampoline), uintptr(s), uintptr(backlog), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_listen_trampoline()
++
++//go:cgo_import_dynamic libc_listen listen "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func socketpair(domain int, typ int, proto int, fd *[2]int32) (err error) {
++	_, _, e1 := rawSyscall6(abi.FuncPCABI0(libc_socketpair_trampoline), uintptr(domain), uintptr(typ), uintptr(proto), uintptr(unsafe.Pointer(fd)), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall6(abi.FuncPCABI0(libc_socketpair_trampoline), uintptr(domain), uintptr(typ), uintptr(proto), uintptr(unsafe.Pointer(fd)), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_socketpair_trampoline()
++
++//go:cgo_import_dynamic libc_socketpair socketpair "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func recvfrom(fd int, p []byte, flags int, from *RawSockaddrAny, fromlen *_Socklen) (n int, err error) {
++	var _p0 unsafe.Pointer
++	if len(p) > 0 {
++		_p0 = unsafe.Pointer(&p[0])
++	} else {
++		_p0 = unsafe.Pointer(&_zero)
++	}
++	r0, _, e1 := syscall6(abi.FuncPCABI0(libc_recvfrom_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(p)), uintptr(flags), uintptr(unsafe.Pointer(from)), uintptr(unsafe.Pointer(fromlen)))
++	for e1 == EINTR {
++		r0, _, e1 = syscall6(abi.FuncPCABI0(libc_recvfrom_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(p)), uintptr(flags), uintptr(unsafe.Pointer(from)), uintptr(unsafe.Pointer(fromlen)))
++	}
++	n = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_recvfrom_trampoline()
++
++//go:cgo_import_dynamic libc_recvfrom recvfrom "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func sendto(s int, buf []byte, flags int, to unsafe.Pointer, addrlen _Socklen) (err error) {
++	var _p0 unsafe.Pointer
++	if len(buf) > 0 {
++		_p0 = unsafe.Pointer(&buf[0])
++	} else {
++		_p0 = unsafe.Pointer(&_zero)
++	}
++	_, _, e1 := syscall6(abi.FuncPCABI0(libc_sendto_trampoline), uintptr(s), uintptr(_p0), uintptr(len(buf)), uintptr(flags), uintptr(to), uintptr(addrlen))
++	for e1 == EINTR {
++		_, _, e1 = syscall6(abi.FuncPCABI0(libc_sendto_trampoline), uintptr(s), uintptr(_p0), uintptr(len(buf)), uintptr(flags), uintptr(to), uintptr(addrlen))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_sendto_trampoline()
++
++//go:cgo_import_dynamic libc_sendto sendto "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func recvmsg(s int, msg *Msghdr, flags int) (n int, err error) {
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_recvmsg_trampoline), uintptr(s), uintptr(unsafe.Pointer(msg)), uintptr(flags))
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_recvmsg_trampoline), uintptr(s), uintptr(unsafe.Pointer(msg)), uintptr(flags))
++	}
++	n = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_recvmsg_trampoline()
++
++//go:cgo_import_dynamic libc_recvmsg recvmsg "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func sendmsg(s int, msg *Msghdr, flags int) (n int, err error) {
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_sendmsg_trampoline), uintptr(s), uintptr(unsafe.Pointer(msg)), uintptr(flags))
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_sendmsg_trampoline), uintptr(s), uintptr(unsafe.Pointer(msg)), uintptr(flags))
++	}
++	n = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_sendmsg_trampoline()
++
++//go:cgo_import_dynamic libc_sendmsg sendmsg "libsocket.so.4"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func mmap(addr uintptr, length uintptr, prot int, flag int, fd int, pos int64) (ret uintptr, err error) {
++	r0, _, e1 := syscall6X(abi.FuncPCABI0(libc_mmap_trampoline), uintptr(addr), uintptr(length), uintptr(prot), uintptr(flag), uintptr(fd), uintptr(pos))
++	for e1 == EINTR {
++		r0, _, e1 = syscall6X(abi.FuncPCABI0(libc_mmap_trampoline), uintptr(addr), uintptr(length), uintptr(prot), uintptr(flag), uintptr(fd), uintptr(pos))
++	}
++	ret = uintptr(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_mmap_trampoline()
++
++//go:cgo_import_dynamic libc_mmap mmap "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func munmap(addr uintptr, length uintptr) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_munmap_trampoline), uintptr(addr), uintptr(length), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_munmap_trampoline), uintptr(addr), uintptr(length), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_munmap_trampoline()
++
++//go:cgo_import_dynamic libc_munmap munmap "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Mprotect(b []byte, prot int) (err error) {
++	var _p0 unsafe.Pointer
++	if len(b) > 0 {
++		_p0 = unsafe.Pointer(&b[0])
++	} else {
++		_p0 = unsafe.Pointer(&_zero)
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_mprotect_trampoline), uintptr(_p0), uintptr(len(b)), uintptr(prot))
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_mprotect_trampoline), uintptr(_p0), uintptr(len(b)), uintptr(prot))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_mprotect_trampoline()
++
++//go:cgo_import_dynamic libc_mprotect mprotect "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Access(path string, mode uint32) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_access_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_access_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_access_trampoline()
++
++//go:cgo_import_dynamic libc_access access "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Chdir(path string) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_chdir_trampoline), uintptr(unsafe.Pointer(_p0)), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_chdir_trampoline), uintptr(unsafe.Pointer(_p0)), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_chdir_trampoline()
++
++//go:cgo_import_dynamic libc_chdir chdir "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Chmod(path string, mode uint32) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_chmod_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_chmod_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_chmod_trampoline()
++
++//go:cgo_import_dynamic libc_chmod chmod "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Chown(path string, uid int, gid int) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_chown_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(uid), uintptr(gid))
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_chown_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(uid), uintptr(gid))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_chown_trampoline()
++
++//go:cgo_import_dynamic libc_chown chown "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Chroot(path string) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_chroot_trampoline), uintptr(unsafe.Pointer(_p0)), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_chroot_trampoline), uintptr(unsafe.Pointer(_p0)), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_chroot_trampoline()
++
++//go:cgo_import_dynamic libc_chroot chroot "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func closeFD(fd int) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_close_trampoline), uintptr(fd), 0, 0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_close_trampoline()
++
++//go:cgo_import_dynamic libc_close close "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func spawn(path *byte, fdCount int, fdMap *int32, inherit *_Inheritance, argv **byte, envp **byte) (pid int, err error) {
++	r0, _, e1 := syscall6(abi.FuncPCABI0(libc_spawn_trampoline), uintptr(unsafe.Pointer(path)), uintptr(fdCount), uintptr(unsafe.Pointer(fdMap)), uintptr(unsafe.Pointer(inherit)), uintptr(unsafe.Pointer(argv)), uintptr(unsafe.Pointer(envp)))
++	pid = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_spawn_trampoline()
++
++//go:cgo_import_dynamic libc_spawn spawn "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Dup(fd int) (nfd int, err error) {
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_dup_trampoline), uintptr(fd), 0, 0)
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_dup_trampoline), uintptr(fd), 0, 0)
++	}
++	nfd = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_dup_trampoline()
++
++//go:cgo_import_dynamic libc_dup dup "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Dup2(from int, to int) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_dup2_trampoline), uintptr(from), uintptr(to), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_dup2_trampoline), uintptr(from), uintptr(to), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_dup2_trampoline()
++
++//go:cgo_import_dynamic libc_dup2 dup2 "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Fchdir(fd int) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_fchdir_trampoline), uintptr(fd), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_fchdir_trampoline), uintptr(fd), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_fchdir_trampoline()
++
++//go:cgo_import_dynamic libc_fchdir fchdir "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Fchmod(fd int, mode uint32) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_fchmod_trampoline), uintptr(fd), uintptr(mode), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_fchmod_trampoline), uintptr(fd), uintptr(mode), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_fchmod_trampoline()
++
++//go:cgo_import_dynamic libc_fchmod fchmod "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Fchown(fd int, uid int, gid int) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_fchown_trampoline), uintptr(fd), uintptr(uid), uintptr(gid))
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_fchown_trampoline), uintptr(fd), uintptr(uid), uintptr(gid))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_fchown_trampoline()
++
++//go:cgo_import_dynamic libc_fchown fchown "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Flock(fd int, how int) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_flock_trampoline), uintptr(fd), uintptr(how), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_flock_trampoline), uintptr(fd), uintptr(how), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_flock_trampoline()
++
++//go:cgo_import_dynamic libc_flock flock "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Fpathconf(fd int, name int) (val int, err error) {
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_fpathconf_trampoline), uintptr(fd), uintptr(name), 0)
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_fpathconf_trampoline), uintptr(fd), uintptr(name), 0)
++	}
++	val = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_fpathconf_trampoline()
++
++//go:cgo_import_dynamic libc_fpathconf fpathconf "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Fstat(fd int, stat *Stat_t) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_fstat_trampoline), uintptr(fd), uintptr(unsafe.Pointer(stat)), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_fstat_trampoline), uintptr(fd), uintptr(unsafe.Pointer(stat)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_fstat_trampoline()
++
++//go:cgo_import_dynamic libc_fstat fstat "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Fsync(fd int) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_fsync_trampoline), uintptr(fd), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_fsync_trampoline), uintptr(fd), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_fsync_trampoline()
++
++//go:cgo_import_dynamic libc_fsync fsync "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Ftruncate(fd int, length int64) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_ftruncate_trampoline), uintptr(fd), uintptr(length), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_ftruncate_trampoline), uintptr(fd), uintptr(length), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_ftruncate_trampoline()
++
++//go:cgo_import_dynamic libc_ftruncate ftruncate "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func fork() (pid int, err error) {
++	r0, _, e1 := rawSyscall(abi.FuncPCABI0(libc_fork_trampoline), 0, 0, 0)
++	for e1 == EINTR {
++		r0, _, e1 = rawSyscall(abi.FuncPCABI0(libc_fork_trampoline), 0, 0, 0)
++	}
++	pid = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_fork_trampoline()
++
++//go:cgo_import_dynamic libc_fork fork "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Getegid() (egid int) {
++	r0, _, _ := rawSyscall(abi.FuncPCABI0(libc_getegid_trampoline), 0, 0, 0)
++	egid = int(r0)
++	return
++}
++
++func libc_getegid_trampoline()
++
++//go:cgo_import_dynamic libc_getegid getegid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Geteuid() (uid int) {
++	r0, _, _ := rawSyscall(abi.FuncPCABI0(libc_geteuid_trampoline), 0, 0, 0)
++	uid = int(r0)
++	return
++}
++
++func libc_geteuid_trampoline()
++
++//go:cgo_import_dynamic libc_geteuid geteuid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Getgid() (gid int) {
++	r0, _, _ := rawSyscall(abi.FuncPCABI0(libc_getgid_trampoline), 0, 0, 0)
++	gid = int(r0)
++	return
++}
++
++func libc_getgid_trampoline()
++
++//go:cgo_import_dynamic libc_getgid getgid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Getpgid(pid int) (pgid int, err error) {
++	r0, _, e1 := rawSyscall(abi.FuncPCABI0(libc_getpgid_trampoline), uintptr(pid), 0, 0)
++	for e1 == EINTR {
++		r0, _, e1 = rawSyscall(abi.FuncPCABI0(libc_getpgid_trampoline), uintptr(pid), 0, 0)
++	}
++	pgid = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_getpgid_trampoline()
++
++//go:cgo_import_dynamic libc_getpgid getpgid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Getpgrp() (pgrp int) {
++	r0, _, _ := rawSyscall(abi.FuncPCABI0(libc_getpgrp_trampoline), 0, 0, 0)
++	pgrp = int(r0)
++	return
++}
++
++func libc_getpgrp_trampoline()
++
++//go:cgo_import_dynamic libc_getpgrp getpgrp "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Getpid() (pid int) {
++	r0, _, _ := rawSyscall(abi.FuncPCABI0(libc_getpid_trampoline), 0, 0, 0)
++	pid = int(r0)
++	return
++}
++
++func libc_getpid_trampoline()
++
++//go:cgo_import_dynamic libc_getpid getpid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Getppid() (ppid int) {
++	r0, _, _ := rawSyscall(abi.FuncPCABI0(libc_getppid_trampoline), 0, 0, 0)
++	ppid = int(r0)
++	return
++}
++
++func libc_getppid_trampoline()
++
++//go:cgo_import_dynamic libc_getppid getppid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Getpriority(which int, who int) (prio int, err error) {
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_getpriority_trampoline), uintptr(which), uintptr(who), 0)
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_getpriority_trampoline), uintptr(which), uintptr(who), 0)
++	}
++	prio = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_getpriority_trampoline()
++
++//go:cgo_import_dynamic libc_getpriority getpriority "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Getrlimit(which int, lim *Rlimit) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_getrlimit_trampoline), uintptr(which), uintptr(unsafe.Pointer(lim)), 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_getrlimit_trampoline), uintptr(which), uintptr(unsafe.Pointer(lim)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_getrlimit_trampoline()
++
++//go:cgo_import_dynamic libc_getrlimit getrlimit "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Getrusage(who int, rusage *Rusage) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_getrusage_trampoline), uintptr(who), uintptr(unsafe.Pointer(rusage)), 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_getrusage_trampoline), uintptr(who), uintptr(unsafe.Pointer(rusage)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_getrusage_trampoline()
++
++//go:cgo_import_dynamic libc_getrusage getrusage "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Getsid(pid int) (sid int, err error) {
++	r0, _, e1 := rawSyscall(abi.FuncPCABI0(libc_getsid_trampoline), uintptr(pid), 0, 0)
++	for e1 == EINTR {
++		r0, _, e1 = rawSyscall(abi.FuncPCABI0(libc_getsid_trampoline), uintptr(pid), 0, 0)
++	}
++	sid = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_getsid_trampoline()
++
++//go:cgo_import_dynamic libc_getsid getsid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Gettimeofday(tv *Timeval) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_gettimeofday_trampoline), uintptr(unsafe.Pointer(tv)), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_gettimeofday_trampoline), uintptr(unsafe.Pointer(tv)), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_gettimeofday_trampoline()
++
++//go:cgo_import_dynamic libc_gettimeofday gettimeofday "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Getuid() (uid int) {
++	r0, _, _ := rawSyscall(abi.FuncPCABI0(libc_getuid_trampoline), 0, 0, 0)
++	uid = int(r0)
++	return
++}
++
++func libc_getuid_trampoline()
++
++//go:cgo_import_dynamic libc_getuid getuid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Kill(pid int, signum Signal) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_kill_trampoline), uintptr(pid), uintptr(signum), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_kill_trampoline), uintptr(pid), uintptr(signum), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_kill_trampoline()
++
++//go:cgo_import_dynamic libc_kill kill "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Lchown(path string, uid int, gid int) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_lchown_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(uid), uintptr(gid))
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_lchown_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(uid), uintptr(gid))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_lchown_trampoline()
++
++//go:cgo_import_dynamic libc_lchown lchown "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Link(path string, link string) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	var _p1 *byte
++	_p1, err = BytePtrFromString(link)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_link_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(_p1)), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_link_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(_p1)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_link_trampoline()
++
++//go:cgo_import_dynamic libc_link link "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Lstat(path string, stat *Stat_t) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_lstat_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(stat)), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_lstat_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(stat)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_lstat_trampoline()
++
++//go:cgo_import_dynamic libc_lstat lstat "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Mkdir(path string, mode uint32) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_mkdir_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_mkdir_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_mkdir_trampoline()
++
++//go:cgo_import_dynamic libc_mkdir mkdir "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Mkfifo(path string, mode uint32) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_mkfifo_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_mkfifo_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_mkfifo_trampoline()
++
++//go:cgo_import_dynamic libc_mkfifo mkfifo "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Mknod(path string, mode uint32, dev int) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_mknod_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), uintptr(dev))
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_mknod_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), uintptr(dev))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_mknod_trampoline()
++
++//go:cgo_import_dynamic libc_mknod mknod "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Nanosleep(time *Timespec, leftover *Timespec) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_nanosleep_trampoline), uintptr(unsafe.Pointer(time)), uintptr(unsafe.Pointer(leftover)), 0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_nanosleep_trampoline()
++
++//go:cgo_import_dynamic libc_nanosleep nanosleep "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func open(path string, mode int, perm uint32) (fd int, err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_open_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), uintptr(perm))
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_open_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(mode), uintptr(perm))
++	}
++	fd = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_open_trampoline()
++
++//go:cgo_import_dynamic libc_open open "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Pathconf(path string, name int) (val int, err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_pathconf_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(name), 0)
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_pathconf_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(name), 0)
++	}
++	val = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_pathconf_trampoline()
++
++//go:cgo_import_dynamic libc_pathconf pathconf "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func pread(fd int, p []byte, offset int64) (n int, err error) {
++	var _p0 unsafe.Pointer
++	if len(p) > 0 {
++		_p0 = unsafe.Pointer(&p[0])
++	} else {
++		_p0 = unsafe.Pointer(&_zero)
++	}
++	r0, _, e1 := syscall6(abi.FuncPCABI0(libc_pread_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(p)), uintptr(offset), 0, 0)
++	for e1 == EINTR {
++		r0, _, e1 = syscall6(abi.FuncPCABI0(libc_pread_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(p)), uintptr(offset), 0, 0)
++	}
++	n = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_pread_trampoline()
++
++//go:cgo_import_dynamic libc_pread pread "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func pwrite(fd int, p []byte, offset int64) (n int, err error) {
++	var _p0 unsafe.Pointer
++	if len(p) > 0 {
++		_p0 = unsafe.Pointer(&p[0])
++	} else {
++		_p0 = unsafe.Pointer(&_zero)
++	}
++	r0, _, e1 := syscall6(abi.FuncPCABI0(libc_pwrite_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(p)), uintptr(offset), 0, 0)
++	for e1 == EINTR {
++		r0, _, e1 = syscall6(abi.FuncPCABI0(libc_pwrite_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(p)), uintptr(offset), 0, 0)
++	}
++	n = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_pwrite_trampoline()
++
++//go:cgo_import_dynamic libc_pwrite pwrite "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func read(fd int, p []byte) (n int, err error) {
++	var _p0 unsafe.Pointer
++	if len(p) > 0 {
++		_p0 = unsafe.Pointer(&p[0])
++	} else {
++		_p0 = unsafe.Pointer(&_zero)
++	}
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_read_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(p)))
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_read_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(p)))
++	}
++	n = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_read_trampoline()
++
++//go:cgo_import_dynamic libc_read read "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Readlink(path string, buf []byte) (n int, err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	var _p1 unsafe.Pointer
++	if len(buf) > 0 {
++		_p1 = unsafe.Pointer(&buf[0])
++	} else {
++		_p1 = unsafe.Pointer(&_zero)
++	}
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_readlink_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(_p1), uintptr(len(buf)))
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_readlink_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(_p1), uintptr(len(buf)))
++	}
++	n = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_readlink_trampoline()
++
++//go:cgo_import_dynamic libc_readlink readlink "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Rename(from string, to string) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(from)
++	if err != nil {
++		return
++	}
++	var _p1 *byte
++	_p1, err = BytePtrFromString(to)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_rename_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(_p1)), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_rename_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(_p1)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_rename_trampoline()
++
++//go:cgo_import_dynamic libc_rename rename "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Rmdir(path string) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_rmdir_trampoline), uintptr(unsafe.Pointer(_p0)), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_rmdir_trampoline), uintptr(unsafe.Pointer(_p0)), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_rmdir_trampoline()
++
++//go:cgo_import_dynamic libc_rmdir rmdir "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Seek(fd int, offset int64, whence int) (newoffset int64, err error) {
++	r0, _, e1 := syscallX(abi.FuncPCABI0(libc_lseek_trampoline), uintptr(fd), uintptr(offset), uintptr(whence))
++	for e1 == EINTR {
++		r0, _, e1 = syscallX(abi.FuncPCABI0(libc_lseek_trampoline), uintptr(fd), uintptr(offset), uintptr(whence))
++	}
++	newoffset = int64(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_lseek_trampoline()
++
++//go:cgo_import_dynamic libc_lseek lseek "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Select(n int, r *FdSet, w *FdSet, e *FdSet, timeout *Timeval) (err error) {
++	_, _, e1 := syscall6(abi.FuncPCABI0(libc_select_trampoline), uintptr(n), uintptr(unsafe.Pointer(r)), uintptr(unsafe.Pointer(w)), uintptr(unsafe.Pointer(e)), uintptr(unsafe.Pointer(timeout)), 0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_select_trampoline()
++
++//go:cgo_import_dynamic libc_select select "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Setegid(egid int) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_setegid_trampoline), uintptr(egid), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_setegid_trampoline), uintptr(egid), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_setegid_trampoline()
++
++//go:cgo_import_dynamic libc_setegid setegid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Seteuid(euid int) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_seteuid_trampoline), uintptr(euid), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_seteuid_trampoline), uintptr(euid), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_seteuid_trampoline()
++
++//go:cgo_import_dynamic libc_seteuid seteuid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Setgid(gid int) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_setgid_trampoline), uintptr(gid), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_setgid_trampoline), uintptr(gid), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_setgid_trampoline()
++
++//go:cgo_import_dynamic libc_setgid setgid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Setpgid(pid int, pgid int) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_setpgid_trampoline), uintptr(pid), uintptr(pgid), 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_setpgid_trampoline), uintptr(pid), uintptr(pgid), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_setpgid_trampoline()
++
++//go:cgo_import_dynamic libc_setpgid setpgid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Setpriority(which int, who int, prio int) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_setpriority_trampoline), uintptr(which), uintptr(who), uintptr(prio))
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_setpriority_trampoline), uintptr(which), uintptr(who), uintptr(prio))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_setpriority_trampoline()
++
++//go:cgo_import_dynamic libc_setpriority setpriority "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Setregid(rgid int, egid int) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_setregid_trampoline), uintptr(rgid), uintptr(egid), 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_setregid_trampoline), uintptr(rgid), uintptr(egid), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_setregid_trampoline()
++
++//go:cgo_import_dynamic libc_setregid setregid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Setreuid(ruid int, euid int) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_setreuid_trampoline), uintptr(ruid), uintptr(euid), 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_setreuid_trampoline), uintptr(ruid), uintptr(euid), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_setreuid_trampoline()
++
++//go:cgo_import_dynamic libc_setreuid setreuid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func setrlimit(which int, lim *Rlimit) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_setrlimit_trampoline), uintptr(which), uintptr(unsafe.Pointer(lim)), 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_setrlimit_trampoline), uintptr(which), uintptr(unsafe.Pointer(lim)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_setrlimit_trampoline()
++
++//go:cgo_import_dynamic libc_setrlimit setrlimit "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Setsid() (pid int, err error) {
++	r0, _, e1 := rawSyscall(abi.FuncPCABI0(libc_setsid_trampoline), 0, 0, 0)
++	for e1 == EINTR {
++		r0, _, e1 = rawSyscall(abi.FuncPCABI0(libc_setsid_trampoline), 0, 0, 0)
++	}
++	pid = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_setsid_trampoline()
++
++//go:cgo_import_dynamic libc_setsid setsid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Settimeofday(tp *Timeval) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_settimeofday_trampoline), uintptr(unsafe.Pointer(tp)), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_settimeofday_trampoline), uintptr(unsafe.Pointer(tp)), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_settimeofday_trampoline()
++
++//go:cgo_import_dynamic libc_settimeofday settimeofday "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Setuid(uid int) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_setuid_trampoline), uintptr(uid), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_setuid_trampoline), uintptr(uid), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_setuid_trampoline()
++
++//go:cgo_import_dynamic libc_setuid setuid "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Uname(buf *Utsname) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_uname_trampoline), uintptr(unsafe.Pointer(buf)), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_uname_trampoline), uintptr(unsafe.Pointer(buf)), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_uname_trampoline()
++
++//go:cgo_import_dynamic libc_uname uname "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Stat(path string, stat *Stat_t) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_stat_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(stat)), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_stat_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(stat)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_stat_trampoline()
++
++//go:cgo_import_dynamic libc_stat stat "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Symlink(path string, link string) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	var _p1 *byte
++	_p1, err = BytePtrFromString(link)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_symlink_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(_p1)), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_symlink_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(_p1)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_symlink_trampoline()
++
++//go:cgo_import_dynamic libc_symlink symlink "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Sync() (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_sync_trampoline), 0, 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_sync_trampoline), 0, 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_sync_trampoline()
++
++//go:cgo_import_dynamic libc_sync sync "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func fchmodat(dirfd int, path string, mode uint32, flags int) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall6(abi.FuncPCABI0(libc_fchmodat_trampoline), uintptr(dirfd), uintptr(unsafe.Pointer(_p0)), uintptr(mode), uintptr(flags), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall6(abi.FuncPCABI0(libc_fchmodat_trampoline), uintptr(dirfd), uintptr(unsafe.Pointer(_p0)), uintptr(mode), uintptr(flags), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_fchmodat_trampoline()
++
++//go:cgo_import_dynamic libc_fchmodat fchmodat "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func tcgetpgrp(fd int) (pgid int, err error) {
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_tcgetpgrp_trampoline), uintptr(fd), 0, 0)
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_tcgetpgrp_trampoline), uintptr(fd), 0, 0)
++	}
++	pgid = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_tcgetpgrp_trampoline()
++
++//go:cgo_import_dynamic libc_tcgetpgrp tcgetpgrp "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func tcsetpgrp(fd int, pgid int) (err error) {
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_tcsetpgrp_trampoline), uintptr(fd), uintptr(pgid), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_tcsetpgrp_trampoline), uintptr(fd), uintptr(pgid), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_tcsetpgrp_trampoline()
++
++//go:cgo_import_dynamic libc_tcsetpgrp tcsetpgrp "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Truncate(path string, length int64) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_truncate_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(length), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_truncate_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(length), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_truncate_trampoline()
++
++//go:cgo_import_dynamic libc_truncate truncate "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Umask(newmask int) (oldmask int) {
++	r0, _, _ := syscall(abi.FuncPCABI0(libc_umask_trampoline), uintptr(newmask), 0, 0)
++	oldmask = int(r0)
++	return
++}
++
++func libc_umask_trampoline()
++
++//go:cgo_import_dynamic libc_umask umask "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func Unlink(path string) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_unlink_trampoline), uintptr(unsafe.Pointer(_p0)), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_unlink_trampoline), uintptr(unsafe.Pointer(_p0)), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_unlink_trampoline()
++
++//go:cgo_import_dynamic libc_unlink unlink "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func write(fd int, p []byte) (n int, err error) {
++	var _p0 unsafe.Pointer
++	if len(p) > 0 {
++		_p0 = unsafe.Pointer(&p[0])
++	} else {
++		_p0 = unsafe.Pointer(&_zero)
++	}
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_write_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(p)))
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_write_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(p)))
++	}
++	n = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_write_trampoline()
++
++//go:cgo_import_dynamic libc_write write "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func writev(fd int, iovecs []Iovec) (n uintptr, err error) {
++	var _p0 unsafe.Pointer
++	if len(iovecs) > 0 {
++		_p0 = unsafe.Pointer(&iovecs[0])
++	} else {
++		_p0 = unsafe.Pointer(&_zero)
++	}
++	r0, _, e1 := syscallX(abi.FuncPCABI0(libc_writev_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(iovecs)))
++	for e1 == EINTR {
++		r0, _, e1 = syscallX(abi.FuncPCABI0(libc_writev_trampoline), uintptr(fd), uintptr(_p0), uintptr(len(iovecs)))
++	}
++	n = uintptr(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_writev_trampoline()
++
++//go:cgo_import_dynamic libc_writev writev "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func readlen(fd int, buf *byte, nbuf int) (n int, err error) {
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_read_trampoline), uintptr(fd), uintptr(unsafe.Pointer(buf)), uintptr(nbuf))
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_read_trampoline), uintptr(fd), uintptr(unsafe.Pointer(buf)), uintptr(nbuf))
++	}
++	n = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func utimes(path string, timeval *[2]Timeval) (err error) {
++	var _p0 *byte
++	_p0, err = BytePtrFromString(path)
++	if err != nil {
++		return
++	}
++	_, _, e1 := syscall(abi.FuncPCABI0(libc_utimes_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(timeval)), 0)
++	for e1 == EINTR {
++		_, _, e1 = syscall(abi.FuncPCABI0(libc_utimes_trampoline), uintptr(unsafe.Pointer(_p0)), uintptr(unsafe.Pointer(timeval)), 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_utimes_trampoline()
++
++//go:cgo_import_dynamic libc_utimes utimes "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func fcntl(fd int, cmd int, arg int) (val int, err error) {
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_fcntl_trampoline), uintptr(fd), uintptr(cmd), uintptr(arg))
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_fcntl_trampoline), uintptr(fd), uintptr(cmd), uintptr(arg))
++	}
++	val = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_fcntl_trampoline()
++
++//go:cgo_import_dynamic libc_fcntl fcntl "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func fcntlPtr(fd int, cmd int, arg unsafe.Pointer) (val int, err error) {
++	r0, _, e1 := syscall(abi.FuncPCABI0(libc_fcntl_trampoline), uintptr(fd), uintptr(cmd), uintptr(arg))
++	for e1 == EINTR {
++		r0, _, e1 = syscall(abi.FuncPCABI0(libc_fcntl_trampoline), uintptr(fd), uintptr(cmd), uintptr(arg))
++	}
++	val = int(r0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func ioctl(fd int, req int, arg int) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_ioctl_trampoline), uintptr(fd), uintptr(req), uintptr(arg))
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_ioctl_trampoline), uintptr(fd), uintptr(req), uintptr(arg))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_ioctl_trampoline()
++
++//go:cgo_import_dynamic libc_ioctl ioctl "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func ioctlPtr(fd int, req uint, arg unsafe.Pointer) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_ioctl_trampoline), uintptr(fd), uintptr(req), uintptr(arg))
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_ioctl_trampoline), uintptr(fd), uintptr(req), uintptr(arg))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func pipe(p *[2]_C_int) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_pipe_trampoline), uintptr(unsafe.Pointer(p)), 0, 0)
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_pipe_trampoline), uintptr(unsafe.Pointer(p)), 0, 0)
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_pipe_trampoline()
++
++//go:cgo_import_dynamic libc_pipe pipe "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func execve(path *byte, argv **byte, envp **byte) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc_execve_trampoline), uintptr(unsafe.Pointer(path)), uintptr(unsafe.Pointer(argv)), uintptr(unsafe.Pointer(envp)))
++	for e1 == EINTR {
++		_, _, e1 = rawSyscall(abi.FuncPCABI0(libc_execve_trampoline), uintptr(unsafe.Pointer(path)), uintptr(unsafe.Pointer(argv)), uintptr(unsafe.Pointer(envp)))
++	}
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc_execve_trampoline()
++
++//go:cgo_import_dynamic libc_execve execve "libc.so.6"
++
++// THIS FILE IS GENERATED BY THE COMMAND AT THE TOP; DO NOT EDIT
++
++func exit(res int) (err error) {
++	_, _, e1 := rawSyscall(abi.FuncPCABI0(libc__exit_trampoline), uintptr(res), 0, 0)
++	if e1 != 0 {
++		err = errnoErr(e1)
++	}
++	return
++}
++
++func libc__exit_trampoline()
++
++//go:cgo_import_dynamic libc__exit _exit "libc.so.6"
+diff --git a/src/syscall/zsyscall_qnx_arm64.s b/src/syscall/zsyscall_qnx_arm64.s
+new file mode 100644
+index 0000000000000000000000000000000000000000..135940afd7f1d357674820e549920da95c74ac77
+--- /dev/null
++++ b/src/syscall/zsyscall_qnx_arm64.s
+@@ -0,0 +1,219 @@
++// go run mkasm.go qnx arm64
++// Code generated by the command above; DO NOT EDIT.
++#include "textflag.h"
++TEXT ·libc_getcwd_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getcwd(SB)
++TEXT ·libc_fdopendir_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_fdopendir(SB)
++TEXT ·libc_readdir_r_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_readdir_r(SB)
++TEXT ·libc_closedir_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_closedir(SB)
++TEXT ·libc_rewinddir_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_rewinddir(SB)
++TEXT ·libc_telldir_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_telldir(SB)
++TEXT ·libc_seekdir_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_seekdir(SB)
++TEXT ·libc_getgroups_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getgroups(SB)
++TEXT ·libc_setgroups_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_setgroups(SB)
++TEXT ·libc_wait4_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_wait4(SB)
++TEXT ·libc_utimensat_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_utimensat(SB)
++TEXT ·libc_futimens_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_futimens(SB)
++TEXT ·libc_accept_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_accept(SB)
++TEXT ·libc_bind_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_bind(SB)
++TEXT ·libc_connect_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_connect(SB)
++TEXT ·libc_socket_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_socket(SB)
++TEXT ·libc_getsockopt_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getsockopt(SB)
++TEXT ·libc_setsockopt_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_setsockopt(SB)
++TEXT ·libc_getpeername_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getpeername(SB)
++TEXT ·libc_getsockname_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getsockname(SB)
++TEXT ·libc_shutdown_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_shutdown(SB)
++TEXT ·libc_listen_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_listen(SB)
++TEXT ·libc_socketpair_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_socketpair(SB)
++TEXT ·libc_recvfrom_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_recvfrom(SB)
++TEXT ·libc_sendto_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_sendto(SB)
++TEXT ·libc_recvmsg_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_recvmsg(SB)
++TEXT ·libc_sendmsg_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_sendmsg(SB)
++TEXT ·libc_mmap_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_mmap(SB)
++TEXT ·libc_munmap_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_munmap(SB)
++TEXT ·libc_mprotect_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_mprotect(SB)
++TEXT ·libc_access_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_access(SB)
++TEXT ·libc_chdir_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_chdir(SB)
++TEXT ·libc_chmod_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_chmod(SB)
++TEXT ·libc_chown_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_chown(SB)
++TEXT ·libc_chroot_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_chroot(SB)
++TEXT ·libc_close_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_close(SB)
++TEXT ·libc_spawn_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_spawn(SB)
++TEXT ·libc_dup_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_dup(SB)
++TEXT ·libc_dup2_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_dup2(SB)
++TEXT ·libc_fchdir_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_fchdir(SB)
++TEXT ·libc_fchmod_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_fchmod(SB)
++TEXT ·libc_fchown_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_fchown(SB)
++TEXT ·libc_flock_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_flock(SB)
++TEXT ·libc_fpathconf_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_fpathconf(SB)
++TEXT ·libc_fstat_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_fstat(SB)
++TEXT ·libc_fsync_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_fsync(SB)
++TEXT ·libc_ftruncate_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_ftruncate(SB)
++TEXT ·libc_fork_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_fork(SB)
++TEXT ·libc_getegid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getegid(SB)
++TEXT ·libc_geteuid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_geteuid(SB)
++TEXT ·libc_getgid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getgid(SB)
++TEXT ·libc_getpgid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getpgid(SB)
++TEXT ·libc_getpgrp_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getpgrp(SB)
++TEXT ·libc_getpid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getpid(SB)
++TEXT ·libc_getppid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getppid(SB)
++TEXT ·libc_getpriority_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getpriority(SB)
++TEXT ·libc_getrlimit_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getrlimit(SB)
++TEXT ·libc_getrusage_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getrusage(SB)
++TEXT ·libc_getsid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getsid(SB)
++TEXT ·libc_gettimeofday_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_gettimeofday(SB)
++TEXT ·libc_getuid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_getuid(SB)
++TEXT ·libc_kill_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_kill(SB)
++TEXT ·libc_lchown_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_lchown(SB)
++TEXT ·libc_link_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_link(SB)
++TEXT ·libc_lstat_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_lstat(SB)
++TEXT ·libc_mkdir_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_mkdir(SB)
++TEXT ·libc_mkfifo_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_mkfifo(SB)
++TEXT ·libc_mknod_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_mknod(SB)
++TEXT ·libc_nanosleep_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_nanosleep(SB)
++TEXT ·libc_open_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_open(SB)
++TEXT ·libc_pathconf_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_pathconf(SB)
++TEXT ·libc_pread_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_pread(SB)
++TEXT ·libc_pwrite_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_pwrite(SB)
++TEXT ·libc_read_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_read(SB)
++TEXT ·libc_readlink_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_readlink(SB)
++TEXT ·libc_rename_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_rename(SB)
++TEXT ·libc_rmdir_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_rmdir(SB)
++TEXT ·libc_lseek_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_lseek(SB)
++TEXT ·libc_select_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_select(SB)
++TEXT ·libc_setegid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_setegid(SB)
++TEXT ·libc_seteuid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_seteuid(SB)
++TEXT ·libc_setgid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_setgid(SB)
++TEXT ·libc_setpgid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_setpgid(SB)
++TEXT ·libc_setpriority_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_setpriority(SB)
++TEXT ·libc_setregid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_setregid(SB)
++TEXT ·libc_setreuid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_setreuid(SB)
++TEXT ·libc_setrlimit_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_setrlimit(SB)
++TEXT ·libc_setsid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_setsid(SB)
++TEXT ·libc_settimeofday_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_settimeofday(SB)
++TEXT ·libc_setuid_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_setuid(SB)
++TEXT ·libc_uname_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_uname(SB)
++TEXT ·libc_stat_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_stat(SB)
++TEXT ·libc_symlink_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_symlink(SB)
++TEXT ·libc_sync_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_sync(SB)
++TEXT ·libc_fchmodat_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_fchmodat(SB)
++TEXT ·libc_tcgetpgrp_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_tcgetpgrp(SB)
++TEXT ·libc_tcsetpgrp_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_tcsetpgrp(SB)
++TEXT ·libc_truncate_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_truncate(SB)
++TEXT ·libc_umask_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_umask(SB)
++TEXT ·libc_unlink_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_unlink(SB)
++TEXT ·libc_write_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_write(SB)
++TEXT ·libc_writev_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_writev(SB)
++TEXT ·libc_utimes_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_utimes(SB)
++TEXT ·libc_fcntl_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_fcntl(SB)
++TEXT ·libc_ioctl_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_ioctl(SB)
++TEXT ·libc_pipe_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_pipe(SB)
++TEXT ·libc_execve_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc_execve(SB)
++TEXT ·libc__exit_trampoline(SB),NOSPLIT,$0-0
++	JMP	libc__exit(SB)
 diff --git a/src/syscall/ztypes_qnx_amd64.go b/src/syscall/ztypes_qnx_amd64.go
 new file mode 100644
 index 0000000000000000000000000000000000000000..12e55c25c31858815c408260d7ddfe8738c67d8b
 --- /dev/null
 +++ b/src/syscall/ztypes_qnx_amd64.go
+@@ -0,0 +1,388 @@
++// Code generated by cmd/cgo -godefs; DO NOT EDIT.
++// cgo -godefs -- -D_QNX_SOURCE -fsigned-char types_qnx.go
++
++package syscall
++
++const (
++	sizeofPtr      = 0x8
++	sizeofShort    = 0x2
++	sizeofInt      = 0x4
++	sizeofLong     = 0x8
++	sizeofLongLong = 0x8
++	PathMax        = 0x400
++)
++
++type _Sched_param struct {
++	Priority    int32
++	Curpriority int32
++	X__ss_un    [40]byte
++}
++
++type _Inheritance struct {
++	Flags      uint32
++	Pgroup     int32
++	Sigmask    uint64
++	Sigdefault uint64
++	Sigignore  uint64
++	Max        uint32
++	Policy     int32
++	Runmask    uint64
++	Param      _Sched_param
++}
++
++const (
++	_SPAWN_SETGROUP   = 0x1
++	_SPAWN_SETSIGMASK = 0x2
++	_SPAWN_SETSIGDEF  = 0x4
++	_SPAWN_SETSID     = 0x200
++	_SPAWN_FDCLOSED   = -0x1
++	_SPAWN_NEWPGROUP  = 0x0
++)
++
++type (
++	_C_short     int16
++	_C_int       int32
++	_C_long      int64
++	_C_long_long int64
++)
++
++type Timespec struct {
++	Sec  int64
++	Nsec int64
++}
++
++type Timeval struct {
++	Sec       int64
++	Usec      int32
++	Pad_cgo_0 [4]byte
++}
++
++type Rusage struct {
++	Utime    Timeval
++	Stime    Timeval
++	Maxrss   int64
++	Ixrss    int64
++	Idrss    int64
++	Isrss    int64
++	Minflt   int64
++	Majflt   int64
++	Nswap    int64
++	Inblock  int64
++	Oublock  int64
++	Msgsnd   int64
++	Msgrcv   int64
++	Nsignals int64
++	Nvcsw    int64
++	Nivcsw   int64
++}
++
++type Rlimit struct {
++	Cur uint64
++	Max uint64
++}
++
++type _Pid_t int32
++
++type _Gid_t int32
++
++type Stat_t struct {
++	Ino             uint64
++	Size            int64
++	Dev             uint32
++	Rdev            uint32
++	Uid             int32
++	Gid             int32
++	X__old_st_mtime uint32
++	X__old_st_atime uint32
++	X__old_st_ctime uint32
++	Mode            uint32
++	Nlink           uint32
++	Blocksize       uint32
++	Nblocks         int32
++	Blksize         uint32
++	Blocks          uint64
++	Mtim            Timespec
++	Atim            Timespec
++	Ctim            Timespec
++}
++
++type Flock_t struct {
++	Type   int16
++	Whence int16
++	Zero1  int32
++	Start  int64
++	Len    int64
++	Pid    int32
++	Sysid  uint32
++}
++
++type Dirent struct {
++	Ino       uint64
++	Offset    int64
++	Reclen    int16
++	Namelen   int16
++	Name      [1]int8
++	Pad_cgo_0 [3]byte
++}
++
++type RawSockaddrInet4 struct {
++	Len    uint8
++	Family uint8
++	Port   uint16
++	Addr   [4]byte /* in_addr */
++	Zero   [8]int8
++}
++
++type RawSockaddrInet6 struct {
++	Len      uint8
++	Family   uint8
++	Port     uint16
++	Flowinfo uint32
++	Addr     [16]byte /* in6_addr */
++	Scope_id uint32
++}
++
++type RawSockaddrUnix struct {
++	Len    uint8
++	Family uint8
++	Path   [104]int8
++}
++
++type RawSockaddrDatalink struct {
++	Len    uint8
++	Family uint8
++	Index  uint16
++	Type   uint8
++	Nlen   uint8
++	Alen   uint8
++	Slen   uint8
++	Data   [46]int8
++}
++
++type RawSockaddr struct {
++	Len    uint8
++	Family uint8
++	Data   [14]int8
++}
++
++type RawSockaddrAny struct {
++	Addr RawSockaddr
++	Pad  [92]int8
++}
++
++type _Socklen uint32
++
++type Linger struct {
++	Onoff  int32
++	Linger int32
++}
++
++type Iovec struct {
++	Base *byte
++	Len  uint64
++}
++
++type IPMreq struct {
++	Multiaddr [4]byte /* in_addr */
++	Interface [4]byte /* in_addr */
++}
++
++type IPv6Mreq struct {
++	Multiaddr [16]byte /* in6_addr */
++	Interface uint32
++}
++
++type Msghdr struct {
++	Name       *byte
++	Namelen    uint32
++	Iov        *Iovec
++	Iovlen     int32
++	Control    *byte
++	Controllen uint32
++	Flags      int32
++}
++
++type Cmsghdr struct {
++	Len   uint32
++	Level int32
++	Type  int32
++}
++
++type Inet6Pktinfo struct {
++	Addr    [16]byte /* in6_addr */
++	Ifindex uint32
++}
++
++type IPv6MTUInfo struct {
++	Addr RawSockaddrInet6
++	Mtu  uint32
++}
++
++type ICMPv6Filter struct {
++	Filt [8]uint32
++}
++
++const (
++	SizeofSockaddrInet4    = 0x10
++	SizeofSockaddrInet6    = 0x1c
++	SizeofSockaddrAny      = 0x6c
++	SizeofSockaddrUnix     = 0x6a
++	SizeofSockaddrDatalink = 0x36
++	SizeofLinger           = 0x8
++	SizeofIPMreq           = 0x8
++	SizeofIPv6Mreq         = 0x14
++	SizeofMsghdr           = 0x30
++	SizeofCmsghdr          = 0xc
++	SizeofInet6Pktinfo     = 0x14
++	SizeofIPv6MTUInfo      = 0x20
++	SizeofICMPv6Filter     = 0x20
++)
++
++type FdSet struct {
++	Bits [8]int32
++}
++
++const (
++	SizeofIfMsghdr  = 0xa8
++	SizeofIfData    = 0x98
++	SizeofIfaMsghdr = 0x14
++	SizeofRtMsghdr  = 0x98
++	SizeofRtMetrics = 0x70
++)
++
++type IfMsghdr struct {
++	Msglen       uint16
++	Version      uint8
++	Type         uint8
++	Addrs        int32
++	Flags        int32
++	Index        uint16
++	X_ifm_spare1 uint16
++	Data         IfData
++}
++
++type IfData struct {
++	Type              uint8
++	Physical          uint8
++	Addrlen           uint8
++	Hdrlen            uint8
++	Link_state        uint8
++	Vhid              uint8
++	Datalen           uint16
++	Mtu               uint32
++	Metric            uint32
++	Baudrate          uint64
++	Ipackets          uint64
++	Ierrors           uint64
++	Opackets          uint64
++	Oerrors           uint64
++	Collisions        uint64
++	Ibytes            uint64
++	Obytes            uint64
++	Imcasts           uint64
++	Omcasts           uint64
++	Iqdrops           uint64
++	Oqdrops           uint64
++	Noproto           uint64
++	Hwassist          uint64
++	X__ifi_epoch      [8]byte
++	X__ifi_lastchange [16]byte
++}
++
++type IfaMsghdr struct {
++	Msglen        uint16
++	Version       uint8
++	Type          uint8
++	Addrs         int32
++	Flags         int32
++	Index         uint16
++	X_ifam_spare1 uint16
++	Metric        int32
++}
++
++type RtMsghdr struct {
++	Msglen       uint16
++	Version      uint8
++	Type         uint8
++	Index        uint16
++	X_rtm_spare1 uint16
++	Flags        int32
++	Addrs        int32
++	Pid          int32
++	Seq          int32
++	Errno        int32
++	Fmask        int32
++	Inits        uint64
++	Rmx          RtMetrics
++}
++
++type RtMetrics struct {
++	Locks    uint64
++	Mtu      uint64
++	Hopcount uint64
++	Expire   uint64
++	Recvpipe uint64
++	Sendpipe uint64
++	Ssthresh uint64
++	Rtt      uint64
++	Rttvar   uint64
++	Pksent   uint64
++	Weight   uint64
++	Nhidx    uint64
++	Filler   [2]uint64
++}
++
++type Utsname struct {
++	Sysname  [257]int8
++	Nodename [257]int8
++	Release  [257]int8
++	Version  [257]int8
++	Machine  [257]int8
++}
++
++type Sigset_t uint64
++
++type Stack_t struct {
++	Sp        *byte
++	Size      uint64
++	Flags     int32
++	Pad_cgo_0 [4]byte
++}
++
++type Termios struct {
++	Iflag       uint32
++	Oflag       uint32
++	Cflag       uint32
++	Lflag       uint32
++	Cc          [40]uint8
++	X__reserved [3]uint32
++	Ispeed      uint32
++	Ospeed      uint32
++}
++
++type IfAddrs struct {
++	Next    *IfAddrs
++	Name    *int8
++	Flags   uint32
++	Addr    *RawSockaddr
++	Netmask *RawSockaddr
++	Dstaddr *RawSockaddr
++	Data    *byte
++}
++type IfMaddrs struct {
++	Next   *IfMaddrs
++	Name   *RawSockaddr
++	Addr   *RawSockaddr
++	Lladdr *RawSockaddr
++}
++
++const (
++	IfDataMTUOffset     = 0x8
++	CS_DOMAIN           = 0xc9
++	CS_RESOLVE          = 0xca
++	AT_EACCESS          = 0x1
++	AT_FDCWD            = -0x64
++	AT_REMOVEDIR        = 0x8
++	AT_SYMLINK_NOFOLLOW = 0x2
++	UTIME_OMIT          = 0x40000002
++)
+diff --git a/src/syscall/ztypes_qnx_arm64.go b/src/syscall/ztypes_qnx_arm64.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..12e55c25c31858815c408260d7ddfe8738c67d8b
+--- /dev/null
++++ b/src/syscall/ztypes_qnx_arm64.go
 @@ -0,0 +1,388 @@
 +// Code generated by cmd/cgo -godefs; DO NOT EDIT.
 +// cgo -godefs -- -D_QNX_SOURCE -fsigned-char types_qnx.go

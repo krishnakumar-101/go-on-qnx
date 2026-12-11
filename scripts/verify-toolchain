@@ -7,6 +7,7 @@
 #   scripts/verify-toolchain > evidence/native-toolchain.txt
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/qnx-target"
 goroot=$(realpath -- "${GOQNX_HOST_GOROOT:-${GO_QNX_GOROOT:-$root/work/go}}")
 export GOROOT=$goroot
 go_bin=$goroot/bin/go
@@ -19,7 +20,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-"$vm" ssh uname -a </dev/null
+target=$("$vm" ssh uname -a </dev/null)
+printf "%s\n" "$target"
+[[ $target == QNX*" 8.0."*" $qnx_cpu" ]] || exit 1
 free_kb=$("$vm" ssh 'df -k /data' </dev/null | awk '$NF ~ /^\/data\/?$/ {print $4}')
 if [[ ! $free_kb =~ ^[0-9]+$ ]] || (( free_kb < 512 * 1024 )); then
     printf 'The native Go toolchain needs at least 512 MiB free in /data. Use a fresh GOQNX_VM_DIR with GOQNX_VM_DATA_MB=2048.\n' >&2
@@ -31,16 +34,16 @@ printf 'Go source: %s %s\n' "$(head -n1 "$goroot/VERSION")" "$(git -C "$goroot" 
 "$go_bin" version
 
 # No QNX SDP is involved in building the toolchain.
-mkdir -p "$stage/bin" "$stage/pkg/tool/qnx_amd64"
+mkdir -p "$stage/bin" "$stage/pkg/tool/qnx_${qnx_arch}"
 (
     cd -- "$goroot/src"
-    export GOOS=qnx GOARCH=amd64 CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=
+    export GOOS=qnx GOARCH=$qnx_arch CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=
     "$go_bin" build -trimpath -o "$stage/bin/" cmd/go cmd/gofmt
-    "$go_bin" build -trimpath -o "$stage/pkg/tool/qnx_amd64/" cmd/asm cmd/cgo cmd/compile cmd/link cmd/vet cmd/covdata
+    "$go_bin" build -trimpath -o "$stage/pkg/tool/qnx_${qnx_arch}/" cmd/asm cmd/cgo cmd/compile cmd/link cmd/vet cmd/covdata
 )
 cp -r "$goroot/pkg/include" "$stage/pkg/"
 LC_ALL=C readelf -l "$stage/bin/go" | grep 'program interpreter'
-(cd -- "$stage" && sha256sum bin/go pkg/tool/qnx_amd64/compile pkg/tool/qnx_amd64/link)
+(cd -- "$stage" && sha256sum bin/go pkg/tool/qnx_${qnx_arch}/compile pkg/tool/qnx_${qnx_arch}/link)
 
 guest=$("$vm" ssh 'umask 077; mktemp -d /data/goqnx-sdk.XXXXXXXX' </dev/null)
 [[ $guest =~ ^/data/goqnx-sdk\.[[:alnum:]]+$ ]] || { printf 'Unexpected guest directory: %s\n' "$guest" >&2; exit 1; }

@@ -24,7 +24,7 @@ flock 9
     sha256sum patches/0001-qnx-amd64.patch
     "$goroot/bin/go" build -o "$out/gateway" ./examples/servo/gateway
     "$goroot/bin/go" build -o "$out/load" ./examples/servo/load
-    qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -o "$out/servoctl" examples/servo/servoctl.c -lm
+    qnx-cc -O2 -Wall -Wextra -o "$out/servoctl" examples/servo/servoctl.c -lm
 )
 for binary in servoctl gateway load; do
     LC_ALL=C readelf -l "$out/$binary" | grep -q 'Requesting program interpreter: [^]]*/ldqnx-64\.so\.2\]'

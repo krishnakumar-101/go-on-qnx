@@ -2,6 +2,7 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/qnx-target"
 checkout=${GO_QNX_GOROOT:-"$root/work/go"}
 checkout=$(realpath -m -- "$checkout")
 export GOROOT=$checkout
@@ -20,7 +21,7 @@ evidence=$(mktemp -d "$out/evidence/stdlib.XXXXXXXX")
 if (( $# == 0 )); then
     set -- runtime sync sync/atomic time os net net/http
 fi
-export GOOS=qnx GOARCH=amd64 CGO_ENABLED=1 GOTOOLCHAIN=local CC=qnx-cc
+export GOOS=qnx GOARCH=$qnx_arch CGO_ENABLED=1 GOTOOLCHAIN=local CC=qnx-cc
 export PATH="$root/scripts:$PATH"
 
 # cmd/go splits -exec itself. Quote the runner path for checkouts with spaces.

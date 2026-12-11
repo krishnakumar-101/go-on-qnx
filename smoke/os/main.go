@@ -19,8 +19,8 @@ func main() {
 		fmt.Println("child environment received")
 		return
 	}
-	if runtime.GOOS != "qnx" || runtime.GOARCH != "amd64" {
-		panic("expected qnx/amd64")
+	if runtime.GOOS != "qnx" || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
+		panic("expected qnx/amd64 or qnx/arm64")
 	}
 
 	dir, err := os.MkdirTemp("", "goqnx-os-")
