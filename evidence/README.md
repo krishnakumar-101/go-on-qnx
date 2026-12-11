@@ -18,6 +18,12 @@ The [x86-64](servo-long-amd64.txt) and [ARM64](arm64/servo-long.txt) controller 
 
 ## ARM64
 
+The [first complete short suite](std-arm64-parallel/summary.md) on patch `b8dab670` covered 380 packages. It ran two packages at a time on a 2 GiB guest with a 30-minute timeout. Of 261 packages with test files, 243 passed tests, 11 had no passing tests and seven needed follow-up. The 7,597 passes, two explicit failures and 325 skips count top-level events. Several timeouts ended a package without emitting a test failure event, so use the package table as well.
+
+Two packages used the board name as the CPU. Four others reached their package timeout during source import, type checking, network I/O or filesystem tests. Two runtime cleanup subprocesses exceeded their own deadlines. A separate diagnostic run of `go/types` stopped advancing at `TestCheck/importdecl0` and was interrupted to collect stacks. The isolated subtest passed on two virtual CPUs and the package passed with `-cpu=1`, with 159 passes and four skips.
+
+The [six-package retest](std-arm64-serial/summary.md) on patch `7102d824` ran one package at a time on a 2 GiB guest with two virtual CPUs and the default target CPU setting. All six passed, including `go/types` and `os`, for 675 top-level passes and 72 skips. This run did not include `runtime`.
+
 The [platform generation test](arm64/platform-retest.txt) checks the target table by compiling `cmd/dist` from source on the guest. It reproduced the same board-name error as crypto. With the corrected source staged in a separate guest tree, `TestGenerated` passed in 604.52 seconds. Run `GOQNX_ARCH=arm64 scripts/verify-std internal/platform` on the updated checkout.
 
 The dual-target patch starts at [2d6089d](https://github.com/krishnakumar-101/go-on-qnx/commit/2d6089d736bedc6cfe07d40ddbe34995ca285295). Its SHA-256 is `b8dab670fbcbfa7236fbbd2cc2e6d6fe34554d4765a30d03c03733020c9985c4`. The ARM64 guests ran QNX 8.0.0 under QEMU on an x86-64 host. The logs omit local directory prefixes. [Reproduce the runs](../docs/qemu.md#arm64-guest).
@@ -40,6 +46,8 @@ Two upstream tests skipped. `TestUnaligned64` requires a 32-bit target. `TestDet
 On Ubuntu QEMU 8.2.2, 19 of 20 sequential-consistency repetitions failed. With the [upstream AArch64 ordering fix](https://github.com/qemu/qemu/commit/9567b4d2c38cf9a44bdcda39163c01d7dc23bd55) backported to QEMU 8.2.2, all 20 passed. The [comparison](arm64/ordering.txt) uses the same `atomic.test` SHA-256, QNX disk and two virtual CPUs. The guest program and ordering assertions were unchanged. The guest programs, four cross-built short suites and hey above ran on the corrected emulator.
 
 ## QNX 8.0 x86-64 validation
+
+After the wake-pipe fix, the [full default suite](std-amd64-wakeup/summary.md) on patch `44d36fab` finished all 381 packages and recorded 7,849 passes, zero failures and 344 skips. The [runner hashes](std-amd64-wakeup/runner.sha256) and [options](std-amd64-wakeup/options.txt) identify the configuration.
 
 The [full pulse run](std-amd64-pulse/summary.md) used the same guest and patch as the default serial run below. Adding `GOQNX_TEST_TAGS=qnxpulse` produced the same 7,849 passes, zero failures and 344 skips. Compare the [pulse flags](std-amd64-pulse/options.txt) and [raw log digest](std-amd64-pulse/raw-log.sha256) with the [default flags](std-amd64/options.txt) and [digest](std-amd64/raw-log.sha256). The two runs cover the same packages and are counted separately.
 

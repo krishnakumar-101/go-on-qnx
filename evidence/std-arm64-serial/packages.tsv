@@ -1,0 +1,6 @@
+crypto	test
+go/internal/srcimporter	test
+internal/platform	test
+go/types	test
+net	test
+os	test

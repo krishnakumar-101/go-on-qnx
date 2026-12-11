@@ -1,0 +1,6 @@
+qnx
+amd64
+1
+qnx-cc
+v1
+
