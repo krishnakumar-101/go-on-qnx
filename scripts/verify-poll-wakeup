@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Exercise the default QNX poller with interrupted wake-pipe writes. The Go
+# overlay is local to this build and never changes the installed runtime.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/qnx-target"
+export GOROOT
+GOROOT=$(realpath -- "${GO_QNX_GOROOT:-$root/work/go}")
+export GOOS=qnx GOARCH=$qnx_arch CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS= GOENV=off GOWORK=off
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+python3 - "$GOROOT/src/runtime/netpoll_qnx.go" "$tmp" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+source, tmp = map(Path, sys.argv[1:])
+text = source.read_text()
+call = "write(uintptr(wrwake),"
+if call not in text:
+    raise SystemExit("no wake-pipe write found in the QNX poller")
+overlay = tmp / "netpoll_qnx.go"
+overlay.write_text(text.replace(call, "testWakeWrite(uintptr(wrwake),") + """
+var testWakeCount atomic.Uint32
+
+func testWakeWrite(fd uintptr, p unsafe.Pointer, n int32) int32 {
+    count := testWakeCount.Add(1)
+    if count == 1 { println("injected wake-pipe EINTR") }
+    if count%2 == 1 { return -_EINTR }
+    return write(fd, p, n)
+}
+""")
+(tmp / "overlay.json").write_text(json.dumps({"Replace": {str(source): str(overlay)}}))
+PY
+"$GOROOT/bin/go" build -overlay="$tmp/overlay.json" -o "$tmp/probe" "$root/scripts/testdata/poll-wakeup.go"
+(cd "$tmp" && sha256sum probe)
+gzip -1 -c "$tmp/probe" | "$root/scripts/qnx-vm" ssh '
+    set -eu
+    uname -a
+    umask 077
+    d=$(mktemp -d /tmp/goqnx-wake.XXXXXXXX)
+    cd "$d"
+    trap '\''rm -f probe; cd /tmp; rmdir "$d"'\'' 0
+    gzip -dc > probe
+    chmod 700 probe
+    timeout -s KILL 12 ./probe 2>&1
+' | tee "$tmp/log"
+grep -Fxq 'injected wake-pipe EINTR' "$tmp/log"
+grep -Fxq "PASS 100 pipe deadlines with TCP accept pending qnx $qnx_arch" "$tmp/log"

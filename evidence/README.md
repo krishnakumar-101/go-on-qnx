@@ -4,6 +4,8 @@ The [Go source pin](../upstream.env) and the SHA-256 of `patches/0001-qnx-amd64.
 
 ## Native tools and scheduling
 
+Patch `44d36fab33fc4f68ac6a88eb5391feeea13b81533995b6b67c97e5228fdebbfb` adds a retry for interrupted default-poller wake-ups. Both guests [passed the interrupted-write probe](poll-wakeup.txt). See the [test design](../docs/qnx-behaviour.md#waking-a-blocked-poll) for the injected condition and watchdog.
+
 The rebuilt compiler passed `scripts/goqnx --arch amd64 demo` and `scripts/goqnx --arch arm64 demo`. The [x86-64](demo-amd64.txt) and [ARM64](demo-arm64.txt) transcripts cover 10,000 goroutines, explicit garbage collection, file I/O, signals, HTTP and TCP descriptor reuse. The ARM64 command also ran the four short suites and 20 ordering repetitions described below.
 
 The initial ARM64 `go/internal/srcimporter` test timed out during type checking at 30 minutes. A [separate rerun](arm64/srcimporter-retest.jsonl) with the same staged sources and a 100-minute limit finished in 312 seconds. Five tests passed. The short-mode and native-cgo skips remain in the log. The rerun used the original dual-target patch.

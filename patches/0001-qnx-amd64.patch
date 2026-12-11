@@ -4275,10 +4275,10 @@ index 0000000000000000000000000000000000000000..878273931c2eb6147dbab28bc1e3c997
 +}
 diff --git a/src/runtime/netpoll_qnx.go b/src/runtime/netpoll_qnx.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..4dbfb597650b24d17adb4adbbb104a00e2dae771
+index 0000000000000000000000000000000000000000..c7b28d541e507f1a7f0cfb5b95741dd7c29aaba3
 --- /dev/null
 +++ b/src/runtime/netpoll_qnx.go
-@@ -0,0 +1,219 @@
+@@ -0,0 +1,236 @@
 +// Copyright 2018 The Go Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style
 +// license that can be found in the LICENSE file.
@@ -4339,12 +4339,30 @@ index 0000000000000000000000000000000000000000..4dbfb597650b24d17adb4adbbb104a00
 +	return fd == uintptr(rdwake) || fd == uintptr(wrwake)
 +}
 +
++// The wake pipe is nonblocking. A full pipe already signals the poller,
++// but an interrupted write may have transferred nothing. Retry it before
++// another thread waits for mtxset or relies on netpollWakeSig.
++func netpollWakePipe() {
++	var b byte
++	for {
++		n := write(uintptr(wrwake), noescape(unsafe.Pointer(&b)), 1)
++		switch n {
++		case 1, -_EAGAIN:
++			return
++		case -_EINTR:
++			continue
++		default:
++			println("runtime: QNX poll wakeup returned", n)
++			throw("runtime: QNX poll wakeup failed")
++		}
++	}
++}
++
 +// netpollwakeup writes on wrwake to wakeup poll before any changes.
 +func netpollwakeup() {
 +	if pendingUpdates == 0 {
 +		pendingUpdates = 1
-+		b := [1]byte{0}
-+		write(uintptr(wrwake), unsafe.Pointer(&b[0]), 1)
++		netpollWakePipe()
 +	}
 +}
 +
@@ -4410,8 +4428,7 @@ index 0000000000000000000000000000000000000000..4dbfb597650b24d17adb4adbbb104a00
 +		return
 +	}
 +
-+	b := [1]byte{0}
-+	write(uintptr(wrwake), unsafe.Pointer(&b[0]), 1)
++	netpollWakePipe()
 +}
 +
 +// netpoll checks for ready network connections.
