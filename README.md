@@ -61,6 +61,40 @@ The port is not a recompile. [docs/qnx-behaviour.md](docs/qnx-behaviour.md) list
 
 ## Build and run
 
+### Start with the Linux toolchain
+
+On Linux x86-64 or Ubuntu under WSL2, open a successful [main build](https://github.com/krishnakumar-101/go-on-qnx/actions/workflows/verify.yml?query=branch%3Amain) and download **go-qnx-linux-amd64** from Artifacts. Sign in to GitHub to download it. Extract the ZIP into an empty directory and run these commands there.
+
+```sh
+sha256sum -c SHA256SUMS
+tar -xzf go1.27.5-qnx-linux-amd64.tar.gz
+export QNX_GO="$PWD/go/bin/go"
+unset GOROOT
+printf 'package main\nfunc main() { println("Hello from QNX") }\n' > hello.go
+GOOS=qnx GOARCH=arm64 CGO_ENABLED=0 GOTOOLCHAIN=local "$QNX_GO" build -o hello hello.go
+readelf -hl hello | grep -E 'Machine:|interpreter'
+```
+
+Use `GOARCH=amd64` for x86-64. The compiler runs on Linux. Run `hello` on the matching QNX 8.0 target. The archive contains Go’s sources, host tools, licenses and a build record. It contains no QNX SDK or disk image.
+
+### Build from source with one command
+
+From this checkout, use a Linux host with Git, Go 1.24.6 or newer, Python 3, binutils and util-linux. A single setup builds a compiler for both targets. The architecture flag selects which samples to verify. This first run downloads the pinned Go revision.
+
+```sh
+scripts/goqnx doctor
+scripts/goqnx --arch arm64 setup
+export GOQNX="$PWD/scripts/goqnx"
+"$GOQNX" --arch arm64 build -trimpath -o hello ./smoke/hello
+"$GOQNX" --arch amd64 build -trimpath -o hello-x86 ./smoke/hello
+```
+
+Run `"$GOQNX" --arch arm64 build -o app .` from your own Go module. Use `--cgo` before `build` for SDK-linked programs. With the [guest prerequisites](docs/qemu.md#arm64-guest) installed, `"$GOQNX" --arch arm64 demo` boots the VM, verifies atomics on two CPUs, and exercises the runtime, files, signals and networking. Stop it with `GOQNX_ARCH=arm64 scripts/qnx-vm down` from this checkout.
+
+The wrapper keeps Go in a versioned directory under `~/.cache/go-on-qnx`, keyed by the patch hash. It leaves the system Go installation in place. For the individual scripts below, point them at that same checkout with `export GO_QNX_GOROOT=$("$GOQNX" env GOROOT)`. See [setup and troubleshooting](docs/getting-started.md).
+
+### Run the individual scripts
+
 You need Linux x86-64 (or Ubuntu under WSL2) with Git, Python 3, binutils and a Go bootstrap toolchain; Go 1.27.2 was used for the results here.
 
 ```sh

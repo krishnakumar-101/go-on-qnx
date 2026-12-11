@@ -13,6 +13,10 @@ source "$root/scripts/stress-env"
 goroot=$(realpath -- "$GOQNX_HOST_GOROOT")
 out=${GO_QNX_OUTPUT:-"$root/out"}/servo
 seconds=${GOQNX_SERVO_SECONDS:-10}
+if [[ ! $seconds =~ ^[1-9][0-9]*$ ]]; then
+    printf 'GOQNX_SERVO_SECONDS must be a positive integer.\n' >&2
+    exit 2
+fi
 vm=$root/scripts/qnx-vm
 mkdir -p -- "$out"
 exec 9>"$GOQNX_VM_DIR/http-test.lock"
@@ -71,15 +75,14 @@ run_case() {
     # Both loops measure their timer period over their first half second.
     g 'sleep 1'
 
-    # Idle: the gateway only answers this script.
-    g './load -post /reset'
-    g "sleep $seconds"
-    g './load -get /state' > "$out/$name-idle.json"
-
-    # Loaded: HTTP clients and garbage collection in the gateway.
-    g './load -post /reset'
-    g "$on ./load -d ${seconds}s -c 8 -churn-mb 16" > "$out/$name-load.txt"
-    g './load -get /state' > "$out/$name-load.json"
+    # Measure within a single guest shell. An SSH handshake can add seconds
+    # of idle time to a sample on software-emulated guests.
+    g "./load -post /reset >/dev/null && sleep $seconds && ./load -get /state" > "$out/$name-idle.json"
+    g "./load -post /reset >/dev/null && $on ./load -d ${seconds}s -c 8 -churn-mb 16 >load.txt && ./load -get /state" > "$out/$name-load.json" || {
+        g 'cat load.txt' >&2 || true
+        return 1
+    }
+    g 'cat load.txt' > "$out/$name-load.txt"
     g './load -get /churn?mb=1' > "$out/$name-gc.json"
 
     # The control path still works end to end, and the controller's pulses arrive.

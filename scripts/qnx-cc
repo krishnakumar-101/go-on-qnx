@@ -10,4 +10,14 @@ case $arch in
     arm64) target=gcc_ntoaarch64le ;;
     *) echo "Unsupported QNX architecture: $arch" >&2; exit 2 ;;
 esac
-exec qcc -V"$target" "$@"
+# qcc splits ordinary prefix maps at spaces. Forward these as one compiler
+# argument so that Go's -trimpath works even in a checkout like "GO ON QNX".
+args=()
+for arg; do
+    case $arg in
+        -ffile-prefix-map=*' '*|-fdebug-prefix-map=*' '*|-fmacro-prefix-map=*' '*)
+            args+=("-Wc,$arg") ;;
+        *) args+=("$arg") ;;
+    esac
+done
+exec qcc -V"$target" "${args[@]}"
