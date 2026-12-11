@@ -1,0 +1,32 @@
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== hello ==
+8e504c13623e4f90ba6edf17b8aab26856313eda742ca018b8c2300e96015c90  out/qnx-amd64/demo/hello
+Hello from Go on QNX
+
+== runtime ==
+89198664d481bc11672e1e4b47a36f2526ca66eb7fd16129e7f11b349524c90b  out/qnx-amd64/demo/runtime
+PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/amd64)
+
+== os ==
+9490b4891f397bf6b45196858407b7b5589ab333c09e0abfdf4b06a0a43a10bf  out/qnx-amd64/demo/os
+PASS temporary file, environment, os/exec and SIGUSR1
+
+== http ==
+f0ab0b64d41a769c470b7adc70b7619d5fcc4f81f66162cc549704f4a6942fe1  out/qnx-amd64/demo/http
+{"arch": "amd64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 18
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 168744
+
+== netpoll ==
+12f4a160a43da5af58d802fd30ae431c24ec54a506ac03493eff3152a5b2ce05  out/qnx-amd64/demo/netpoll
+PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse

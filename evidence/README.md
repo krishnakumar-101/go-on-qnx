@@ -1,5 +1,9 @@
 # Validation evidence
 
+Start with the [judge’s guide](../docs/showcase.md). The [final transcripts](final/) cover both demos, native QNX package checks, NATS, JetStream and four hey runs on patch `44d36fab`. Directory prefixes are shortened. The raw logs and SDK stay on the test host.
+
+For the new suite reports, `outcomes.tsv.gz` records top-level test names, outcomes and elapsed seconds. [The exporter](../scripts/export-outcomes) verifies the raw SHA-256 and cross-checks every package count. An interrupted package can lack a terminal event for its active test. Check the package table alongside the individual events.
+
 The [Go source pin](../upstream.env) and the SHA-256 of `patches/0001-qnx-amd64.patch` identify the code in each run. Results from different Go patches or pollers are independent. Only guest execution counts as native coverage; host bootstrap, cross-link checks and staged fixtures are prerequisites, not test results.
 
 ## Native tools and scheduling
@@ -17,6 +21,8 @@ The [x86-64](watchdog-amd64.txt) and [ARM64](arm64/watchdog.txt) package runs us
 The [x86-64](servo-long-amd64.txt) and [ARM64](arm64/servo-long.txt) controller runs passed the sample-count, priority, timing, pulse delivery and axis checks. Run `GOQNX_SERVO_SECONDS=30 scripts/verify-servo` on a two-CPU guest with `GOQNX_ARCH=amd64` or `GOQNX_ARCH=arm64`. Earlier runs under concurrent host load fell below the sample minimum. Keep the host quiet when comparing timings. The verifier still requires at least 900 steps per second and a threefold reduction in the late-step rate. The archived client counted transport and status failures. The new client also checks for incomplete response bodies.
 
 ## ARM64
+
+The [seven-package serial retest](std-arm64-fixed/summary.md) on patch `44d36fab` passed all seven affected packages, with 1,168 passes, zero failures and 134 skips. The 3 GiB guest used two virtual CPUs. Run `GOQNX_ARCH=arm64 GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TIMEOUT=100m scripts/verify-std crypto go/internal/srcimporter internal/platform go/types net os runtime` after [preparing the guest](../docs/qemu.md#run-the-standard-library-suite). The original suite and retest remain separate.
 
 The [first complete short suite](std-arm64-parallel/summary.md) on patch `b8dab670` covered 380 packages. It ran two packages at a time on a 2 GiB guest with a 30-minute timeout. Of 261 packages with test files, 243 passed tests, 11 had no passing tests and seven needed follow-up. The 7,597 passes, two explicit failures and 325 skips count top-level events. Several timeouts ended a package without emitting a test failure event, so use the package table as well.
 
@@ -47,7 +53,7 @@ On Ubuntu QEMU 8.2.2, 19 of 20 sequential-consistency repetitions failed. With t
 
 ## QNX 8.0 x86-64 validation
 
-After the wake-pipe fix, the [full default suite](std-amd64-wakeup/summary.md) on patch `44d36fab` finished all 381 packages and recorded 7,849 passes, zero failures and 344 skips. The [runner hashes](std-amd64-wakeup/runner.sha256) and [options](std-amd64-wakeup/options.txt) identify the configuration.
+After the wake-pipe fix, the [full default suite](std-amd64-wakeup/summary.md) and [full pulse suite](std-amd64-pulse-final/summary.md) on patch `44d36fab` each finished all 381 packages and recorded 7,849 passes, zero failures and 344 skips. Compare the [default options](std-amd64-wakeup/options.txt) and [pulse options](std-amd64-pulse-final/options.txt). An earlier attempt lost its SSH connection during fixture setup before running tests. The fresh default run started from a rebooted guest.
 
 The [full pulse run](std-amd64-pulse/summary.md) used the same guest and patch as the default serial run below. Adding `GOQNX_TEST_TAGS=qnxpulse` produced the same 7,849 passes, zero failures and 344 skips. Compare the [pulse flags](std-amd64-pulse/options.txt) and [raw log digest](std-amd64-pulse/raw-log.sha256) with the [default flags](std-amd64/options.txt) and [digest](std-amd64/raw-log.sha256). The two runs cover the same packages and are counted separately.
 

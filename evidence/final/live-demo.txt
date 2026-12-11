@@ -1,0 +1,33 @@
+Go runtime on QNX · amd64
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+  Machine:                           Advanced Micro Devices X86-64
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/amd64)
+
+Go runtime on QNX · arm64
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+  Machine:                           AArch64
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/arm64)
+
+QNX message priority inheritance
+server thread 4 ran at priority 10 for "a client at priority 10"
+server thread 4 ran at priority 21 for "a client at priority 21"
+server thread 4 ran at priority 40 for "a client at priority 40"
+
+HTTP metrics from QNX
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== http ==
+bbd3bcfada1a89dd5879b69b23929d1709910fb85665163341c8fcababdf58af  out/show/amd64/http
+{"arch": "amd64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 18
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 166072

@@ -1,5 +1,9 @@
 # Go on QNX 8.0
 
+[**Judge’s guide**](docs/showcase.md) · [Live demo](docs/demo-script.md) · [Build it](docs/getting-started.md) · [Test reports](evidence/README.md)
+
+Download **go-qnx-evidence** from a [successful main build](https://github.com/krishnakumar-101/go-on-qnx/actions/workflows/verify.yml?query=branch%3Amain) and open the HTML file offline to search the test results and read the guest transcripts.
+
 **Build Go services for QNX 8.0 on x86-64 and ARM64. Cross-compile pure Go without the QNX SDP, run the toolchain on the target, and connect to real-time C code over native QNX message passing.**
 
 The same Go 1.27.5 toolchain targets `qnx/amd64` and `qnx/arm64`. The repository includes the patch against upstream Go, a Go package for QNX messaging and scheduling, and scripts to reproduce the guest runs.
@@ -9,7 +13,7 @@ GOOS=qnx GOARCH=amd64 CGO_ENABLED=0 work/go/bin/go build -o server ./cmd/server
 scp server qnx-target: && ssh qnx-target ./server                    # a native QNX executable
 ```
 
-**[ARM64 results](evidence/README.md#arm64)** · On QNX 8.0.0 under QEMU, four Go packages recorded 131 top-level passes, zero failures and two skips. A separate ordering check passed 20 of 20 repetitions with the [QEMU fix](docs/qemu.md#arm64-guest). The unmodified hey client received 80 HTTP 200 responses in 80 requests.
+**[ARM64 results](evidence/README.md#arm64)** · All seven packages that needed follow-up in the [380-package ARM64 sweep](evidence/std-arm64-parallel/summary.md) passed a [serial retest](evidence/std-arm64-fixed/summary.md) on QNX 8.0.0 under QEMU, with 1,168 top-level passes, zero failures and 134 skips. A separate ordering check passed 20 of 20 repetitions with the [QEMU fix](docs/qemu.md#arm64-guest).
 
 ## Why Go belongs next to a real-time loop
 
@@ -38,7 +42,7 @@ With the controller and gateway on one virtual CPU, raising the controller's pri
 
 ## Results
 
-The full x86-64 short suite on QNX 8.0.0 recorded **7,849 passes, zero failures and 344 skips per run** with both the [default poller](evidence/std-amd64/summary.md) and [QNX pulses](evidence/std-amd64-pulse/summary.md). All 381 packages had a terminal result in each run. Of those, 251 passed tests, ten had no passing tests and 120 had no test files. The [runner](docs/qemu.md#run-the-standard-library-suite) cross-builds the test binaries and stages fixtures and a native Go toolchain on the guest.
+The full x86-64 short suite on QNX 8.0.0 recorded **7,849 passes, zero failures and 344 skips per run** with both the [default poller](evidence/std-amd64-wakeup/summary.md) and [QNX pulses](evidence/std-amd64-pulse-final/summary.md). All 381 packages had a terminal result in each run. Of those, 251 passed tests, ten had no passing tests and 120 had no test files. The [runner](docs/qemu.md#run-the-standard-library-suite) cross-builds the test binaries and stages fixtures and a native Go toolchain on the guest.
 
 | Focused QNX 8.0 run | Packages passed | Tests passed | Failed | Skipped |
 | --- | ---: | ---: | ---: | ---: |
@@ -52,8 +56,8 @@ The three runs used patch `929d3c21`. The ARM64 port came later. [ARM64 guest re
 
 Beyond the standard library:
 
-- **Unmodified [`hey`](https://github.com/rakyll/hey) v0.1.4** runs on QNX against the sample HTTP server, with 80 of 80 requests returning 200 for each poller. [Default](evidence/hey-default.txt) · [Pulse](evidence/hey-pulse.txt).
-- **NATS server v2.15.3** with a [small downstream patch](patches/extra/nats-server-v2.15.3-qnx.patch) passes Core publish/subscribe, file-backed JetStream and `/varz` natively. [Transcript](evidence/nats-current.txt).
+- **Unmodified [`hey`](https://github.com/rakyll/hey) v0.1.4** received 80 HTTP 200 responses in each of [four runs](docs/showcase.md#does-it-run-real-applications) across two architectures and two pollers.
+- **NATS server v2.15.3** with a [downstream patch](patches/extra/nats-server-v2.15.3-qnx.patch) passes Core publish/subscribe, file-backed JetStream and `/varz` on [x86-64](evidence/final/nats-amd64.txt) and [ARM64](evidence/final/nats-arm64.txt).
 
 ## QNX-specific engineering
 

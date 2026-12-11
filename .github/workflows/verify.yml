@@ -29,6 +29,12 @@ jobs:
       - run: scripts/verify-host out/qnx-amd64
       - run: GOQNX_ARCH=arm64 scripts/verify-host out/qnx-arm64
       - run: python3 -m unittest discover -s tests
+      - run: python3 scripts/showcase
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-qnx-evidence
+          path: out/proof/Go-on-QNX.html
+          if-no-files-found: error
       - run: scripts/package-host
       - uses: actions/upload-artifact@v4
         with:

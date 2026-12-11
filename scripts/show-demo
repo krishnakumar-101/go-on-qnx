@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Rehearse the two-guest demo using only real guest output.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$root"
+unset GOQNX_VM_DIR GOQNX_VM_SSH_PORT GOQNX_VM_HTTP_PORT
+export GOQNX_SSH_CONNECT_TIMEOUT=${GOQNX_SSH_CONNECT_TIMEOUT:-60}
+case ${1:-run} in
+    prepare)
+        for arch in amd64 arm64; do
+            export GOQNX_ARCH=$arch
+            mkdir -p "out/show/$arch"
+            scripts/goqnx --arch "$arch" build -trimpath -o "out/show/$arch/runtime" ./smoke/runtime
+            scripts/qnx-vm up </dev/null
+        done
+        scripts/goqnx --arch amd64 --cgo build -trimpath -o out/show/amd64/priority ./examples/priority
+        scripts/goqnx --arch amd64 build -trimpath -o out/show/amd64/http ./smoke/http
+        ;;
+    run)
+        for arch in amd64 arm64; do
+            export GOQNX_ARCH=$arch
+            printf '\nGo runtime on QNX · %s\n' "$arch"
+            scripts/qnx-vm ssh uname -a </dev/null
+            readelf -hl "out/show/$arch/runtime" | grep -E 'Machine:|Requesting program interpreter'
+            scripts/qnx-vm run "out/show/$arch/runtime" </dev/null
+        done
+        export GOQNX_ARCH=amd64
+        printf '\nQNX message priority inheritance\n'
+        scripts/qnx-vm run out/show/amd64/priority </dev/null
+        printf '\nHTTP metrics from QNX\n'
+        GO_QNX_OUTPUT=out/show/amd64 scripts/verify-qnx http </dev/null
+        ;;
+    *) printf 'Usage: scripts/show-demo [prepare|run]\n' >&2; exit 2 ;;
+esac

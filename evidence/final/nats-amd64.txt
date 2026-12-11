@@ -1,0 +1,17 @@
+Source: NATS v2.15.3 (2a9066eb57ff4aa50d8e6a979bdfbd6a8b9db251), with downstream QNX patch
+Target: qnx/amd64; CGO_ENABLED=1; CC=qnx-cc
+Build flags: -mod=readonly -trimpath
+44d36fab33fc4f68ac6a88eb5391feeea13b81533995b6b67c97e5228fdebbfb  patches/0001-qnx-amd64.patch
+fbf1f258f3ea0dbe7ccd46be746da382fefe77460d1b2877ce2f0e3e3bec7ddd  patches/extra/nats-server-v2.15.3-qnx.patch
+github.com/nats-io/nats.go v1.55.0
+go version go1.27.5 linux/amd64
+c5d9fb1c6caaf9e4d6b3f2e20a9d7b5dadf9ed3405c246e84739c355b739fd68  proof-amd64/nats-server
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+3b317f4342a915d1f06b660ccc18948b33bf940db312f6c4982d34fec9d198d7  proof-amd64/nats-client
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+PASS Core NATS publish/subscribe on guest loopback
+PASS JetStream file-backed publish/read (sequence 1)
+PASS /varz: NATS 2.15.3, RSS=67190784 bytes, CPU=0.14%, JetStream memory=1185257472 bytes, storage=24284160 bytes
+PASS JetStream selected 75% of 1580343296 bytes of usable guest RAM

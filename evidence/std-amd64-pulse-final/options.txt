@@ -1,0 +1,3 @@
+Packages: std
+Flags: -short -tags=timetzdata,qnxpulse -json -count=1 -p=1 -timeout=20m -exec bash "<repo>/scripts/qnx-test-exec"
+Host GOMAXPROCS: 3
