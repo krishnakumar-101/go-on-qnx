@@ -17,6 +17,13 @@ An industrial controller may need a fast feedback loop, a network API, diagnosti
 
 The [servo example](examples/servo) runs a simulated axis at 1 kHz in C and exposes its commands, state and Prometheus metrics through a Go gateway. The verifier sends a target beyond the axis limit, checks that the controller clamps and settles it, and observes both events at the gateway. It also compares the controller's timing at equal and elevated priorities while HTTP traffic makes the gateway allocate and collect garbage. Each case includes an idle phase to show the effect of host scheduling on the QEMU guest. [Servo run](evidence/servo.txt).
 
+With the controller and gateway on one virtual CPU, raising the controller's priority reduced the share of steps more than 500 µs late. Each phase ran for 30 seconds. HTTP totals include all three loaded phases. Measure deadlines on your own hardware.
+
+| QNX 8.0 guest | Late at priority 10 | Late at priority 50 | Successful HTTP requests |
+| --- | ---: | ---: | ---: |
+| [x86-64](evidence/servo-long-amd64.txt) | 15.01% | 1.74% | 104,651 / 104,651 |
+| [ARM64](evidence/arm64/servo-long.txt) | 22.20% | 3.30% | 3,990 / 3,990 |
+
 ## What you get
 
 | | |

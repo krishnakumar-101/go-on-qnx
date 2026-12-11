@@ -1,0 +1,3 @@
+Packages: go/types net/http/cgi runtime
+Flags: -short -tags=timetzdata -json -count=1 -p=1 -timeout=20m -exec bash "<repo>/scripts/qnx-test-exec"
+Host GOMAXPROCS: 3

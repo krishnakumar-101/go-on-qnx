@@ -112,7 +112,8 @@ case $cmd in
         cd "$root"
         for tool in ssh ssh-keygen curl python3 flock readelf mkqnximage; do need "$tool"; done
         case $qnx_arch in
-            arm64) need qemu-system-aarch64 ;;
+            arm64) need qemu-system-aarch64
+                   export GOQNX_SSH_CONNECT_TIMEOUT=${GOQNX_SSH_CONNECT_TIMEOUT:-60} ;;
             amd64) need qemu-system-x86_64 ;;
         esac
         "$root/scripts/qnx-vm" up
