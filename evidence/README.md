@@ -2,7 +2,26 @@
 
 The [Go source pin](../upstream.env) and the SHA-256 of `patches/0001-qnx-amd64.patch` identify the code in each run. Results from different Go patches or pollers are independent. Only guest execution counts as native coverage; host bootstrap, cross-link checks and staged fixtures are prerequisites, not test results.
 
-## QNX 8.0 validation
+## ARM64
+
+The dual-target patch starts at [2d6089d](https://github.com/krishnakumar-101/go-on-qnx/commit/2d6089d736bedc6cfe07d40ddbe34995ca285295). Its SHA-256 is `b8dab670fbcbfa7236fbbd2cc2e6d6fe34554d4765a30d03c03733020c9985c4`. The ARM64 guests ran QNX 8.0.0 under QEMU on an x86-64 host. The logs omit local directory prefixes. [Reproduce the runs](../docs/qemu.md#arm64-guest).
+
+| Check | What ran |
+| --- | --- |
+| [Host build](arm64/host.txt) | `scripts/verify-host` built the standard library, Go tools and samples for ARM64 without the SDP. The host checked the ELF machine, runtime loader, TLS segment and libc dependency. |
+| [Guest programs](arm64/guest.txt) | SDK ABI probe, pure Go and SDK-linked smoke programs, HTTP and TCP with `qnxpulse`, nine QNX package tests and the priority example. The server handled clients at priorities 10, 21 and 40. |
+| [Guest toolchain](arm64/native-toolchain.txt) | On a separate ARM64 guest running stock QEMU 8.2.2, `scripts/verify-toolchain` staged Go sources and tools. The guest ran gofmt, vet, build, run and test with no C compiler installed. The sample test and the short suites for `strings`, `sort` and `container/heap` passed. |
+| [Go tests](arm64/stdlib.txt) | `scripts/verify-arm64` ran the short suites for `cmp`, `container/heap`, `sync/atomic` and `os/signal`, then repeated the two ordering tests ten times each. |
+| [Unmodified hey](arm64/hey.txt) | `scripts/verify-ecosystem` built hey v0.1.4 and ran it against the Go HTTP server on guest loopback. All 80 responses were HTTP 200. |
+| [x86-64 regression](arm64/amd64-regression.txt) | The same patch built and ran the SDK-linked samples and pulse networking checks on the x86-64 guest. |
+
+Two upstream tests skipped. `TestUnaligned64` requires a 32-bit target. `TestDetectNohup` requires `/usr/bin/nohup`, absent from the image. In a [separate check](arm64/sighup.txt) the guest shell ignored SIGHUP with `trap '' HUP` and executed the same signal test binary with `-test.run='^TestDetectNohup$' -check_sighup_ignored -test.v`. The child detected the inherited signal disposition. The original skip remains in the log.
+
+### Why the emulator matters
+
+On Ubuntu QEMU 8.2.2, 19 of 20 sequential-consistency repetitions failed. With the [upstream AArch64 ordering fix](https://github.com/qemu/qemu/commit/9567b4d2c38cf9a44bdcda39163c01d7dc23bd55) backported to QEMU 8.2.2, all 20 passed. The [comparison](arm64/ordering.txt) uses the same `atomic.test` SHA-256, QNX disk and two virtual CPUs. The guest program and ordering assertions were unchanged. The guest programs, four cross-built short suites and hey above ran on the corrected emulator.
+
+## QNX 8.0 x86-64 validation
 
 Patch `929d3c21…` passed three focused runs on QNX 8.0 x86-64. Patch `c982d941` changes only comments in Go source and the Perl syscall generator. Its QNX 8.0 smoke run covered hello, file operations, process execution, signals and HTTP. [Guest output](qnx8-comment-smoke.txt). The archived runs retain their original hashes.
 

@@ -1,8 +1,8 @@
 # Run the port in QNX 8.0 under QEMU
 
-Building pure-Go QNX executables needs only the patched Go toolchain ([README](../README.md#build-and-run)). Everything on this page runs them, or builds cgo programs, and needs a licensed QNX SDP 8.0 on Linux x86-64 or Ubuntu under WSL2, with QEMU for x86-64, OpenSSH and Python 3. The host must be able to run `mkqnximage`. An existing QNX 8.0 machine reachable over SSH also works.
+Building pure-Go QNX executables needs only the patched Go toolchain ([README](../README.md#build-and-run)). Everything on this page runs them, or builds cgo programs, and needs a licensed QNX SDP 8.0 on Linux x86-64 or Ubuntu under WSL2, with QEMU for the chosen guest architecture, OpenSSH and Python 3. The host must be able to run `mkqnximage`. An existing QNX 8.0 machine reachable over SSH also works.
 
-## Start a local QEMU guest
+## Start a local x86-64 QEMU guest
 
 ```sh
 source ~/qnx800/qnxsdp-env.sh
@@ -13,6 +13,46 @@ scripts/qnx-vm status
 The first run builds a QNX disk and boot image with `mkqnximage` and creates a dedicated SSH key. The tool keeps its state in `${XDG_CACHE_HOME:-$HOME/.cache}/go-on-qnx/guest`. It uses KVM when accessible and software emulation otherwise. Host loopback ports 12222 and 18080 forward to guest SSH and port 8080. Set `GOQNX_SDP`, `GOQNX_VM_DIR`, `GOQNX_VM_SSH_PORT`, or `GOQNX_VM_HTTP_PORT` to override the defaults. Use `GOQNX_VM_HTTP_PORT=none` to disable the HTTP forward. Use the same VM directory for subsequent commands.
 
 If the guest's stock OpenSSH configuration fails to start, the tool can use its local serial console to start key-only SSH. Inspect `boot.log` in the VM directory for boot failures. QNX installations with OpenSSH 10.4p1 and an older image generator may require the `sshd-auth` image snippet, which the tool adds. [QNX image generator reference](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkqnximage.html) · [QNX OpenSSH release notes](https://qnx.com/developers/docs/relnotes8.0/com.qnx.doc.release_notes/topic/8.0.5_prod_release_notes/8.0.5_networking.html)
+
+## ARM64 guest
+
+Install `qemu-system-aarch64` on the Linux host. In QNX Software Center select the SDP 8.0 AArch64 runtime and compiler, QEMU Virtualization Drivers (Startup), Virtualization Drivers (Block), and the VirtIO network driver. The launcher checks for `startup-qemu-virt`, `devb-virtio`, and `devs-vtnet_mmio.so`. A guest that reaches the kernel and stops before mounting its disk needs the block driver in its boot image.
+
+Use a QEMU build containing [the AArch64 store-release ordering fix](https://github.com/qemu/qemu/commit/9567b4d2c38cf9a44bdcda39163c01d7dc23bd55). On an x86 host, older multithreaded TCG builds can reorder an ARM64 release store and a subsequent acquire load. This breaks Go's sequentially consistent atomics even when ordinary smoke programs work. See [QEMU issue 4872](https://gitlab.com/qemu-project/qemu/-/issues/4872).
+
+Run `scripts/build-host` once for both targets. In a fresh shell at the repository root, run
+
+```sh
+export GOQNX_ARCH=arm64 GOQNX_SSH_CONNECT_TIMEOUT=30
+scripts/verify-host out/qnx-arm64
+source ~/qnx800/qnxsdp-env.sh
+scripts/qnx-vm up
+scripts/qnx-vm status                    # QEMU_virt aarch64le
+GO_QNX_OUTPUT=out/qnx-arm64 scripts/verify-qnx hello runtime os http netpoll
+export GO_QNX_OUTPUT="$PWD/out/arm64"
+scripts/build-qnx hello runtime os http netpoll
+scripts/verify-qnx hello runtime os http netpoll
+GOQNX_BUILD_TAGS=qnxpulse GO_QNX_OUTPUT=out/arm64-pulse scripts/build-qnx http netpoll
+GO_QNX_OUTPUT=out/arm64-pulse scripts/verify-qnx http netpoll
+scripts/verify-package
+scripts/verify-arm64
+scripts/verify-ecosystem                 # unmodified hey on guest loopback
+scripts/verify-toolchain                 # cold native build, allow time under emulation
+scripts/qnx-vm down
+```
+
+The ARM64 launcher uses QEMU’s Cortex-A57 CPU with software emulation and VirtIO MMIO devices. It uses `guest-arm64` under the same cache root, SSH port 12272 and HTTP port 18082. Keep `GOQNX_ARCH=arm64` set for all guest commands. Unset any overrides pointing to an x86-64 guest first. For direct Go commands use `GOOS=qnx GOARCH=arm64`. For cgo, set `CGO_ENABLED=1` and put `scripts` on your PATH with `CC=qnx-cc`.
+
+The ordering check requires at least two virtual CPUs. If it fails, stop the guest, put a corrected `qemu-system-aarch64` first on PATH, then start the guest again. A running VM keeps its original emulator. The recorded comparison used QEMU v8.2.2 with the two AArch64 post-store barriers from the linked commit backported to `target/arm/tcg/translate-a64.c`. To build that configuration from a clean QEMU v8.2.2 checkout with the QEMU build dependencies installed, run
+
+```sh
+curl -fsSL https://github.com/qemu/qemu/commit/9567b4d2c38cf9a44bdcda39163c01d7dc23bd55.patch -o release.patch
+git apply --include=target/arm/tcg/translate-a64.c release.patch
+mkdir build-arm64 && cd build-arm64
+../configure --target-list=aarch64-softmmu --enable-slirp --disable-docs
+ninja qemu-system-aarch64
+export PATH="$PWD:$PATH"
+```
 
 ## Run a QNX binary
 
@@ -120,4 +160,4 @@ The verifier archives the pinned commit and applies [the NATS patch](../patches/
 
 ## Continuous integration
 
-The [workflow](../.github/workflows/verify.yml) builds the patched toolchain on a GitHub-hosted runner, links QNX executables for the samples and for the Go toolchain with it, checks their ELF headers, and uploads them as the `qnx-amd64-executables` artifact. It needs no license. It does not run them: a hosted runner has no QNX guest. The optional manual job links the cgo programs on a self-hosted runner that has the SDP; do not expose such a runner to untrusted pull requests.
+The [workflow](../.github/workflows/verify.yml) builds the patched toolchain on a GitHub-hosted runner, links QNX executables for the samples and for the Go toolchain with it, checks their ELF headers, and uploads them as `qnx-amd64-executables` and `qnx-arm64-executables`. It needs no license. It does not run them: a hosted runner has no QNX guest. The optional manual job links the cgo programs on a self-hosted runner that has the SDP; do not expose such a runner to untrusted pull requests.

@@ -7,11 +7,12 @@ Category: **Open-Source Contribution & Ports**.
 | Repository | https://github.com/krishnakumar-101/go-on-qnx |
 | Upstream project | https://go.googlesource.com/go (mirror: https://github.com/golang/go) |
 | Go proposal (closed as not planned) | https://github.com/golang/go/issues/83946 |
+| ARM64 implementation PR | https://github.com/krishnakumar-101/go-on-qnx/pull/9 |
 | Project implementation PR | https://github.com/krishnakumar-101/go-on-qnx/pull/7 |
 | Codelab | https://github.com/krishnakumar-101/go-on-qnx/blob/main/docs/codelabs/go-on-qnx-8.md |
 | Codelab contribution | https://github.com/qnx/codelabs/pull/122 |
 | Video | Public YouTube URL to add after recording |
-| QNX version, target, toolchain | QNX OS 8.0.0, x86-64 under QEMU; Go 1.27.5 with this port; QNX SDP 8.0 GCC 12.2 (`qcc`) for cgo |
+| QNX version, target, toolchain | QNX OS 8.0.0, x86-64 and ARM64 under QEMU; Go 1.27.5 with this port; QNX SDP 8.0 GCC 12.2 (`qcc`) for cgo |
 
 ## Short description
 
@@ -21,13 +22,13 @@ Go for QNX 8.0: cross-compile with `GOOS=qnx` and no SDP, run the Go toolchain o
 
 **The problem.** Industrial controllers need network APIs, updates and diagnostics alongside time-sensitive control loops. The port lets QNX teams write those services in Go and connect them to their existing C code through the QNX kernel.
 
-**What this is.** A port of Go 1.27.5 to QNX OS 8.0 on x86-64, delivered as a patch against upstream Go with its build scripts, tests and results, plus a Go package for QNX's native primitives.
+**What this is.** A port of Go 1.27.5 to QNX OS 8.0 on x86-64 and ARM64, delivered as a patch against upstream Go with its build scripts, tests and results, plus a Go package for QNX's native primitives.
 
 - **`GOOS=qnx` without the SDP.** Go's own linker writes QNX executables. The entry point does what the SDK's `crt1.o` does, calling `_init_libc` so that thread-local storage exists. A GitHub-hosted runner builds real QNX binaries on every push.
 - **Go on QNX.** `go build`, `go run`, `go vet` and `go test` run on the target, which has no C compiler.
 - **Package `qnx`.** `MsgSend`, `MsgReceive`, `MsgReply`, pulses, `name_attach` and `name_open`, kernel timers, thread priorities, `mlockall`, `ClockCycles`. A Go server inherits its client's priority, and a test measures it.
 - **A QNX-native poller.** `-tags=qnxpulse` uses `ionotify()` and a pulse channel in place of `poll()`.
-- **Go's test suite, natively.** Three overlapping runs on patch `929d3c21` passed 786 default regression tests, 543 default compatibility tests and 951 pulse tests, with zero failures in each run. The pulse run includes 249 `os` cases and 396 HTTP/2 cases. The [evidence index](../evidence/README.md) includes patch hashes, raw test events, and the reproduced list of 78 earlier `os` failures.
+- **Go's test suite, natively.** Three overlapping x86-64 runs on patch `929d3c21` passed 786 default regression tests, 543 default compatibility tests and 951 pulse tests, with zero failures in each run. The pulse run includes 249 `os` cases and 396 HTTP/2 cases. The [evidence index](../evidence/README.md) includes patch hashes, raw test events, and the reproduced list of 78 earlier `os` failures.
 
 **Why QNX.** The servo example runs a 1 kHz C controller and a Go gateway that serves HTTP and Prometheus metrics. The gateway sends commands using synchronous QNX messages and receives clamp and settle events as pulses. The verifier exercises both directions while generating HTTP load and garbage collection. It also compares the controller's timing at equal and elevated scheduling priorities on a shared virtual CPU. The demo shows how QNX can prioritize deadline-sensitive C code while Go handles network-facing work.
 
@@ -35,7 +36,7 @@ Go for QNX 8.0: cross-compile with `GOOS=qnx` and no SDP, run the Go toolchain o
 
 **Prior work.** The port builds on XIAZY/go-qnx, an earlier port for QNX Neutrino and BlackBerry 10, and on Go's OpenBSD and AIX ports. [docs/provenance.md](provenance.md) accounts for it file by file.
 
-**What is next.** Bring up a QNX ARM64 test target, complete the ARM64 runtime and linker work, and work through the Go project’s port and builder requirements.
+**What is next.** Extend [ARM64 guest coverage](../evidence/README.md#arm64) to physical boards and work through the Go project’s port and builder requirements.
 
 ## How the project uses QNX
 
@@ -43,12 +44,12 @@ For reviewers verifying the connection to QNX 8.0:
 
 | What | Where |
 | --- | --- |
-| QNX startup, ELF thread-local storage, libc trampolines, signals, memory | `src/runtime/*_qnx*` in [the patch](../patches/0001-qnx-amd64.patch): `rt0_qnx_amd64.s`, `sys_qnx_amd64.s`, `os_qnx.go`, `signal_qnx_amd64.go` |
+| QNX startup, ELF thread-local storage, libc trampolines, signals, memory | `src/runtime/*_qnx*` in [the patch](../patches/0001-qnx-amd64.patch): `rt0_qnx_*.s`, `sys_qnx_*.s`, `os_qnx.go`, `signal_qnx_*.go` |
 | `ionotify`, `MsgReceivePulse`, `ChannelCreate`, `MsgRegisterEvent`, `TimerTimeout` | `src/runtime/netpoll_pulse_qnx.go`, `src/runtime/cgo/gcc_netpoll_qnx.c` |
 | Per-thread CPU-time timers with `SIGEV_SIGNAL_THREAD` | `setThreadCPUProfiler` in `src/runtime/os_qnx.go` |
 | `spawn()` with an explicit descriptor map; `fork`/`execve` | `src/syscall/exec_qnx.go` |
-| QNX program loader and `PT_TLS` written by Go's linker | `src/cmd/link/internal/ld/elf.go`, `src/cmd/link/internal/amd64/obj.go` |
-| Constants and structures generated from SDP 8.0 headers | `src/syscall/mkqnx.sh`, `src/syscall/z*_qnx_amd64.go`, [sdk/runtime-abi.go](../sdk/runtime-abi.go) |
+| QNX program loader and `PT_TLS` written by Go's linker | `src/cmd/link/internal/ld/elf.go`, `src/cmd/link/internal/amd64/obj.go`, `src/cmd/link/internal/arm64/obj.go` |
+| Constants and structures generated from SDP 8.0 headers | `src/syscall/mkqnx.sh`, `src/syscall/z*_qnx_*.go`, [sdk/runtime-abi.go](../sdk/runtime-abi.go) |
 | `MsgSend`, `MsgReceive`, `MsgReply`, `MsgSendPulse`, `name_attach`, `name_open`, `timer_create`, `pthread_setschedparam`, `mlockall`, `ClockCycles` from Go | [qnx/](../qnx) |
 | A QNX resource-manager-style C server with a priority-inheriting mutex, and its Go client | [examples/servo/servoctl.c](../examples/servo/servoctl.c), [examples/servo/gateway](../examples/servo/gateway) |
 | QNX image built with `mkqnximage`, booted in QEMU | [scripts/qnx-vm](../scripts/qnx-vm) |

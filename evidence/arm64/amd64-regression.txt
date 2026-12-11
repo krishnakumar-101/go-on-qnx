@@ -1,0 +1,60 @@
+b8dab670fbcbfa7236fbbd2cc2e6d6fe34554d4765a30d03c03733020c9985c4  patches/0001-qnx-amd64.patch
+Already current: go/src/runtime/defs_qnx_amd64.go
+Built regression-amd64/hello
+Built regression-amd64/runtime
+Built regression-amd64/os
+Built regression-amd64/http
+Built regression-amd64/netpoll
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== hello ==
+9ec221bc04b1edb168a6d9ab6924215f914090fb4d4e287c85c2b963fac01dec  regression-amd64/hello
+Hello from Go on QNX
+
+== runtime ==
+e7bc8e8bc7fb1828aca075614962bfe51ed59eef4dfb74193a56dd87122f9296  regression-amd64/runtime
+PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/amd64)
+
+== os ==
+40ef9348d04aae03806b56636ebfb5b649af8484ff6088a10e044efa8e80900a  regression-amd64/os
+PASS temporary file, environment, os/exec and SIGUSR1
+
+== http ==
+7a8aeee1eba8d7b2aeba797e253470a09d49b42c0ae468a0c8eb1f766c1f9332  regression-amd64/http
+{"arch": "amd64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 18
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 181528
+
+== netpoll ==
+abc045b710948b22948f2a4abb0f355259433efa1c7fbe48d95ad17664a24712  regression-amd64/netpoll
+PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse
+Already current: go/src/runtime/defs_qnx_amd64.go
+Built regression-pulse/http
+Built regression-pulse/netpoll
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== http ==
+f8308df2b410e4c307c2d26726985d3f809be0aa683839199d82dcc1685bc589  regression-pulse/http
+{"arch": "amd64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 18
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 177128
+
+== netpoll ==
+eb75d3bb43791ffa42afcfb6de0fef838b3a9815122621df3a124785f36f2a92  regression-pulse/netpoll
+PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse

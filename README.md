@@ -1,13 +1,15 @@
 # Go on QNX 8.0
 
-**Build Go services for QNX 8.0 on x86-64. Cross-compile pure Go without the QNX SDP, run the toolchain on the target, and connect to real-time C code over native QNX message passing.**
+**Build Go services for QNX 8.0 on x86-64 and ARM64. Cross-compile pure Go without the QNX SDP, run the toolchain on the target, and connect to real-time C code over native QNX message passing.**
 
-This repository ports Go 1.27.5 to QNX OS 8.0 on x86-64 and adds a Go package for the QNX primitives that make the system real-time. It contains the port as a patch against upstream Go, the scripts that build and test it, and the recorded results of running Go's own test suite natively on a QNX 8.0 guest.
+The same Go 1.27.5 toolchain targets `qnx/amd64` and `qnx/arm64`. The repository includes the patch against upstream Go, a Go package for QNX messaging and scheduling, and scripts to reproduce the guest runs.
 
 ```sh
 GOOS=qnx GOARCH=amd64 CGO_ENABLED=0 work/go/bin/go build -o server ./cmd/server
 scp server qnx-target: && ssh qnx-target ./server                    # a native QNX executable
 ```
+
+**[ARM64 results](evidence/README.md#arm64)** · On QNX 8.0.0 under QEMU, four Go packages recorded 131 top-level passes, zero failures and two skips. A separate ordering check passed 20 of 20 repetitions with the [QEMU fix](docs/qemu.md#arm64-guest). The unmodified hey client received 80 HTTP 200 responses in 80 requests.
 
 ## Why Go belongs next to a real-time loop
 
@@ -19,7 +21,7 @@ The [servo example](examples/servo) runs a simulated axis at 1 kHz in C and expo
 
 | | |
 | --- | --- |
-| **A Go toolchain for QNX 8.0** | Compiler, linker, runtime and standard library for `qnx/amd64`. [The patch](patches/0001-qnx-amd64.patch) applies to upstream Go at the commit pinned in [upstream.env](upstream.env). |
+| **A Go toolchain for QNX 8.0** | Compiler, linker, runtime and standard library for `qnx/amd64` and `qnx/arm64`. [The patch](patches/0001-qnx-amd64.patch) applies to upstream Go at the commit pinned in [upstream.env](upstream.env). |
 | **No SDP needed for pure Go** | Go's linker writes QNX executables itself. A GitHub-hosted runner [builds them on every push](.github/workflows/verify.yml) and publishes them as an artifact. |
 | **Go running on QNX** | `go build`, `go run`, `go vet` and `go test` work on the target, with no C compiler there. [Transcript](evidence/native-toolchain.txt). |
 | **cgo with `qcc`** | With the SDP installed, cgo programs link through `qcc` as usual. |
@@ -39,7 +41,7 @@ Go's standard-library tests (`go test -short std`) were cross-built and run nati
 
 These runs overlap. Both pollers passed 249 `os` tests after an earlier baseline reproduced 78 failures. The pulse run also passed 396 HTTP/2 tests. The [baseline event log](evidence/std-default/os-reproduction/results.jsonl.gz) contains the complete failure list and the individual subtest diagnostics.
 
-The three runs used patch `929d3c21`. Subsequent changes to the Go patch only updated comments. [How the runs were made and what each file is](evidence/README.md).
+The three runs used patch `929d3c21`. The ARM64 port came later. [ARM64 guest results](evidence/README.md#arm64) are tracked separately. [How the runs were made and what each file is](evidence/README.md).
 
 Beyond the standard library:
 
@@ -63,7 +65,8 @@ You need Linux x86-64 (or Ubuntu under WSL2) with Git, Python 3, binutils and a 
 
 ```sh
 scripts/build-host                 # fetch Go 1.27.5 at the pinned commit, apply the patch, build
-scripts/verify-host out/qnx        # link QNX executables for the samples and the Go toolchain
+scripts/verify-host out/qnx        # x86-64 samples and Go tools
+GOQNX_ARCH=arm64 scripts/verify-host out/qnx-arm64
 ```
 
 That is all a pure-Go program needs. To build your own:
@@ -73,7 +76,9 @@ export PATH="$PWD/work/go/bin:$PATH"
 GOOS=qnx GOARCH=amd64 CGO_ENABLED=0 go build -o my-program ./cmd/my-program
 ```
 
-To run on QNX 8.0 under QEMU, and to build cgo programs, install [QNX SDP 8.0](https://qnx.software/en/developers/get-started/qnx-everywhere) (free for non-commercial use), with its x86-64 GCC 12.2 toolchain, QEMU for x86-64 and OpenSSH:
+For ARM64, use `GOARCH=arm64` and follow the [AArch64 guest instructions](docs/qemu.md#arm64-guest). The original patch filename covers both targets.
+
+To run on QNX 8.0 under x86-64 QEMU, and to build cgo programs, install [QNX SDP 8.0](https://qnx.software/en/developers/get-started/qnx-everywhere) (free for non-commercial use), with its x86-64 GCC 12.2 toolchain, QEMU for x86-64 and OpenSSH:
 
 ```sh
 source ~/qnx800/qnxsdp-env.sh
@@ -88,12 +93,12 @@ bash scripts/verify-std            # Go's standard-library tests, natively
 
 ## Scope
 
-- **QNX OS 8.0 on x86-64.** The tested deployment target is x86-64 under QEMU. ARM64 needs a separate runtime and linker port, plus a bootable QNX ARM64 target.
+- **QNX OS 8.0 on x86-64 and ARM64.** Both targets run under QEMU. The servo timing measurements and the three standard-library runs above are specific to x86-64. Physical boards remain untested.
 - **`os.Root`** detects a rebound directory name but cannot exclude one rebound between its check and the operation; QNX has no descriptor-relative lookup. See [the note](docs/qnx-behaviour.md#a-directory-descriptor-stands-for-a-name).
 - The port is maintained downstream. The Go project closed [golang/go#83946](https://github.com/golang/go/issues/83946) as not planned. [Maintainer and builder requirements](docs/upstream-proposal.md) remain open.
 
 ## Prior work and license
 
-This QNX 8.0 x86-64 port builds on [XIAZY/go-qnx](https://github.com/XIAZY/go-qnx/tree/b390164129b49f29ddc3daccf17c426d413a2073) and Go's OpenBSD and AIX ports. The [provenance report](docs/provenance.md) identifies inherited designs, QNX 8.0 changes, and measured source overlap by file.
+This QNX 8.0 port builds on [XIAZY/go-qnx](https://github.com/XIAZY/go-qnx/tree/b390164129b49f29ddc3daccf17c426d413a2073) and Go's OpenBSD and AIX ports. The [provenance report](docs/provenance.md) identifies inherited designs, QNX 8.0 changes, and measured source overlap by file.
 
 Go's [BSD license](LICENSE) and [patent grant](PATENTS) apply.
