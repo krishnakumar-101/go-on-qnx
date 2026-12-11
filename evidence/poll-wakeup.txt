@@ -1,0 +1,24 @@
+Before (7102d824), every odd wake-pipe write returns EINTR
+GOQNX_ARCH=amd64 scripts/verify-poll-wakeup
+7056ff8d043f02823dfd0cc6c35997bfafb3d6239317ce96819b99d980158b59  probe
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+injected wake-pipe EINTR
+exit 137 (guest timeout -s KILL 12)
+GOQNX_ARCH=arm64 scripts/verify-poll-wakeup
+ea77cedfa5b4023246ef678cf0c1404a0d068ee93e95ff3a7c246270b73654df  probe
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+injected wake-pipe EINTR
+exit 137 (guest timeout -s KILL 12)
+After (44d36fab), same probe and injection
+GOQNX_ARCH=amd64 scripts/verify-poll-wakeup
+38cc0fce4e8ccc74462c4a766b9dc48fce1d3adfa17c2237ebf2252a4050b2e0  probe
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+injected wake-pipe EINTR
+PASS 100 pipe deadlines with TCP accept pending qnx amd64
+exit 0
+GOQNX_ARCH=arm64 scripts/verify-poll-wakeup
+bd7493f4153a6318d19a428e7a9102e2a3ee12c3e1ebe8a4fb1a67ce6f8ea1bb  probe
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+injected wake-pipe EINTR
+PASS 100 pipe deadlines with TCP accept pending qnx arm64
+exit 0

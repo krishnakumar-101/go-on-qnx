@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Export only named top-level test outcomes from one verified Go JSON stream."""
+import collections
+import gzip
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+if len(sys.argv) != 3:
+    raise SystemExit("Usage: scripts/export-outcomes results.jsonl evidence/run-directory")
+src, dest = map(Path, sys.argv[1:])
+expected = (dest / "raw-log.sha256").read_text().split()[0]
+digest = hashlib.sha256()
+rows = []
+counts = collections.defaultdict(collections.Counter)
+with src.open("rb") as stream:
+    for line in stream:
+        digest.update(line)
+        event = json.loads(line)
+        name, action = event.get("Test", ""), event["Action"]
+        if not name or "/" in name or action not in {"pass", "fail", "skip"}:
+            continue
+        pkg = event["Package"]
+        if not re.fullmatch(r"[\w./-]+", pkg) or not re.fullmatch(r"\w+", name):
+            raise ValueError("Unexpected test or package name")
+        elapsed = float(event.get("Elapsed", 0))
+        rows.append(f"{pkg}\t{name}\t{action}\t{elapsed:.3f}\n")
+        counts[pkg][action] += 1
+if digest.hexdigest() != expected:
+    raise ValueError("Event stream does not match the archived digest")
+for line in (dest / "summary.md").read_text(encoding="utf-8").splitlines():
+    if line.startswith("| " + chr(96)):
+        fields = [part.strip().strip(chr(96)) for part in line.strip("|").split("|")]
+        actual = counts.pop(fields[0], collections.Counter())
+        if [actual[k] for k in ("pass", "fail", "skip")] != list(map(int, fields[2:5])):
+            raise ValueError("Event counts do not match the report for " + fields[0])
+if counts:
+    raise ValueError("Unlisted packages in event stream")
+body = "package\ttest\toutcome\telapsed_seconds\n" + "".join(rows)
+with (dest / "outcomes.tsv.gz").open("wb") as handle:
+    with gzip.GzipFile(filename="", mode="wb", fileobj=handle, mtime=0) as stream:
+        stream.write(body.encode())
+print(dest.name, len(rows), "top-level outcomes checked")

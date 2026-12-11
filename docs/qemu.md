@@ -93,7 +93,9 @@ scripts/verify-package             # package qnx's tests, natively
 scripts/verify-servo               # C controller + Go gateway, with timing tables
 ```
 
-`verify-servo` builds `examples/servo/servoctl.c` with `qcc` and the gateway and load generator with Go, starts them on the guest, and measures the control loop's wake-up lateness with the gateway idle and loaded. It runs three cases: everything bound to CPU 0 with the control thread at priority 50, the same at priority 10, and all CPUs with the gateway's Go watchdog thread at priority 40. Set `GOQNX_SERVO_SECONDS` to change the 10 seconds per phase. The guest should have at least two CPUs.
+`verify-servo` builds `examples/servo/servoctl.c` with `qcc` and the gateway and load generator with Go, starts them on the guest, and measures the control loop's wake-up lateness with the gateway idle and loaded. It runs three cases: everything bound to CPU 0 with the control thread at priority 50, the same at priority 10, and all CPUs with the gateway's watchdog waiting at priority 40. Set `GOQNX_SERVO_SECONDS` to change the 10 seconds per phase. The guest should have at least two CPUs.
+
+The watchdog uses `Ticker.WaitFIFO` for the priority-40 case. It raises the waiting thread’s priority in native code, samples the clock and observed priority after the pulse, then restores the previous schedule before returning to Go. The reported timestamp measures the native wake-up. Go bookkeeping and garbage collection run at normal priority.
 
 The [summary script](../scripts/summarize-servo) checks that the controller clamps and settles the target, that the gateway receives both pulses, and that the elevated-priority controller has a lower late-step rate under the same type of load. The idle rows make host scheduling jitter visible. Use the timings to compare the example's configurations on the test machine.
 
@@ -114,7 +116,8 @@ export GOQNX_VM_DIR="$HOME/.cache/go-on-qnx/std-guest"
 export GOQNX_VM_SSH_PORT=12232 GOQNX_VM_HTTP_PORT=none
 export GOQNX_VM_DATA_MB=3072 GOQNX_VM_MEM_MB=3072 GOQNX_VM_CPUS=2
 scripts/qnx-vm up
-GOMAXPROCS=4 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TIMEOUT=12m bash scripts/verify-std
+GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 bash scripts/verify-std
+GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TAGS=qnxpulse bash scripts/verify-std
 ```
 
 The disk-size options apply when the image is first built; the script does not resize an existing guest. Use the complete GOROOT produced by `scripts/build-host`, including `src/time/tzdata/zzipdata.go` for `-tags=timetzdata`.
@@ -132,7 +135,7 @@ Options:
 - `GOQNX_TEST_TAGS=qnxpulse` selects the `ionotify()` poller.
 - `GOQNX_CGO_ENABLED=0` tests executables linked by Go, without cgo.
 - `GOQNX_TEST_PARALLEL` sets how many packages build or run at once (default 1). A 1.5 GB guest exhausted memory when runtime subprocesses and on-target compiler jobs overlapped.
-- `GOQNX_TEST_TIMEOUT` is the per-package timeout (default `10m`).
+- `GOQNX_TEST_TIMEOUT` sets the per-package timeout. Defaults are `20m` for x86-64 and `100m` for ARM64. On software-emulated ARM64, source import alone exceeded 30 minutes with concurrent packages. Keep the default single-package setting for the full run.
 
 The report distinguishes native failures (including on-target timeouts), build failures, runner failures (such as a host watchdog or SSH failure), packages where no test passed, packages with no test files, and missing results. It counts top-level tests, examples and fuzz seed drivers; subtests roll up into their parents. A failed or incomplete run returns nonzero. The evidence directory (`out/std-*` by default) holds the manifest, raw JSON, stderr, target, version, patch and runner hashes, flags and exit status; run `sha256sum -c SHA256SUMS` there to check them. The recorded runs are described in [evidence/README.md](../evidence/README.md).
 

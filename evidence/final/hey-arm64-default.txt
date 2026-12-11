@@ -1,0 +1,69 @@
+Source: github.com/rakyll/hey@v0.1.4 (unmodified)
+Target: qnx/arm64; CGO_ENABLED=1; CC=qnx-cc
+Build flags: -tags=<none> -mod=readonly -trimpath
+44d36fab33fc4f68ac6a88eb5391feeea13b81533995b6b67c97e5228fdebbfb  patches/0001-qnx-amd64.patch
+Module checksum: h1:hhc8GIqHN4+rPFZvkM9lkCQGi7da0sINM83xxpFkbPA=
+go version go1.27.5 linux/amd64
+Already current: fixed/src/runtime/defs_qnx_arm64.go
+Built proof-arm64/default/http
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+
+== http ==
+6e5c637cba1db538c63a329fe7a34903d5a865cdda1f2c51fa393fd62933583e  proof-arm64/default/http
+{"arch": "arm64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 17
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 171072
+
+== hey on guest loopback ==
+0419e09e08ebc6675a9fe237d6ff99ec68114fbc183bb8fad8a52618ab5fbb16  proof-arm64/default/hey
+
+Summary:
+  Total:	0.6164 secs
+  Slowest:	0.1881 secs
+  Fastest:	0.0156 secs
+  Average:	0.0570 secs
+  Requests/sec:	129.7806
+
+  Total data:	3520 bytes
+  Size/request:	44 bytes
+
+Response time histogram:
+  0.016 [1]	|■
+  0.033 [13]	|■■■■■■■■■■■■
+  0.050 [42]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.067 [8]	|■■■■■■■■
+  0.085 [4]	|■■■■
+  0.102 [4]	|■■■■
+  0.119 [0]	|
+  0.136 [1]	|■
+  0.154 [3]	|■■■
+  0.171 [1]	|■
+  0.188 [3]	|■■■
+
+
+Latency distribution:
+  10% in 0.0291 secs
+  25% in 0.0376 secs
+  50% in 0.0440 secs
+  75% in 0.0543 secs
+  90% in 0.1331 secs
+  95% in 0.1706 secs
+  0% in 0.0000 secs
+
+Details (average, fastest, slowest):
+  DNS+dialup:	0.0081 secs, 0.0156 secs, 0.1881 secs
+  DNS-lookup:	0.0000 secs, 0.0000 secs, 0.0000 secs
+  req write:	0.0012 secs, 0.0001 secs, 0.0195 secs
+  resp wait:	0.0422 secs, 0.0121 secs, 0.1052 secs
+  resp read:	0.0039 secs, 0.0010 secs, 0.0235 secs
+
+Status code distribution:
+  [200]	80 responses

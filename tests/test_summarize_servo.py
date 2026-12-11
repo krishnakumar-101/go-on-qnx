@@ -53,6 +53,18 @@ class SummarizeServoTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("too little interference", result.stdout)
 
+    def test_invalid_load_fails(self):
+        with tempfile.TemporaryDirectory() as work:
+            self.write_run(Path(work), {("p10", "load"): 60}, 0)
+            for report in ("0 requests in 2s, 0 failed", "100 requests in 2s, 1 failed",
+                           "100 requests in 1s, 0 failed", ""):
+                with self.subTest(report=report):
+                    (Path(work) / "smp-load.txt").write_text(report)
+                    result = subprocess.run([sys.executable, str(SCRIPT), work, str(SECONDS)],
+                                            text=True, capture_output=True, check=False)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn("failed HTTP load", result.stdout)
+
     def test_host_jitter_is_reported(self):
         result = self.run_summary({("p50", "load"): 40, ("p10", "load"): 400})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

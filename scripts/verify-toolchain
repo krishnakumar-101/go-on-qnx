@@ -39,7 +39,7 @@ mkdir -p "$stage/bin" "$stage/pkg/tool/qnx_${qnx_arch}"
     cd -- "$goroot/src"
     export GOOS=qnx GOARCH=$qnx_arch CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=
     "$go_bin" build -trimpath -o "$stage/bin/" cmd/go cmd/gofmt
-    "$go_bin" build -trimpath -o "$stage/pkg/tool/qnx_${qnx_arch}/" cmd/asm cmd/cgo cmd/compile cmd/link cmd/vet cmd/covdata
+    "$go_bin" build -trimpath -o "$stage/pkg/tool/qnx_${qnx_arch}/" cmd/asm cmd/cgo cmd/compile cmd/dist cmd/link cmd/vet cmd/covdata
 )
 cp -r "$goroot/pkg/include" "$stage/pkg/"
 LC_ALL=C readelf -l "$stage/bin/go" | grep 'program interpreter'
@@ -114,6 +114,7 @@ on_guest() {
 on_guest 'which qcc gcc cc || echo "no C compiler on the target"'
 on_guest go version
 on_guest go env GOOS GOARCH GOHOSTOS CGO_ENABLED
+on_guest "go tool dist list -broken > targets && grep -Fx qnx/$qnx_arch targets"
 on_guest gofmt -l .
 on_guest go vet .
 on_guest go build -o hello .

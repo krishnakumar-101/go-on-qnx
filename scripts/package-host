@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Run on a fresh Linux build. Ship only Go's host tools, sources and licenses.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/upstream.env"
+checkout=$(realpath -- "${GO_QNX_GOROOT:-$root/work/go}")
+out=$(realpath -m -- "${1:-$root/out/toolchain}")
+mkdir -p -- "$out"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+unset GOARCH GOOS GOROOT GOFLAGS GOHOSTOS GOHOSTARCH
+export GOTOOLCHAIN=local GOENV=off GOWORK=off CGO_ENABLED=0
+[[ $(git -C "$checkout" rev-parse HEAD) == "$GO_COMMIT" ]]
+git -C "$checkout" apply --reverse --check "$root/patches/0001-qnx-amd64.patch"
+[[ $("$checkout/bin/go" version) == "go version $GO_TAG linux/amd64" ]]
+archive=$GO_TAG-qnx-linux-amd64.tar.gz
+mkdir -p "$tmp/go/pkg"
+(
+    cd "$checkout"
+    cp -a pkg/include pkg/tool "$tmp/go/pkg/"
+    cp -a LICENSE PATENTS VERSION go.env bin lib src "$tmp/go/"
+)
+(
+    cd "$root"
+    printf 'Go source %s\n' "$GO_COMMIT"
+    sha256sum patches/0001-qnx-amd64.patch
+) > "$tmp/go/QNX-BUILD.txt"
+tar -C "$tmp" --owner=0 --group=0 -czf "$tmp/$archive" go
+mkdir "$tmp/verify"
+tar -C "$tmp/verify" -xzf "$tmp/$archive"
+cd "$tmp/verify"
+[[ $(go/bin/go env GOROOT) == "$PWD/go" ]]
+for arch in amd64 arm64; do
+    GOOS=qnx GOARCH=$arch go/bin/go build -trimpath -o "http-$arch" "$root/smoke/http/main.go"
+    GOQNX_ARCH=$arch
+    source "$root/scripts/qnx-target"
+    LC_ALL=C readelf -hl "http-$arch" > headers
+    grep -Eq "Machine:[[:space:]]+$qnx_machine" headers
+    grep -Fq '/usr/lib/ldqnx-64.so.2]' headers
+done
+cp -- "$tmp/$archive" "$out/"
+(cd "$out" && sha256sum "$archive" | tee SHA256SUMS)

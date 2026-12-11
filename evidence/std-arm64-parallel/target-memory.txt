@@ -1,0 +1,4 @@
+CPU:AARCH64 Release:8.0.0  FreeMem:1872MB/2048MB BootTime:Dec 11 05:29:31 UTC 2026
+Processes: 20, Threads: 107
+Processor1: 1092604016 Cortex-A57 0MHz FPU
+Processor2: 1092604016 Cortex-A57 0MHz FPU

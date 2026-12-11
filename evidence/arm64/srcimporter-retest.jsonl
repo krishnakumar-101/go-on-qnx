@@ -1,0 +1,34 @@
+{"Time":"2026-12-11T09:23:06.869762644Z","Action":"start","Package":"go/internal/srcimporter"}
+{"Time":"2026-12-11T09:23:10.997179646Z","Action":"run","Package":"go/internal/srcimporter","Test":"TestImportStdLib"}
+{"Time":"2026-12-11T09:23:10.997252025Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestImportStdLib","Output":"=== RUN   TestImportStdLib\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:23:11.033066793Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestImportStdLib","Output":"    srcimporter_test.go:89: skipping in -short mode\n"}
+{"Time":"2026-12-11T09:23:11.063237964Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestImportStdLib","Output":"--- SKIP: TestImportStdLib (0.02s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:23:11.063288693Z","Action":"skip","Package":"go/internal/srcimporter","Test":"TestImportStdLib","Elapsed":0.02}
+{"Time":"2026-12-11T09:23:11.072327556Z","Action":"run","Package":"go/internal/srcimporter","Test":"TestImportedTypes"}
+{"Time":"2026-12-11T09:23:11.072400555Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestImportedTypes","Output":"=== RUN   TestImportedTypes\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:20.181465087Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestImportedTypes","Output":"--- PASS: TestImportedTypes (303.67s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:20.207371926Z","Action":"pass","Package":"go/internal/srcimporter","Test":"TestImportedTypes","Elapsed":303.67}
+{"Time":"2026-12-11T09:28:20.207755481Z","Action":"run","Package":"go/internal/srcimporter","Test":"TestReimport"}
+{"Time":"2026-12-11T09:28:20.207773935Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestReimport","Output":"=== RUN   TestReimport\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:21.544750821Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestReimport","Output":"--- PASS: TestReimport (1.38s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:21.55188071Z","Action":"pass","Package":"go/internal/srcimporter","Test":"TestReimport","Elapsed":1.38}
+{"Time":"2026-12-11T09:28:21.551933211Z","Action":"run","Package":"go/internal/srcimporter","Test":"TestIssue20855"}
+{"Time":"2026-12-11T09:28:21.551942045Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestIssue20855","Output":"=== RUN   TestIssue20855\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:21.66219069Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestIssue20855","Output":"--- PASS: TestIssue20855 (0.11s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:21.672681699Z","Action":"pass","Package":"go/internal/srcimporter","Test":"TestIssue20855","Elapsed":0.11}
+{"Time":"2026-12-11T09:28:21.672753814Z","Action":"run","Package":"go/internal/srcimporter","Test":"TestIssue23092"}
+{"Time":"2026-12-11T09:28:21.672762656Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestIssue23092","Output":"=== RUN   TestIssue23092\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:21.8229285Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestIssue23092","Output":"--- PASS: TestIssue23092 (0.15s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:21.833647204Z","Action":"pass","Package":"go/internal/srcimporter","Test":"TestIssue23092","Elapsed":0.15}
+{"Time":"2026-12-11T09:28:21.833692845Z","Action":"run","Package":"go/internal/srcimporter","Test":"TestIssue24392"}
+{"Time":"2026-12-11T09:28:21.833702082Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestIssue24392","Output":"=== RUN   TestIssue24392\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:22.094358739Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestIssue24392","Output":"--- PASS: TestIssue24392 (0.22s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:22.143572918Z","Action":"pass","Package":"go/internal/srcimporter","Test":"TestIssue24392","Elapsed":0.22}
+{"Time":"2026-12-11T09:28:22.143623488Z","Action":"run","Package":"go/internal/srcimporter","Test":"TestCgo"}
+{"Time":"2026-12-11T09:28:22.143698592Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestCgo","Output":"=== RUN   TestCgo\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:23.591093306Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestCgo","Output":"    srcimporter_test.go:234: skipping test: no cgo\n"}
+{"Time":"2026-12-11T09:28:23.599388507Z","Action":"output","Package":"go/internal/srcimporter","Test":"TestCgo","Output":"--- SKIP: TestCgo (1.54s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:23.599430951Z","Action":"skip","Package":"go/internal/srcimporter","Test":"TestCgo","Elapsed":1.54}
+{"Time":"2026-12-11T09:28:23.599436259Z","Action":"output","Package":"go/internal/srcimporter","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-11T09:28:23.955192506Z","Action":"output","Package":"go/internal/srcimporter","Output":"ok  \tgo/internal/srcimporter\t311.654s\n"}
+{"Time":"2026-12-11T09:28:23.955456252Z","Action":"pass","Package":"go/internal/srcimporter","Elapsed":311.658}

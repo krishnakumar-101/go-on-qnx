@@ -20,6 +20,14 @@ To reproduce the probe output, run `scripts/probe-behaviour` against a QNX 8.0 g
 | libc reclaims ELF TLS after pthread destructors, before the thread disappears | Go's `TestNeedmDeadlock` helper | The cgo destructor leaves asynchronous signals blocked on the exiting thread after returning its Go runtime thread state |
 | `sched_yield` gives way only to equal or higher priority | — | Documented with the `qnx` package; see below |
 
+## Waking a blocked poll
+
+The default poller wakes a thread blocked in `poll()` by writing one byte to a nonblocking pipe. A descriptor update may need that thread to release a lock. A scheduler wake-up also sets a flag to suppress duplicate writes. If the write returns `EINTR` before transferring the byte, neither path can assume the poller will wake.
+
+Both paths now retry an interrupted write. A successful one-byte write wakes the poller. `EAGAIN` means the pipe is already full and readable. Any other result reports the failure immediately. The separate `qnxpulse` implementation uses a QNX channel.
+
+Run [scripts/verify-poll-wakeup](../scripts/verify-poll-wakeup) with a QNX guest. A temporary Go build overlay interrupts alternate writes to this pipe only. The probe holds a TCP accept open and checks 100 pipe deadlines. A guest watchdog bounds the run. Both architectures [reproduced the timeout and passed after the change](../evidence/poll-wakeup.txt). This test isolates a missed wake-up. It cannot establish which earlier timeouts involved that event.
+
 ## A directory descriptor stands for a name
 
 QNX 8.0 has the whole POSIX `*at` family, and `O_NOFOLLOW` works on the last path component. But `io-blk` resolves a name relative to a directory descriptor by joining it to the name the directory was opened by. The descriptor is not a handle on the directory:

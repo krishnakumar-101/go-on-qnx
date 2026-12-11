@@ -1,0 +1,36 @@
+Go source: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+b8dab670fbcbfa7236fbbd2cc2e6d6fe34554d4765a30d03c03733020c9985c4  patches/0001-qnx-amd64.patch
+ed1276b66a435425f1afc0f5bca34668ba8df921efab023c749af726dcab8172  servoctl
+7fa8af80978e5787c5ad21765534e85fbc815f63bf3c85627f14b58196be51b5  gateway
+3fd0d3bdb6bad33b2e182addc9707eb72ed530161f53b88114ab49829311fdf4  load
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+## C control loop at 1 kHz, 30 s per phase
+
+| Processors | Control thread | Gateway | Steps | p50 lateness (us) | p99 (us) | Max (us) | Late >500 us | Timer overruns |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CPU 0 only | priority 50 | idle | 29848 | <10 | <500 | 12338 | 203 | 0 |
+| CPU 0 only | priority 50 | gateway under HTTP load and GC | 29477 | <10 | <1000 | 18445 | 512 | 0 |
+| CPU 0 only | priority 10 | idle | 29696 | <10 | >=1000 | 13281 | 1416 | 0 |
+| CPU 0 only | priority 10 | gateway under HTTP load and GC | 29565 | <10 | >=1000 | 19088 | 4439 | 0 |
+| all | priority 50 | idle | 28921 | <10 | >=1000 | 8215 | 1115 | 0 |
+| all | priority 50 | gateway under HTTP load and GC | 29858 | <10 | <500 | 8510 | 219 | 0 |
+
+## Go watchdog thread in the gateway: QNX kernel timer at 1 kHz
+
+| Processors | Watchdog thread | Gateway | Wake-ups | p50 lateness (us) | p99 (us) | Max (us) | Timer overruns |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| CPU 0 only | priority 10 | idle | 29848 | <10 | <1000 | 12563 | 0 |
+| CPU 0 only | priority 10 | gateway under HTTP load and GC | 29478 | <10 | >=1000 | 80269 | 0 |
+| all | priority 40 | idle | 28921 | <10 | >=1000 | 14410 | 0 |
+| all | priority 40 | gateway under HTTP load and GC | 29858 | <10 | >=1000 | 30776 | 0 |
+
+p50 load: 19465 requests in 30s, 0 failed; 10178 Go GC cycles, 1544.87 ms total stop-the-world pause.
+  target 90 then 500 degrees: clamped=true, position 170.00, settled=true, pulses received by the gateway: {"clamped": 1, "settled": 1}
+p10 load: 17984 requests in 30s, 0 failed; 9246 Go GC cycles, 1646.12 ms total stop-the-world pause.
+  target 90 then 500 degrees: clamped=true, position 170.00, settled=true, pulses received by the gateway: {"clamped": 1, "settled": 1}
+smp load: 67202 requests in 30s, 0 failed; 16374 Go GC cycles, 2403.62 ms total stop-the-world pause.
+  target 90 then 500 degrees: clamped=true, position 170.00, settled=true, pulses received by the gateway: {"clamped": 1, "settled": 1}
+
+One CPU shared with the loaded gateway: at priority 50 the control loop was late in 512 of 29477 steps (1.74%, idle: 203 of 29848), worst 18445 us. At priority 10 it was late in 4439 of 29565 steps (15.01%), worst 19088 us.
+PASS priority 50 reduced the late-step rate under gateway load by at least threefold

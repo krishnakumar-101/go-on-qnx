@@ -16,7 +16,7 @@ For each handwritten file, the script compares nonblank lines with the same path
 
 Reference: XIAZY/go-qnx at `b390164129b4`. Non-blank lines in files the patch adds.
 
-- Handwritten: **5644** lines in 53 files, of which **2140 (37.9%)** match the reference.
+- Handwritten: **5660** lines in 53 files, of which **2145 (37.9%)** match the reference.
 - Byte-identical handwritten files at the same path: **5**.
 - Generated: 7560 lines in 11 files.
 
@@ -49,7 +49,7 @@ Reference: XIAZY/go-qnx at `b390164129b4`. Non-blank lines in files the patch ad
 | `src/os/root_qnx_test.go` | 81 | 34 | 42% |
 | `src/internal/syscall/unix/asm_qnx.s` | 36 | 14 | 39% |
 | `src/os/root_qnx.go` | 31 | 10 | 32% |
-| `src/runtime/netpoll_qnx.go` | 190 | 59 | 31% |
+| `src/runtime/netpoll_qnx.go` | 206 | 64 | 31% |
 | `src/runtime/signal_qnx.go` | 35 | 5 | 14% |
 | `src/internal/syscall/unix/at_qnx.go` | 242 | 29 | 12% |
 | `src/os/file_open_qnx.go` | 41 | 0 | 0% |

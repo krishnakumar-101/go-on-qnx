@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Summarize a scripts/verify-servo run and check its results."""
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -55,6 +56,12 @@ def main():
     for case in ("p50", "p10", "smp"):
         gc = load(f"{case}-gc.json")
         requests = (out / f"{case}-load.txt").read_text().strip()
+        # Check saved results too, even when the load process is long gone.
+        hours, remainder = divmod(seconds, 3600)
+        minutes, secs = divmod(remainder, 60)
+        duration = (f"{hours}h" if hours else "") + (f"{minutes}m" if hours or minutes else "") + f"{secs}s"
+        if not re.fullmatch(rf"[1-9][0-9]* requests in {duration}, 0 failed", requests):
+            failures.append(f"{case}: missing, incomplete or failed HTTP load")
         print(f"{case} load: {requests}; {gc['gc_cycles']} Go GC cycles, "
               f"{gc['gc_pause_total_ns'] / 1e6:.2f} ms total stop-the-world pause.")
         if gc["gc_cycles"] < 10:

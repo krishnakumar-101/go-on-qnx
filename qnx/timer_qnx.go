@@ -4,6 +4,8 @@ package qnx
 
 /*
 #include <errno.h>
+#include <pthread.h>
+#include <sched.h>
 #include <signal.h>
 #include <stdint.h>
 #include <string.h>
@@ -78,6 +80,32 @@ goqnx_ticker_stop(struct goqnx_ticker *t)
 	ConnectDetach(t->coid);
 	ChannelDestroy(t->chid);
 }
+
+// Keep elevated priority inside this native call. Returning to the Go
+// scheduler at FIFO priority can starve the threads needed to finish a GC.
+static int
+goqnx_wait_fifo(struct goqnx_ticker *t, int priority, int *overruns,
+                uint64_t *cycles, int *actual)
+{
+	pthread_t self = pthread_self();
+	struct sched_param old, current, requested = { .sched_priority = priority };
+	int policy, active;
+	int err = pthread_getschedparam(self, &policy, &old);
+	if (err != 0)
+		return err;
+	err = pthread_setschedparam(self, SCHED_FIFO, &requested);
+	if (err != 0)
+		return err;
+	err = goqnx_ticker_wait(t, overruns);
+	*cycles = ClockCycles();
+	if (err == 0) {
+		err = pthread_getschedparam(self, &active, &current);
+		if (err == 0)
+			*actual = current.sched_curpriority;
+	}
+	int restore = pthread_setschedparam(self, policy, &old);
+	return restore != 0 ? restore : err;
+}
 */
 import "C"
 
@@ -117,6 +145,22 @@ func (t *Ticker) Wait() (overruns int, err error) {
 		return 0, &OpError{"MsgReceivePulse", syscall.Errno(e)}
 	}
 	return int(n), nil
+}
+
+// WaitFIFO waits for a tick with the calling thread at the requested QNX
+// FIFO priority. It samples ClockCycles and the current priority before
+// restoring the thread's previous schedule, all within one native call.
+// Only one goroutine may wait on a ticker at a time.
+func (t *Ticker) WaitFIFO(priority int) (overruns int, cycles uint64, actual int, err error) {
+	if priority <= 0 || int(C.int(priority)) != priority {
+		return 0, 0, 0, &OpError{"WaitFIFO", syscall.EINVAL}
+	}
+	var n, p C.int
+	var stamp C.uint64_t
+	if e := C.goqnx_wait_fifo(&t.t, C.int(priority), &n, &stamp, &p); e != 0 {
+		return 0, 0, 0, &OpError{"WaitFIFO", syscall.Errno(e)}
+	}
+	return int(n), uint64(stamp), int(p), nil
 }
 
 // Stop deletes the timer and its channel. A thread blocked in Wait returns

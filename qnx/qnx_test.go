@@ -227,6 +227,34 @@ func TestListenDial(t *testing.T) {
 	}
 }
 
+func TestWaitFIFORestoresSchedule(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	policy, priority, err := ThreadSchedule()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tk, err := NewTicker(2 * time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tk.Stop()
+	if _, _, _, err := tk.WaitFIFO(0); !errors.Is(err, syscall.EINVAL) {
+		t.Fatalf("invalid priority: %v", err)
+	}
+	prev := ClockCycles()
+	for i := 0; i < 100; i++ {
+		n, stamp, active, err := tk.WaitFIFO(40)
+		if err != nil || n < 0 || stamp <= prev || active != 40 {
+			t.Fatalf("tick %d: overruns=%d cycles=%d priority=%d err=%v", i, n, stamp, active, err)
+		}
+		prev = stamp
+		if p, n, err := ThreadSchedule(); err != nil || p != policy || n != priority {
+			t.Fatalf("after tick %d: %v %d %v, want %v %d", i, p, n, err, policy, priority)
+		}
+	}
+}
+
 func TestTicker(t *testing.T) {
 	const period = 2 * time.Millisecond
 	const ticks = 100

@@ -29,6 +29,18 @@ jobs:
       - run: scripts/verify-host out/qnx-amd64
       - run: GOQNX_ARCH=arm64 scripts/verify-host out/qnx-arm64
       - run: python3 -m unittest discover -s tests
+      - run: python3 scripts/showcase
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-qnx-evidence
+          path: out/proof/Go-on-QNX.html
+          if-no-files-found: error
+      - run: scripts/package-host
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-qnx-linux-amd64
+          path: out/toolchain
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: qnx-amd64-executables
@@ -58,3 +70,17 @@ jobs:
           GOQNX_BUILD_TAGS=qnxpulse GO_QNX_OUTPUT=out/pulse scripts/build-qnx http netpoll
           GOQNX_ARCH=arm64 GO_QNX_OUTPUT=out/arm64 scripts/build-qnx
           GOQNX_ARCH=arm64 GOQNX_BUILD_TAGS=qnxpulse GO_QNX_OUTPUT=out/arm64-pulse scripts/build-qnx http netpoll
+          export GO_QNX_GOROOT="$PWD/work/go"
+          cli="$PWD/scripts/goqnx"
+          sample=$(mktemp -d "$RUNNER_TEMP/Go on QNX.XXXXXXXX")
+          printf 'module example.com/external\n\ngo 1.27\n' > "$sample/go.mod"
+          cat > "$sample/main.go" <<'GO'
+          package main
+          // static int twice(int n) { return n*2; }
+          import "C"
+          func main() { println(C.twice(21)) }
+          GO
+          for arch in amd64 arm64; do
+            "$cli" --arch "$arch" --cgo test -o "out/qnx-$arch.test" ./qnx
+            (cd "$sample" && "$cli" --arch "$arch" --cgo build -trimpath -o "external-$arch" .)
+          done

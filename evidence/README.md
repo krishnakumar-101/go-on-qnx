@@ -1,8 +1,36 @@
 # Validation evidence
 
+Start with the [judge’s guide](../docs/showcase.md). The [final transcripts](final/) cover both demos, native QNX package checks, NATS, JetStream and four hey runs on patch `44d36fab`. Directory prefixes are shortened. The raw logs and SDK stay on the test host.
+
+For the new suite reports, `outcomes.tsv.gz` records top-level test names, outcomes and elapsed seconds. [The exporter](../scripts/export-outcomes) verifies the raw SHA-256 and cross-checks every package count. An interrupted package can lack a terminal event for its active test. Check the package table alongside the individual events.
+
 The [Go source pin](../upstream.env) and the SHA-256 of `patches/0001-qnx-amd64.patch` identify the code in each run. Results from different Go patches or pollers are independent. Only guest execution counts as native coverage; host bootstrap, cross-link checks and staged fixtures are prerequisites, not test results.
 
+## Native tools and scheduling
+
+Patch `44d36fab33fc4f68ac6a88eb5391feeea13b81533995b6b67c97e5228fdebbfb` adds a retry for interrupted default-poller wake-ups. Both guests [passed the interrupted-write probe](poll-wakeup.txt). See the [test design](../docs/qnx-behaviour.md#waking-a-blocked-poll) for the injected condition and watchdog.
+
+The rebuilt compiler passed `scripts/goqnx --arch amd64 demo` and `scripts/goqnx --arch arm64 demo`. The [x86-64](demo-amd64.txt) and [ARM64](demo-arm64.txt) transcripts cover 10,000 goroutines, explicit garbage collection, file I/O, signals, HTTP and TCP descriptor reuse. The ARM64 command also ran the four short suites and 20 ordering repetitions described below.
+
+The initial ARM64 `go/internal/srcimporter` test timed out during type checking at 30 minutes. A [separate rerun](arm64/srcimporter-retest.jsonl) with the same staged sources and a 100-minute limit finished in 312 seconds. Five tests passed. The short-mode and native-cgo skips remain in the log. The rerun used the original dual-target patch.
+
+On ARM64, `uname -m` returned the board name `QEMU_virt`. Go's distribution tool treated it as an unknown CPU, which broke `crypto.TestPureGoTag`. The QNX path now uses the native tool's compiled architecture. The [guest retest](arm64/dist-crypto.txt) lists both QNX targets and passes the whole short crypto suite. It used the original dual-target checkout with only the corrected `cmd/dist/main.go` overlaid for the native tool. The resulting source change is in patch `7102d82408f2c76bf01850209b741a5cc997380414e32f28c560471c3ee1ffee`. Run `scripts/verify-toolchain` to check target discovery and `scripts/verify-std crypto` to repeat the package test.
+
+The [x86-64](watchdog-amd64.txt) and [ARM64](arm64/watchdog.txt) package runs used the original dual-target patch and the revised QNX ticker. Each checked the thread's policy and priority after 100 consecutive FIFO waits. The watchdog now raises priority only around the native wait and timestamp, then restores the caller's schedule before Go resumes.
+
+The [x86-64](servo-long-amd64.txt) and [ARM64](arm64/servo-long.txt) controller runs passed the sample-count, priority, timing, pulse delivery and axis checks. Run `GOQNX_SERVO_SECONDS=30 scripts/verify-servo` on a two-CPU guest with `GOQNX_ARCH=amd64` or `GOQNX_ARCH=arm64`. Earlier runs under concurrent host load fell below the sample minimum. Keep the host quiet when comparing timings. The verifier still requires at least 900 steps per second and a threefold reduction in the late-step rate. The archived client counted transport and status failures. The new client also checks for incomplete response bodies.
+
 ## ARM64
+
+The [seven-package serial retest](std-arm64-fixed/summary.md) on patch `44d36fab` passed all seven affected packages, with 1,168 passes, zero failures and 134 skips. The 3 GiB guest used two virtual CPUs. Run `GOQNX_ARCH=arm64 GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TIMEOUT=100m scripts/verify-std crypto go/internal/srcimporter internal/platform go/types net os runtime` after [preparing the guest](../docs/qemu.md#run-the-standard-library-suite). The original suite and retest remain separate.
+
+The [first complete short suite](std-arm64-parallel/summary.md) on patch `b8dab670` covered 380 packages. It ran two packages at a time on a 2 GiB guest with a 30-minute timeout. Of 261 packages with test files, 243 passed tests, 11 had no passing tests and seven needed follow-up. The 7,597 passes, two explicit failures and 325 skips count top-level events. Several timeouts ended a package without emitting a test failure event, so use the package table as well.
+
+Two packages used the board name as the CPU. Four others reached their package timeout during source import, type checking, network I/O or filesystem tests. Two runtime cleanup subprocesses exceeded their own deadlines. A separate diagnostic run of `go/types` stopped advancing at `TestCheck/importdecl0` and was interrupted to collect stacks. The isolated subtest passed on two virtual CPUs and the package passed with `-cpu=1`, with 159 passes and four skips.
+
+The [six-package retest](std-arm64-serial/summary.md) on patch `7102d824` ran one package at a time on a 2 GiB guest with two virtual CPUs and the default target CPU setting. All six passed, including `go/types` and `os`, for 675 top-level passes and 72 skips. This run did not include `runtime`.
+
+The [platform generation test](arm64/platform-retest.txt) checks the target table by compiling `cmd/dist` from source on the guest. It reproduced the same board-name error as crypto. With the corrected source staged in a separate guest tree, `TestGenerated` passed in 604.52 seconds. Run `GOQNX_ARCH=arm64 scripts/verify-std internal/platform` on the updated checkout.
 
 The dual-target patch starts at [2d6089d](https://github.com/krishnakumar-101/go-on-qnx/commit/2d6089d736bedc6cfe07d40ddbe34995ca285295). Its SHA-256 is `b8dab670fbcbfa7236fbbd2cc2e6d6fe34554d4765a30d03c03733020c9985c4`. The ARM64 guests ran QNX 8.0.0 under QEMU on an x86-64 host. The logs omit local directory prefixes. [Reproduce the runs](../docs/qemu.md#arm64-guest).
 
@@ -13,6 +41,8 @@ The dual-target patch starts at [2d6089d](https://github.com/krishnakumar-101/go
 | [Guest toolchain](arm64/native-toolchain.txt) | On a separate ARM64 guest running stock QEMU 8.2.2, `scripts/verify-toolchain` staged Go sources and tools. The guest ran gofmt, vet, build, run and test with no C compiler installed. The sample test and the short suites for `strings`, `sort` and `container/heap` passed. |
 | [Go tests](arm64/stdlib.txt) | `scripts/verify-arm64` ran the short suites for `cmp`, `container/heap`, `sync/atomic` and `os/signal`, then repeated the two ordering tests ten times each. |
 | [Unmodified hey](arm64/hey.txt) | `scripts/verify-ecosystem` built hey v0.1.4 and ran it against the Go HTTP server on guest loopback. All 80 responses were HTTP 200. |
+| [NATS and JetStream](arm64/nats.txt) | The downstream QNX patch for NATS 2.15.3 passed publish/subscribe, file-backed storage, resource reporting and memory sizing on ARM64. |
+| [External Go module](arm64/external-module.txt) | A separate module in a path with spaces built with `-trimpath` and ran both a program and a test binary in all four combinations of amd64, arm64, pure Go and cgo. The cgo variant called C to double 21. |
 | [x86-64 regression](arm64/amd64-regression.txt) | The same patch built and ran the SDK-linked samples and pulse networking checks on the x86-64 guest. |
 
 Two upstream tests skipped. `TestUnaligned64` requires a 32-bit target. `TestDetectNohup` requires `/usr/bin/nohup`, absent from the image. In a [separate check](arm64/sighup.txt) the guest shell ignored SIGHUP with `trap '' HUP` and executed the same signal test binary with `-test.run='^TestDetectNohup$' -check_sighup_ignored -test.v`. The child detected the inherited signal disposition. The original skip remains in the log.
@@ -22,6 +52,14 @@ Two upstream tests skipped. `TestUnaligned64` requires a 32-bit target. `TestDet
 On Ubuntu QEMU 8.2.2, 19 of 20 sequential-consistency repetitions failed. With the [upstream AArch64 ordering fix](https://github.com/qemu/qemu/commit/9567b4d2c38cf9a44bdcda39163c01d7dc23bd55) backported to QEMU 8.2.2, all 20 passed. The [comparison](arm64/ordering.txt) uses the same `atomic.test` SHA-256, QNX disk and two virtual CPUs. The guest program and ordering assertions were unchanged. The guest programs, four cross-built short suites and hey above ran on the corrected emulator.
 
 ## QNX 8.0 x86-64 validation
+
+After the wake-pipe fix, the [full default suite](std-amd64-wakeup/summary.md) and [full pulse suite](std-amd64-pulse-final/summary.md) on patch `44d36fab` each finished all 381 packages and recorded 7,849 passes, zero failures and 344 skips. Compare the [default options](std-amd64-wakeup/options.txt) and [pulse options](std-amd64-pulse-final/options.txt). An earlier attempt lost its SSH connection during fixture setup before running tests. The fresh default run started from a rebooted guest.
+
+The [full pulse run](std-amd64-pulse/summary.md) used the same guest and patch as the default serial run below. Adding `GOQNX_TEST_TAGS=qnxpulse` produced the same 7,849 passes, zero failures and 344 skips. Compare the [pulse flags](std-amd64-pulse/options.txt) and [raw log digest](std-amd64-pulse/raw-log.sha256) with the [default flags](std-amd64/options.txt) and [digest](std-amd64/raw-log.sha256). The two runs cover the same packages and are counted separately.
+
+The [complete serial run](std-amd64/summary.md) on patch `7102d824` used a 3 GiB, two-CPU guest with `GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TIMEOUT=20m scripts/verify-std`. All 381 packages finished. The 7,849 top-level passes, zero failures and 344 skips come from one invocation. The ten packages with no passing tests include six with no top-level outcomes and four with skips only. [Package manifest](std-amd64/packages.tsv) · [Run options](std-amd64/options.txt) · [Checksums](std-amd64/SHA256SUMS).
+
+The [full parallel run](std-amd64-parallel/summary.md) used patch `b8dab670`, a 1.5 GiB guest, four CPUs, two packages in parallel and a ten-minute timeout. Of 381 packages, 248 passed, 120 had no test files and ten had no passing tests. Two packages timed out and the runtime encountered memory allocation failures. The [serial retest](std-amd64-serial/summary.md) on two CPUs with 3 GiB passed all three affected packages, with 685 top-level passes and 67 skips. Reproduce it with `GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TIMEOUT=20m scripts/verify-std go/types net/http/cgi runtime`. These reports retain separate counts. Each includes the original event stream's digest in `raw-log.sha256`. The raw streams remain on the test host. The command paths in `options.txt` use `<repo>` for the checkout.
 
 Patch `929d3c21…` passed three focused runs on QNX 8.0 x86-64. Patch `c982d941` changes only comments in Go source and the Perl syscall generator. Its QNX 8.0 smoke run covered hello, file operations, process execution, signals and HTTP. [Guest output](qnx8-comment-smoke.txt). The archived runs retain their original hashes.
 

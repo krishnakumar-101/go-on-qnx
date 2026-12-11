@@ -2,7 +2,21 @@
 
 Keep the final video under three minutes. Record the QEMU guest commands live, with the toolchain and guest already set up. The last command shows the Go metrics exporter serving HTTP from QNX 8.0.
 
+[See the recorded two-guest output](../evidence/final/live-demo.txt) for a rehearsal reference.
+
 ## Prepare off camera
+
+For a two-guest recording, start with [the QEMU prerequisites](qemu.md#arm64-guest). Put the corrected ARM64 emulator on PATH and run these commands from the repository root. The first command boots the two default guests and builds the samples. The second shows live output, including both QNX identities, the two ELF machine types, the 10,000-goroutine runs, priority inheritance and HTTP metrics. Run it once before recording.
+
+```sh
+scripts/show-demo prepare
+scripts/show-demo run
+python3 scripts/showcase
+```
+
+Open `out/proof/Go-on-QNX.html` alongside the terminal. Start with the live runtime checks, show the priority comparison and both captured servo transcripts, then filter the package table for `os`. Select the ARM64 retest to show its seven-package scope. End on the live metrics or the recorded NATS JetStream result. Identify the recorded trials as saved results. The viewer works offline.
+
+## Individual shots
 
 Run from the repository root on the Linux host or in WSL2. The patched Go toolchain in this example is at `work/go`. Point `GO_QNX_GOROOT` at your checkout if it lives elsewhere.
 

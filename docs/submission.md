@@ -8,6 +8,8 @@ Category: **Open-Source Contribution & Ports**.
 | Upstream project | https://go.googlesource.com/go (mirror: https://github.com/golang/go) |
 | Go proposal (closed as not planned) | https://github.com/golang/go/issues/83946 |
 | ARM64 implementation PR | https://github.com/krishnakumar-101/go-on-qnx/pull/9 |
+| Portable toolchain, guest validation and evidence | https://github.com/krishnakumar-101/go-on-qnx/pull/10 |
+| Judge’s guide | https://github.com/krishnakumar-101/go-on-qnx/blob/main/docs/showcase.md |
 | Project implementation PR | https://github.com/krishnakumar-101/go-on-qnx/pull/7 |
 | Codelab | https://github.com/krishnakumar-101/go-on-qnx/blob/main/docs/codelabs/go-on-qnx-8.md |
 | Codelab contribution | https://github.com/qnx/codelabs/pull/122 |
@@ -28,7 +30,8 @@ Go for QNX 8.0: cross-compile with `GOOS=qnx` and no SDP, run the Go toolchain o
 - **Go on QNX.** `go build`, `go run`, `go vet` and `go test` run on the target, which has no C compiler.
 - **Package `qnx`.** `MsgSend`, `MsgReceive`, `MsgReply`, pulses, `name_attach` and `name_open`, kernel timers, thread priorities, `mlockall`, `ClockCycles`. A Go server inherits its client's priority, and a test measures it.
 - **A QNX-native poller.** `-tags=qnxpulse` uses `ionotify()` and a pulse channel in place of `poll()`.
-- **Go's test suite, natively.** Three overlapping x86-64 runs on patch `929d3c21` passed 786 default regression tests, 543 default compatibility tests and 951 pulse tests, with zero failures in each run. The pulse run includes 249 `os` cases and 396 HTTP/2 cases. The [evidence index](../evidence/README.md) includes patch hashes, raw test events, and the reproduced list of 78 earlier `os` failures.
+- **Go's test suite, natively.** The full x86-64 short suite ran twice, once per network poller. Each run recorded 7,849 passes, zero failures and 344 skips. A separate 380-package ARM64 run identified seven packages for follow-up. All seven passed a serial retest with 1,168 passes and 134 skips. The [judge’s guide](showcase.md) links the package tables, test outcomes and fixes.
+- **Measured impact.** On one virtual CPU under HTTP load, raising controller priority from 10 to 50 reduced the share of steps over 500 µs late from 15.01% to 1.74% on x86-64 and from 22.20% to 3.30% on ARM64. These are virtual guest measurements. Both targets also ran the unmodified hey client and a patched NATS server with file-backed JetStream.
 
 **Why QNX.** The servo example runs a 1 kHz C controller and a Go gateway that serves HTTP and Prometheus metrics. The gateway sends commands using synchronous QNX messages and receives clamp and settle events as pulses. The verifier exercises both directions while generating HTTP load and garbage collection. It also compares the controller's timing at equal and elevated scheduling priorities on a shared virtual CPU. The demo shows how QNX can prioritize deadline-sensitive C code while Go handles network-facing work.
 

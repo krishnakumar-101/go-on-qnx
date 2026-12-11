@@ -60,9 +60,10 @@ mkdir -p -- "$out/go/bin" "$out/go/pkg/tool/qnx_${qnx_arch}"
 (
     cd -- "$checkout/src"
     "$go_bin" build -trimpath -o "$out/go/bin/" cmd/go cmd/gofmt
-    "$go_bin" build -trimpath -o "$out/go/pkg/tool/qnx_${qnx_arch}/" cmd/asm cmd/compile cmd/link cmd/vet
+    "$go_bin" build -trimpath -o "$out/go/pkg/tool/qnx_${qnx_arch}/" cmd/asm cmd/compile cmd/dist cmd/link cmd/vet
 )
 check_elf "$out/go/bin/go"
 check_elf "$out/go/pkg/tool/qnx_${qnx_arch}/compile"
+check_elf "$out/go/pkg/tool/qnx_${qnx_arch}/dist"
 (cd -- "$out" && sha256sum hello runtime os http netpoll servo-load go/bin/go)
 printf 'PASS linked QNX executables for the samples and for the Go toolchain itself, without the QNX SDP\n'

@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Run the pinned cross-toolchain without changing the caller's Go installation.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+usage() {
+    cat <<'HELP'
+Usage: goqnx [--arch amd64|arm64] [--cgo] command [arguments...]
+
+  doctor    check Linux build prerequisites and the selected installation
+  setup     build the pinned cross-toolchain and verify the selected target
+  build     pass the remaining arguments to go build in the current directory
+  test      build a Go test binary with go test -c (one package)
+  env       show the effective Go cross-compilation environment
+  demo      boot a local QNX VM and check the selected runtime and network
+
+Defaults to amd64 and pure Go. --cgo and demo need a licensed QNX SDP.
+Set GO_QNX_GOROOT for another patched checkout or GOQNX_SDP for the SDP.
+HELP
+}
+die() { printf 'goqnx: %s\n' "$*" >&2; exit 1; }
+cgo=0
+while (( $# )); do
+    case $1 in
+        --arch) (( $# > 1 )) && [[ -n $2 ]] || die 'missing --arch value'; export GOQNX_ARCH=$2; shift 2 ;;
+        --cgo) cgo=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) break ;;
+    esac
+done
+(( $# )) || { usage >&2; exit 2; }
+cmd=$1
+shift
+case $cmd in
+    doctor|setup|demo) (( $# == 0 )) || die "$cmd takes no arguments" ;;
+    build|test|env) ;;
+    *) die "unknown command '$cmd' (see --help)" ;;
+esac
+source "$root/scripts/qnx-target"
+source "$root/upstream.env"
+export GOQNX_ARCH=$qnx_arch GOTOOLCHAIN=local
+patch=$root/patches/0001-qnx-amd64.patch
+if [[ -z ${GO_QNX_GOROOT:-} ]]; then
+    digest=$(sha256sum < "$patch")
+    GO_QNX_GOROOT=${XDG_CACHE_HOME:-$HOME/.cache}/go-on-qnx/$GO_TAG-${digest:0:16}
+fi
+checkout=$(realpath -m -- "$GO_QNX_GOROOT")
+export GO_QNX_GOROOT=$checkout
+bin=$checkout/bin/go
+out=$root/out/qnx-$qnx_arch
+unset GOOS GOARCH GOHOSTOS GOHOSTARCH GOROOT GOFLAGS GOENV GOEXPERIMENT CC CXX CGO_ENABLED
+export GOENV=off
+need() { command -v "$1" >/dev/null || die "missing $1 on PATH"; }
+need git
+if [[ $cmd == setup || $cmd == doctor ]]; then
+    for tool in python3 readelf sha256sum awk flock; do need "$tool"; done
+    if [[ -z ${GOROOT_BOOTSTRAP:-} ]]; then
+        need go
+        GOROOT_BOOTSTRAP=$(cd / && go env GOROOT)
+    fi
+    export GOROOT_BOOTSTRAP
+    [[ -x $GOROOT_BOOTSTRAP/bin/go ]] || die 'set GOROOT_BOOTSTRAP to Go 1.24.6 or later'
+    version=$(cd / && "$GOROOT_BOOTSTRAP/bin/go" env GOVERSION)
+    [[ $version =~ ^go1\.([0-9]+)\.([0-9]+) ]] &&
+        (( BASH_REMATCH[1] > 24 || (BASH_REMATCH[1] == 24 && BASH_REMATCH[2] >= 6) )) ||
+        die "bootstrap needs Go 1.24.6 or later, found $version"
+    printf 'Bootstrap %s, target qnx/%s, checkout %s\n' "$version" "$qnx_arch" "$checkout"
+fi
+if (( cgo )) || [[ $cmd == demo ]]; then
+    sdk=${GOQNX_SDP:-$HOME/qnx800}
+    [[ -r $sdk/qnxsdp-env.sh ]] || die 'set GOQNX_SDP to the SDP 8.0 directory (see docs/qemu.md)'
+    set +u
+    source "$sdk/qnxsdp-env.sh" >/dev/null
+    set -u
+    [[ -d $QNX_TARGET/$qnx_cpu ]] || die "install the SDP $qnx_cpu target"
+    need qcc
+    export PATH="$root/scripts:$PATH"
+    if (( cgo )); then
+        GOARCH=$qnx_arch qnx-cc -E -x c - </dev/null >/dev/null || die "qcc target unavailable for $qnx_arch"
+    fi
+fi
+if [[ $cmd == setup ]]; then
+    cd "$root"
+    mkdir -p -- "$(dirname -- "$checkout")"
+    exec 9>"$checkout.setup.lock"
+    flock -n 9 || die 'another setup is already building this checkout'
+    [[ $(realpath "$GOROOT_BOOTSTRAP") != "$checkout" ]] || die 'use a separate Go installation for bootstrap'
+    "$root/scripts/build-host"
+    "$root/scripts/verify-host" "$out"
+    if (( cgo )); then
+        GOOS=qnx GOARCH=$qnx_arch GOROOT=$checkout CGO_ENABLED=1 CC=qnx-cc \
+            "$bin" test -c -o "$out/qnx.test" ./qnx
+    fi
+    exit 0
+fi
+if [[ ! -x $bin ]]; then
+    if [[ $cmd == doctor ]]; then echo 'Prerequisites found. Run goqnx setup to build the toolchain.'; exit 0; fi
+    die 'missing toolchain. Run scripts/goqnx setup first'
+fi
+[[ $(git -C "$checkout" rev-parse HEAD) == "$GO_COMMIT" ]] || die "wrong Go revision. Use a fresh GO_QNX_GOROOT for $GO_TAG"
+git -C "$checkout" apply --reverse --check "$patch" 2>/dev/null ||
+    die 'checkout does not match the current QNX patch. Run setup with a fresh GO_QNX_GOROOT'
+export GOROOT=$checkout GOOS=qnx GOARCH=$qnx_arch CGO_ENABLED=$cgo
+if (( cgo )); then export CC=qnx-cc; fi
+case $cmd in
+    doctor)
+        "$bin" tool dist list -broken | grep -Fx "qnx/$qnx_arch" || die 'rebuild this toolchain with setup'
+        "$bin" version ;;
+    build) exec "$bin" build "$@" ;;
+    test) exec "$bin" test -c "$@" ;;
+    env) exec "$bin" env "$@" ;;
+    demo)
+        cd "$root"
+        for tool in ssh ssh-keygen curl python3 flock readelf mkqnximage; do need "$tool"; done
+        case $qnx_arch in
+            arm64) need qemu-system-aarch64
+                   export GOQNX_SSH_CONNECT_TIMEOUT=${GOQNX_SSH_CONNECT_TIMEOUT:-60} ;;
+            amd64) need qemu-system-x86_64 ;;
+        esac
+        "$root/scripts/qnx-vm" up
+        if [[ $qnx_arch == arm64 ]]; then "$root/scripts/verify-arm64"; fi
+        export GO_QNX_OUTPUT="$out/demo"
+        mkdir -p "$GO_QNX_OUTPUT"
+        for sample in hello runtime os http netpoll; do
+            "$bin" build -trimpath -o "$GO_QNX_OUTPUT/$sample" "$root/smoke/$sample/main.go"
+        done
+        exec "$root/scripts/verify-qnx" hello runtime os http netpoll ;;
+esac
