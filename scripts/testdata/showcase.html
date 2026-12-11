@@ -16,8 +16,8 @@
 <article><h3>ARM64</h3><div class="row spread"><span>Priority 10</span><b>22.20%</b></div><div class="bar warm"><div style="width:88.8%"></div></div><div class="row spread"><span>Priority 50</span><b>3.30%</b></div><div class="bar"><div style="width:13.2%"></div></div><p>3,990 HTTP requests · 0 failed<br>1,008 of 30,565 loaded steps late at priority 50.</p><button data-proof="arm64/servo-long.txt">Inspect ARM64 trial ↓</button></article></div>
 <p class="muted">QNX 8.0.0 under QEMU. These are VM measurements on separate recorded builds. Physical deadlines require measurements on the intended hardware.</p></section>
 <section><div class="tag">02 &nbsp; / &nbsp; Standard library</div><h2>Find a package. Check its result.</h2>
-<p>Each selection shows one run. The ARM64 retest covers the seven packages that failed in the earlier 380-package run. A package timeout can occur without a test failure event.</p>
-<div class="card"><div class="row"><select id="run" aria-label="Test run"></select><input type="search" id="filter" placeholder="Filter by package" aria-label="Filter by package"><span id="count"></span></div><div id="total" aria-live="polite"></div><div id="meta" class="muted"></div><div class="scroll" tabindex="0"><table><thead><tr><th>Package</th><th>Outcome</th><th>Pass</th><th>Fail</th><th>Skip</th></tr></thead><tbody id="rows"></tbody></table></div><button id="report">Read full report ↓</button></div></section>
+<p>Four full short runs cover two architectures and two network pollers. The two fresh ARM64 guests agreed on all 8,180 named outcomes. Select a run to see its skips and package results. Earlier investigations appear separately.</p>
+<div class="card"><div class="row"><select id="run" aria-label="Test run"></select><input type="search" id="filter" placeholder="Filter by package" aria-label="Filter by package"><span id="count"></span></div><div id="total" aria-live="polite"></div><div id="meta" class="muted"></div><div class="scroll" tabindex="0"><table><thead><tr><th>Package</th><th>Outcome</th><th>Pass</th><th>Fail</th><th>Skip</th></tr></thead><tbody id="rows"></tbody></table></div><div class="actions"><button id="report">Read full report ↓</button><button id="skips">List skipped tests ↓</button></div></div></section>
 <section><div class="tag">03 &nbsp; / &nbsp; Native execution</div><h2>Follow the evidence</h2>
 <div class="grid">
 <article><h3>Run Go inside QNX</h3><p>See the guest identity, 10,000 goroutines, file and signal checks, HTTP metrics and TCP deadlines. The native toolchain transcript also shows Go building programs on the guest.</p><div class="actions"><button data-proof="final/amd64.txt">x86-64</button><button data-proof="final/arm64.txt">ARM64</button><button data-proof="arm64/native-toolchain.txt">Native tools</button></div></article>
@@ -47,6 +47,7 @@ function update(){
  by('count').textContent=selection.length+' of '+run.rows.length+' packages';
  by('total').textContent=fmt(totals[0])+' passed · '+fmt(totals[1])+' failed · '+fmt(totals[2])+' skipped';
  by('meta').textContent='Top-level events in selection · '+selection.filter(r=>r[1]==='fail').length+' failed packages · Patch '+run.patch.slice(0,12)+' · '+run.options.split('\n')[1].split(' -exec')[0];
+ by('skips').hidden=!(run.folder+'/skipped-tests.tsv' in data.files);
  by('rows').replaceChildren();
  for(const row of selection){
   const tr=document.createElement('tr');if(row[1]==='fail')tr.className='fail';
@@ -57,6 +58,7 @@ function update(){
 }
 by('run').onchange=()=>{by('filter').value='';update()};by('filter').oninput=update;
 by('report').onclick=()=>display(data.runs[by('run').value].folder+'/summary.md');
+by('skips').onclick=()=>display(data.runs[by('run').value].folder+'/skipped-tests.tsv');
 by('record').onchange=()=>display(by('record').value,false);
 document.querySelectorAll('[data-proof]').forEach(b=>b.onclick=()=>display(b.dataset.proof));
 by('src').textContent='Current patch SHA-256 · '+data.patch;

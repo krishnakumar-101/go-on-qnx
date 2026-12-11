@@ -13,7 +13,7 @@ GOOS=qnx GOARCH=amd64 CGO_ENABLED=0 work/go/bin/go build -o server ./cmd/server
 scp server qnx-target: && ssh qnx-target ./server                    # a native QNX executable
 ```
 
-**[ARM64 results](evidence/README.md#arm64)** · All seven packages that needed follow-up in the [380-package ARM64 sweep](evidence/std-arm64-parallel/summary.md) passed a [serial retest](evidence/std-arm64-fixed/summary.md) on QNX 8.0.0 under QEMU, with 1,168 top-level passes, zero failures and 134 skips. A separate ordering check passed 20 of 20 repetitions with the [QEMU fix](docs/qemu.md#arm64-guest).
+**[Four complete short runs](#results)** · Both network pollers completed Go’s standard-library short suite on x86-64 and ARM64 under QEMU. Every package reported a result. The [ARM64 ordering check](evidence/arm64/ordering.txt) also passed 20 of 20 repetitions with the [QEMU fix](docs/qemu.md#arm64-guest).
 
 ## Why Go belongs next to a real-time loop
 
@@ -42,7 +42,16 @@ With the controller and gateway on one virtual CPU, raising the controller's pri
 
 ## Results
 
-The full x86-64 short suite on QNX 8.0.0 recorded **7,849 passes, zero failures and 344 skips per run** with both the [default poller](evidence/std-amd64-wakeup/summary.md) and [QNX pulses](evidence/std-amd64-pulse-final/summary.md). All 381 packages had a terminal result in each run. Of those, 251 passed tests, ten had no passing tests and 120 had no test files. The [runner](docs/qemu.md#run-the-standard-library-suite) cross-builds the test binaries and stages fixtures and a native Go toolchain on the guest.
+Each link opens a separate `go test -short -count=1 std` report on QNX 8.0.0 with patch `44d36fab`. Counts are per run. Both pollers exercise overlapping tests.
+
+| Guest | Default poller | QNX pulses | Packages reporting | Passed | Failed | Skipped |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| x86-64 | [Report](evidence/std-amd64-wakeup/summary.md) | [Report](evidence/std-amd64-pulse-final/summary.md) | 381 / 381 | 7,849 | 0 | 344 |
+| ARM64 | [Report](evidence/std-arm64-default-full/summary.md) | [Report](evidence/std-arm64-pulse-full/summary.md) | 380 / 380 | 7,840 | 0 | 340 |
+
+On ARM64, the two fresh guests produced identical outcomes for all 8,180 named top-level events. Of the 380 packages, 250 passed tests, 11 had no passing tests and 119 had no test files. On x86-64 the corresponding counts were 251, 10 and 120. [Repeat the ARM64 runs](docs/qemu.md#reproduce-the-two-clean-arm64-runs) or [inspect the evidence](evidence/README.md#arm64).
+
+### Earlier focused x86-64 runs
 
 | Focused QNX 8.0 run | Packages passed | Tests passed | Failed | Skipped |
 | --- | ---: | ---: | ---: | ---: |
@@ -138,7 +147,7 @@ bash scripts/verify-std            # Go's standard-library tests, natively
 
 ## Scope
 
-- **QNX OS 8.0 on x86-64 and ARM64.** Both targets run under QEMU. The servo timing measurements and the three standard-library runs above are specific to x86-64. Physical boards remain untested.
+- **QNX OS 8.0 on x86-64 and ARM64.** The full short suites and servo timing trials ran on QEMU guests. Physical boards remain untested.
 - **`os.Root`** detects a rebound directory name but cannot exclude one rebound between its check and the operation; QNX has no descriptor-relative lookup. See [the note](docs/qnx-behaviour.md#a-directory-descriptor-stands-for-a-name).
 - The port is maintained downstream. The Go project closed [golang/go#83946](https://github.com/golang/go/issues/83946) as not planned. [Maintainer and builder requirements](docs/upstream-proposal.md) remain open.
 

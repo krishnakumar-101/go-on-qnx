@@ -22,6 +22,28 @@ The [x86-64](servo-long-amd64.txt) and [ARM64](arm64/servo-long.txt) controller 
 
 ## ARM64
 
+### Complete short suites on patch `44d36fab`
+
+| Network poller | Packages reporting | Pass | Fail | Skip | Raw event digest | Named outcomes |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| [Default](std-arm64-default-full/summary.md) | 380 / 380 | 7,840 | 0 | 340 | [SHA-256](std-arm64-default-full/raw-log.sha256) | [TSV.gz](std-arm64-default-full/outcomes.tsv.gz) |
+| [QNX pulses](std-arm64-pulse-full/summary.md) | 380 / 380 | 7,840 | 0 | 340 | [SHA-256](std-arm64-pulse-full/raw-log.sha256) | [TSV.gz](std-arm64-pulse-full/outcomes.tsv.gz) |
+
+Each guest had two virtual CPUs, 3 GiB of RAM and a fresh 2 GiB data disk. The [default guest](std-arm64-default-full/target-memory.txt) and [pulse guest](std-arm64-pulse-full/target-memory.txt) booted separately. Both ran one package at a time with a 100-minute package timeout and uncached test results. Both the test command and the log writer exited successfully. Each run had 250 packages with passes, 11 with no passing tests and 119 with no test files. No package failed to build or lacked a terminal result.
+
+[Reproduce the runs](../docs/qemu.md#reproduce-the-two-clean-arm64-runs). From the repository root, verify the reports and compare the package, test name and outcome columns independently of duration and execution order. The two event logs have different hashes and the same 8,180 named outcomes.
+
+```bash
+for mode in default pulse; do
+  (cd "evidence/std-arm64-$mode-full" && sha256sum -c SHA256SUMS)
+done
+cmp evidence/std-arm64-{default,pulse}-full/packages.tsv
+diff -u <(gzip -dc evidence/std-arm64-default-full/outcomes.tsv.gz | cut -f1-3 | LC_ALL=C sort) \
+        <(gzip -dc evidence/std-arm64-pulse-full/outcomes.tsv.gz | cut -f1-3 | LC_ALL=C sort)
+```
+
+### Diagnostic runs and fixes
+
 The [seven-package serial retest](std-arm64-fixed/summary.md) on patch `44d36fab` passed all seven affected packages, with 1,168 passes, zero failures and 134 skips. The 3 GiB guest used two virtual CPUs. Run `GOQNX_ARCH=arm64 GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TIMEOUT=100m scripts/verify-std crypto go/internal/srcimporter internal/platform go/types net os runtime` after [preparing the guest](../docs/qemu.md#run-the-standard-library-suite). The original suite and retest remain separate.
 
 The [first complete short suite](std-arm64-parallel/summary.md) on patch `b8dab670` covered 380 packages. It ran two packages at a time on a 2 GiB guest with a 30-minute timeout. Of 261 packages with test files, 243 passed tests, 11 had no passing tests and seven needed follow-up. The 7,597 passes, two explicit failures and 325 skips count top-level events. Several timeouts ended a package without emitting a test failure event, so use the package table as well.
