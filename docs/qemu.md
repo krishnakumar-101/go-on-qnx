@@ -122,6 +122,40 @@ GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TAGS=qnxpulse bash scripts/verify-
 
 The disk-size options apply when the image is first built; the script does not resize an existing guest. Use the complete GOROOT produced by `scripts/build-host`, including `src/time/tzdata/zzipdata.go` for `-tags=timetzdata`.
 
+### Reproduce the two clean ARM64 runs
+
+Use the [corrected ARM64 emulator](#arm64-guest) and the same patched host toolchain for both runs. This Bash example gives each poller a new image, guest home, temporary directory and log directory. The host can reuse compiled objects from this patch. The runner uses `-count=1` to disable cached test results. Each invocation selects all of `std`.
+
+```bash
+(
+  set -eo pipefail
+  export GOQNX_ARCH=arm64 GOQNX_VM_MEM_MB=3072 GOQNX_VM_DATA_MB=2048 GOQNX_VM_CPUS=2
+  export GOQNX_VM_HTTP_PORT=none GOQNX_SSH_CONNECT_TIMEOUT=60
+  export GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TIMEOUT=100m
+  unset GOQNX_BUILD_TAGS GOQNX_TEST_TAGS
+  runs=$(mktemp -d "$HOME/arm64-std.XXXXXXXX")
+  echo "Logs and guest images in $runs"
+  for mode in default pulse; do
+    export GOQNX_VM_DIR="$runs/$mode-vm" GO_QNX_OUTPUT="$runs/$mode"
+    export GOQNX_VM_SSH_PORT=12483
+    if [[ $mode == pulse ]]; then
+      export GOQNX_TEST_TAGS=qnxpulse GOQNX_VM_SSH_PORT=12484
+    fi
+    scripts/qnx-vm up
+    trap 'scripts/qnx-vm down' EXIT
+    scripts/verify-std std
+    (cd "$GO_QNX_OUTPUT"/std-* && sha256sum -c SHA256SUMS)
+    scripts/qnx-vm down
+    trap - EXIT
+  done
+  cmp "$runs"/default/std-*/packages.tsv "$runs"/pulse/std-*/packages.tsv
+)
+```
+
+Keep the raw JSON, guest images and SSH keys private. Each public report includes the event stream digest and a compressed ledger of named top-level results. Compare the boot times in `target-memory.txt` and the flags in `options.txt` to distinguish the two runs.
+
+### How the runner works
+
 The runner prepares the guest once and then lets `go test -exec` run each test binary there:
 
 - It copies `GOROOT/src`, `lib` and `test`, so package-relative and GOROOT-relative fixtures exist on the target.

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Build a standalone, offline viewer from the checked-in trial reports."""
 from pathlib import Path
+from collections import Counter, defaultdict
+import gzip
 import hashlib
 import json
 import re
@@ -11,9 +13,70 @@ out = root / "out/proof/Go-on-QNX.html"
 out.parent.mkdir(parents=True, exist_ok=True)
 patch = hashlib.sha256((root / "patches/0001-qnx-amd64.patch").read_bytes()).hexdigest()
 runs = {}
+manifests = {}
+arm_outcomes = {}
+skips = {}
+full_suites = {
+    "std-amd64-wakeup": ("amd64", False),
+    "std-amd64-pulse-final": ("amd64", True),
+    "std-arm64-default-full": ("arm64", False),
+    "std-arm64-pulse-full": ("arm64", True),
+}
+revision = dict(line.split("=", 1) for line in (root / "upstream.env").read_text(encoding="utf-8").splitlines())["GO_COMMIT"]
+
+
+def check_suite(d, arch, pulse, rows):
+    """A full run needs matching provenance, every package and an independent outcome ledger."""
+    def read(name):
+        return (d / name).read_text(encoding="utf-8").strip()
+
+    def require(ok, detail):
+        if not ok:
+            raise ValueError(f"{d.name}: {detail}")
+
+    tags = "timetzdata,qnxpulse" if pulse else "timetzdata"
+    options = read("options.txt").splitlines()
+    require(options[0] == "Packages: std" and options[1].startswith(
+        f"Flags: -short -tags={tags} -json -count=1 -p=1 "), "unexpected scope or flags")
+    require(read("exit-status.txt") == "0", "nonzero exit")
+    if (d / "log-writer-exit-status.txt").is_file():
+        require(read("log-writer-exit-status.txt") == "0", "incomplete event log")
+    require(read("repository-patch.sha256").split()[0] == patch and
+            read("source-revision.txt") == revision, "source mismatch")
+    cpu = {"amd64": "x86_64", "arm64": "aarch64le"}[arch]
+    require(read("go-env.txt").splitlines()[:2] == ["qnx", arch] and
+            read("target.txt").endswith(" " + cpu), "target mismatch")
+    manifest = read("packages.tsv").splitlines()
+    packages = dict(line.split("\t") for line in manifest)
+    require(packages and set(packages.values()) <= {"test", "no-test"}, "invalid package manifest")
+    require(len(packages) == len(manifest) == len(rows) and
+            set(packages) == {r[0] for r in rows}, "incomplete or duplicate package list")
+    require(manifests.setdefault(arch, packages) == packages, "poller manifests differ")
+    totals = defaultdict(Counter)
+    skipped = []
+    with gzip.open(d / "outcomes.tsv.gz", "rt", encoding="utf-8") as ledger:
+        require(next(ledger).strip() == "package\ttest\toutcome\telapsed_seconds", "ledger header")
+        for line in ledger:
+            pkg, test, result, elapsed = line.rstrip().split("\t")
+            require(pkg in packages and result in {"pass", "skip"}, "unexpected event " + line)
+            totals[pkg][result] += 1
+            if arch == "arm64":
+                arm_outcomes.setdefault(pulse, Counter())[pkg, test, result] += 1
+            if result == "skip":
+                skipped.append(f"{pkg}\t{test}")
+    for pkg, status, passed, failed, skipped_count in rows:
+        expected = "no test files" if packages[pkg] == "no-test" else (
+            "pass" if totals[pkg]["pass"] else "no tests passed")
+        require(status == expected and [int(passed), int(failed), int(skipped_count)] ==
+                [totals[pkg]["pass"], 0, totals[pkg]["skip"]], "outcome mismatch for " + pkg)
+    skips[d.name + "/skipped-tests.tsv"] = "package\ttest\n" + "\n".join(sorted(skipped))
+
+
 for name, folder in [
     ("x86-64 · Default", "std-amd64-wakeup"),
     ("x86-64 · Pulses", "std-amd64-pulse-final"),
+    ("ARM64 · Default", "std-arm64-default-full"),
+    ("ARM64 · Pulses", "std-arm64-pulse-full"),
     ("ARM64 · Retest", "std-arm64-fixed"),
     ("ARM64 · Original", "std-arm64-parallel"),
     ("ARM64 · Six packages", "std-arm64-serial"),
@@ -30,9 +93,13 @@ for name, folder in [
             for line in summary.splitlines() if line.startswith("| " + chr(96))]
     if len(rows) != len((d / "packages.tsv").read_text(encoding="utf-8").splitlines()):
         raise ValueError(folder)
+    if folder in full_suites:
+        check_suite(d, *full_suites[folder], rows)
     runs[name] = dict(folder=folder, rows=rows, patch=(d / "repository-patch.sha256").read_text(encoding="utf-8").split()[0],
                       options=(d / "options.txt").read_text(encoding="utf-8").replace("<repo>", "."))
-files = {}
+if not arm_outcomes.get(False) or arm_outcomes[False] != arm_outcomes.get(True):
+    raise ValueError("ARM64 full runs disagree on named test outcomes")
+files = dict(skips)
 for p in sorted(ev.rglob("*")):
     if p.is_file() and p.suffix in {".md", ".txt", ".sha256", ".tsv"} and p.stat().st_size < 260000:
         files[p.relative_to(ev).as_posix()] = p.read_text(encoding="utf-8", errors="replace")

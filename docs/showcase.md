@@ -38,9 +38,12 @@ Each row below is one invocation of Go’s short tests on patch `44d36fab`. The 
 | --- | --- | ---: | ---: | ---: |
 | [x86-64 default](../evidence/std-amd64-wakeup/summary.md) | 381 selected, 251 with passes | 7,849 | 0 | 344 |
 | [x86-64 pulses](../evidence/std-amd64-pulse-final/summary.md) | 381 selected, 251 with passes | 7,849 | 0 | 344 |
-| [ARM64 retest](../evidence/std-arm64-fixed/summary.md) | All 7 affected packages passed | 1,168 | 0 | 134 |
+| [ARM64 default](../evidence/std-arm64-default-full/summary.md) | 380 selected, 250 with passes | 7,840 | 0 | 340 |
+| [ARM64 pulses](../evidence/std-arm64-pulse-full/summary.md) | 380 selected, 250 with passes | 7,840 | 0 | 340 |
 
-The two x86-64 runs each include 120 packages without test files and ten with no passing tests. The [earlier ARM64 sweep](../evidence/std-arm64-parallel/summary.md) covered 380 packages and identified seven that needed follow-up. We reran those seven serially on a 3 GiB guest with two virtual CPUs. The ARM64 number describes that retest only.
+Every package reported a result. On x86-64, 120 packages had no test files and ten had no passing tests. On ARM64, 119 had no test files and 11 had no passing tests. Select **List skipped tests** in the offline viewer to inspect each full run.
+
+The [earlier ARM64 sweep](../evidence/std-arm64-parallel/summary.md) identified seven packages that needed follow-up. All seven passed the [focused retest](../evidence/std-arm64-fixed/summary.md) and both full runs above. The two [fresh guest runs](qemu.md#reproduce-the-two-clean-arm64-runs) agreed on every named top-level outcome, including the skips.
 
 ## What changed after failures?
 

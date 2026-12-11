@@ -14,7 +14,7 @@ scripts/show-demo run
 python3 scripts/showcase
 ```
 
-Open `out/proof/Go-on-QNX.html` alongside the terminal. Start with the live runtime checks, show the priority comparison and both captured servo transcripts, then filter the package table for `os`. Select the ARM64 retest to show its seven-package scope. End on the live metrics or the recorded NATS JetStream result. Identify the recorded trials as saved results. The viewer works offline.
+Open `out/proof/Go-on-QNX.html` alongside the terminal. Show the priority comparison and both captured servo transcripts. Select **ARM64 · Default**, then **ARM64 · Pulses**. Each shows 380 packages, 7,840 passes, zero failures and 340 skips. Choose **List skipped tests** to inspect the names. Filter for `os` and point to its 249 passes. End on live metrics or the saved NATS JetStream result. Identify saved trials as recorded results.
 
 ## Individual shots
 
