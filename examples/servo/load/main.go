@@ -39,7 +39,9 @@ func main() {
 			fatal(err)
 		}
 		defer resp.Body.Close()
-		io.Copy(os.Stdout, resp.Body)
+		if _, err := io.Copy(os.Stdout, resp.Body); err != nil {
+			fatal(err)
+		}
 		if resp.StatusCode >= 300 {
 			fatal(fmt.Errorf("%s %s: %s", method, path, resp.Status))
 		}
@@ -64,9 +66,9 @@ func main() {
 				failures.Add(1)
 				continue
 			}
-			io.Copy(io.Discard, resp.Body)
+			_, readErr := io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
-			if resp.StatusCode != http.StatusOK {
+			if readErr != nil || resp.StatusCode != http.StatusOK {
 				failures.Add(1)
 			}
 			requests.Add(1)
