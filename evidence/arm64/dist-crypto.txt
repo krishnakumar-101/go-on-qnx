@@ -1,0 +1,30 @@
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+qnx/amd64
+qnx/arm64
+=== RUN   TestSignMessage
+--- PASS: TestSignMessage (0.09s)
+=== RUN   TestDisallowedAssemblyInstructions
+--- PASS: TestDisallowedAssemblyInstructions (6.32s)
+=== RUN   TestRegisterHashLimits
+=== RUN   TestRegisterHashLimits/h=0
+=== RUN   TestRegisterHashLimits/h=21
+=== RUN   TestRegisterHashLimits/h=20
+--- PASS: TestRegisterHashLimits (0.02s)
+    --- PASS: TestRegisterHashLimits/h=0 (0.01s)
+    --- PASS: TestRegisterHashLimits/h=21 (0.00s)
+    --- PASS: TestRegisterHashLimits/h=20 (0.00s)
+=== RUN   TestMLDSAMu
+--- PASS: TestMLDSAMu (0.00s)
+=== RUN   TestRC4OutOfBoundsWrite
+--- PASS: TestRC4OutOfBoundsWrite (0.00s)
+=== RUN   TestCTROutOfBoundsWrite
+--- PASS: TestCTROutOfBoundsWrite (0.00s)
+=== RUN   TestOFBOutOfBoundsWrite
+--- PASS: TestOFBOutOfBoundsWrite (0.00s)
+=== RUN   TestCFBEncryptOutOfBoundsWrite
+--- PASS: TestCFBEncryptOutOfBoundsWrite (0.00s)
+=== RUN   TestCFBDecryptOutOfBoundsWrite
+--- PASS: TestCFBDecryptOutOfBoundsWrite (0.00s)
+=== RUN   TestPureGoTag
+--- PASS: TestPureGoTag (276.44s)
+PASS
