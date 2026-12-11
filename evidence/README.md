@@ -4,6 +4,10 @@ The [Go source pin](../upstream.env) and the SHA-256 of `patches/0001-qnx-amd64.
 
 ## Native tools and scheduling
 
+The rebuilt compiler passed `scripts/goqnx --arch amd64 demo` and `scripts/goqnx --arch arm64 demo`. The [x86-64](demo-amd64.txt) and [ARM64](demo-arm64.txt) transcripts cover 10,000 goroutines, explicit garbage collection, file I/O, signals, HTTP and TCP descriptor reuse. The ARM64 command also ran the four short suites and 20 ordering repetitions described below.
+
+The initial ARM64 `go/internal/srcimporter` test timed out during type checking at 30 minutes. A [separate rerun](arm64/srcimporter-retest.jsonl) with the same staged sources and a 100-minute limit finished in 312 seconds. Five tests passed. The short-mode and native-cgo skips remain in the log. The rerun used the original dual-target patch.
+
 On ARM64, `uname -m` returned the board name `QEMU_virt`. Go's distribution tool treated it as an unknown CPU, which broke `crypto.TestPureGoTag`. The QNX path now uses the native tool's compiled architecture. The [guest retest](arm64/dist-crypto.txt) lists both QNX targets and passes the whole short crypto suite. It used the original dual-target checkout with only the corrected `cmd/dist/main.go` overlaid for the native tool. The resulting source change is in patch `7102d82408f2c76bf01850209b741a5cc997380414e32f28c560471c3ee1ffee`. Run `scripts/verify-toolchain` to check target discovery and `scripts/verify-std crypto` to repeat the package test.
 
 The [x86-64](watchdog-amd64.txt) and [ARM64](arm64/watchdog.txt) package runs used the original dual-target patch and the revised QNX ticker. Each checked the thread's policy and priority after 100 consecutive FIFO waits. The watchdog now raises priority only around the native wait and timestamp, then restores the caller's schedule before Go resumes.
@@ -11,6 +15,8 @@ The [x86-64](watchdog-amd64.txt) and [ARM64](arm64/watchdog.txt) package runs us
 The [x86-64](servo-long-amd64.txt) and [ARM64](arm64/servo-long.txt) controller runs passed the sample-count, priority, timing, pulse delivery and axis checks. Run `GOQNX_SERVO_SECONDS=30 scripts/verify-servo` on a two-CPU guest with `GOQNX_ARCH=amd64` or `GOQNX_ARCH=arm64`. Earlier runs under concurrent host load fell below the sample minimum. Keep the host quiet when comparing timings. The verifier still requires at least 900 steps per second and a threefold reduction in the late-step rate. The archived client counted transport and status failures. The new client also checks for incomplete response bodies.
 
 ## ARM64
+
+The [platform generation test](arm64/platform-retest.txt) checks the target table by compiling `cmd/dist` from source on the guest. It reproduced the same board-name error as crypto. With the corrected source staged in a separate guest tree, `TestGenerated` passed in 604.52 seconds. Run `GOQNX_ARCH=arm64 scripts/verify-std internal/platform` on the updated checkout.
 
 The dual-target patch starts at [2d6089d](https://github.com/krishnakumar-101/go-on-qnx/commit/2d6089d736bedc6cfe07d40ddbe34995ca285295). Its SHA-256 is `b8dab670fbcbfa7236fbbd2cc2e6d6fe34554d4765a30d03c03733020c9985c4`. The ARM64 guests ran QNX 8.0.0 under QEMU on an x86-64 host. The logs omit local directory prefixes. [Reproduce the runs](../docs/qemu.md#arm64-guest).
 
@@ -32,6 +38,8 @@ Two upstream tests skipped. `TestUnaligned64` requires a 32-bit target. `TestDet
 On Ubuntu QEMU 8.2.2, 19 of 20 sequential-consistency repetitions failed. With the [upstream AArch64 ordering fix](https://github.com/qemu/qemu/commit/9567b4d2c38cf9a44bdcda39163c01d7dc23bd55) backported to QEMU 8.2.2, all 20 passed. The [comparison](arm64/ordering.txt) uses the same `atomic.test` SHA-256, QNX disk and two virtual CPUs. The guest program and ordering assertions were unchanged. The guest programs, four cross-built short suites and hey above ran on the corrected emulator.
 
 ## QNX 8.0 x86-64 validation
+
+The [complete serial run](std-amd64/summary.md) on patch `7102d824` used a 3 GiB, two-CPU guest with `GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TIMEOUT=20m scripts/verify-std`. All 381 packages finished. The 7,849 top-level passes, zero failures and 344 skips come from one invocation. The ten packages with no passing tests include six with no top-level outcomes and four with skips only. [Package manifest](std-amd64/packages.tsv) · [Run options](std-amd64/options.txt) · [Checksums](std-amd64/SHA256SUMS).
 
 The [full parallel run](std-amd64-parallel/summary.md) used patch `b8dab670`, a 1.5 GiB guest, four CPUs, two packages in parallel and a ten-minute timeout. Of 381 packages, 248 passed, 120 had no test files and ten had no passing tests. Two packages timed out and the runtime encountered memory allocation failures. The [serial retest](std-amd64-serial/summary.md) on two CPUs with 3 GiB passed all three affected packages, with 685 top-level passes and 67 skips. Reproduce it with `GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TIMEOUT=20m scripts/verify-std go/types net/http/cgi runtime`. These reports retain separate counts. Each includes the original event stream's digest in `raw-log.sha256`. The raw streams remain on the test host. The command paths in `options.txt` use `<repo>` for the checkout.
 

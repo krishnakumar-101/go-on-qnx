@@ -1,0 +1,4 @@
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+=== RUN   TestGenerated
+--- PASS: TestGenerated (604.52s)
+PASS

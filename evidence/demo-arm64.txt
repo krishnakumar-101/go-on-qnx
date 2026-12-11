@@ -1,0 +1,494 @@
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+7102d82408f2c76bf01850209b741a5cc997380414e32f28c560471c3ee1ffee  patches/0001-qnx-amd64.patch
+
+== cmp ==
+4a6bcc248cbb1a9eadf6eb534791572cbba70520c5bf5ff35486b6069c545d1d  cmp.test
+=== RUN   TestLess
+--- PASS: TestLess (0.00s)
+=== RUN   TestCompare
+--- PASS: TestCompare (0.00s)
+=== RUN   TestSort
+--- PASS: TestSort (0.00s)
+=== RUN   TestOr
+--- PASS: TestOr (0.00s)
+=== RUN   ExampleOr
+--- PASS: ExampleOr (0.00s)
+=== RUN   ExampleOr_sort
+--- PASS: ExampleOr_sort (0.01s)
+=== RUN   ExampleLess
+--- PASS: ExampleLess (0.00s)
+=== RUN   ExampleCompare
+--- PASS: ExampleCompare (0.00s)
+PASS
+
+== container/heap ==
+5530784eaece14be254dc0dfb2fb0e7048262ee36bdd290e49dd700e7d88e6d2  heap.test
+=== RUN   TestInit0
+--- PASS: TestInit0 (0.01s)
+=== RUN   TestInit1
+--- PASS: TestInit1 (0.00s)
+=== RUN   Test
+--- PASS: Test (0.01s)
+=== RUN   TestRemove0
+--- PASS: TestRemove0 (0.00s)
+=== RUN   TestRemove1
+--- PASS: TestRemove1 (0.00s)
+=== RUN   TestRemove2
+--- PASS: TestRemove2 (0.00s)
+=== RUN   TestFix
+--- PASS: TestFix (0.01s)
+=== RUN   Example_intHeap
+--- PASS: Example_intHeap (0.00s)
+=== RUN   Example_priorityQueue
+--- PASS: Example_priorityQueue (0.01s)
+PASS
+
+== sync/atomic ==
+258ab98f9d555c7563264b3b6ecf4f887c45eccbed4b5e98460ce64197f4ab3a  atomic.test
+=== RUN   TestSwapInt32
+--- PASS: TestSwapInt32 (0.00s)
+=== RUN   TestSwapInt32Method
+--- PASS: TestSwapInt32Method (0.00s)
+=== RUN   TestSwapUint32
+--- PASS: TestSwapUint32 (0.00s)
+=== RUN   TestSwapUint32Method
+--- PASS: TestSwapUint32Method (0.00s)
+=== RUN   TestSwapInt64
+--- PASS: TestSwapInt64 (0.00s)
+=== RUN   TestSwapInt64Method
+--- PASS: TestSwapInt64Method (0.00s)
+=== RUN   TestSwapUint64
+--- PASS: TestSwapUint64 (0.00s)
+=== RUN   TestSwapUint64Method
+--- PASS: TestSwapUint64Method (0.00s)
+=== RUN   TestSwapUintptr
+--- PASS: TestSwapUintptr (0.00s)
+=== RUN   TestSwapUintptrMethod
+--- PASS: TestSwapUintptrMethod (0.00s)
+=== RUN   TestSwapPointer
+--- PASS: TestSwapPointer (0.00s)
+=== RUN   TestSwapPointerMethod
+--- PASS: TestSwapPointerMethod (0.00s)
+=== RUN   TestAddInt32
+--- PASS: TestAddInt32 (0.00s)
+=== RUN   TestAddInt32Method
+--- PASS: TestAddInt32Method (0.00s)
+=== RUN   TestAddUint32
+--- PASS: TestAddUint32 (0.00s)
+=== RUN   TestAddUint32Method
+--- PASS: TestAddUint32Method (0.00s)
+=== RUN   TestAddInt64
+--- PASS: TestAddInt64 (0.00s)
+=== RUN   TestAddInt64Method
+--- PASS: TestAddInt64Method (0.00s)
+=== RUN   TestAddUint64
+--- PASS: TestAddUint64 (0.00s)
+=== RUN   TestAddUint64Method
+--- PASS: TestAddUint64Method (0.00s)
+=== RUN   TestAddUintptr
+--- PASS: TestAddUintptr (0.00s)
+=== RUN   TestAddUintptrMethod
+--- PASS: TestAddUintptrMethod (0.00s)
+=== RUN   TestAndInt32
+--- PASS: TestAndInt32 (0.00s)
+=== RUN   TestAndInt32Method
+--- PASS: TestAndInt32Method (0.00s)
+=== RUN   TestAndUint32
+--- PASS: TestAndUint32 (0.00s)
+=== RUN   TestAndUint32Method
+--- PASS: TestAndUint32Method (0.00s)
+=== RUN   TestAndInt64
+--- PASS: TestAndInt64 (0.00s)
+=== RUN   TestAndInt64Method
+--- PASS: TestAndInt64Method (0.00s)
+=== RUN   TestAndUint64
+--- PASS: TestAndUint64 (0.00s)
+=== RUN   TestAndUint64Method
+--- PASS: TestAndUint64Method (0.00s)
+=== RUN   TestAndUintptr
+--- PASS: TestAndUintptr (0.00s)
+=== RUN   TestAndUintptrMethod
+--- PASS: TestAndUintptrMethod (0.00s)
+=== RUN   TestOrInt32
+--- PASS: TestOrInt32 (0.00s)
+=== RUN   TestOrInt32Method
+--- PASS: TestOrInt32Method (0.00s)
+=== RUN   TestOrUint32
+--- PASS: TestOrUint32 (0.00s)
+=== RUN   TestOrUint32Method
+--- PASS: TestOrUint32Method (0.00s)
+=== RUN   TestOrInt64
+--- PASS: TestOrInt64 (0.00s)
+=== RUN   TestOrInt64Method
+--- PASS: TestOrInt64Method (0.00s)
+=== RUN   TestOrUint64
+--- PASS: TestOrUint64 (0.00s)
+=== RUN   TestOrUint64Method
+--- PASS: TestOrUint64Method (0.00s)
+=== RUN   TestOrUintptr
+--- PASS: TestOrUintptr (0.00s)
+=== RUN   TestOrUintptrMethod
+--- PASS: TestOrUintptrMethod (0.00s)
+=== RUN   TestCompareAndSwapInt32
+--- PASS: TestCompareAndSwapInt32 (0.00s)
+=== RUN   TestCompareAndSwapInt32Method
+--- PASS: TestCompareAndSwapInt32Method (0.00s)
+=== RUN   TestCompareAndSwapUint32
+--- PASS: TestCompareAndSwapUint32 (0.00s)
+=== RUN   TestCompareAndSwapUint32Method
+--- PASS: TestCompareAndSwapUint32Method (0.00s)
+=== RUN   TestCompareAndSwapInt64
+--- PASS: TestCompareAndSwapInt64 (0.00s)
+=== RUN   TestCompareAndSwapInt64Method
+--- PASS: TestCompareAndSwapInt64Method (0.00s)
+=== RUN   TestCompareAndSwapUint64
+--- PASS: TestCompareAndSwapUint64 (0.00s)
+=== RUN   TestCompareAndSwapUint64Method
+--- PASS: TestCompareAndSwapUint64Method (0.00s)
+=== RUN   TestCompareAndSwapUintptr
+--- PASS: TestCompareAndSwapUintptr (0.00s)
+=== RUN   TestCompareAndSwapUintptrMethod
+--- PASS: TestCompareAndSwapUintptrMethod (0.00s)
+=== RUN   TestCompareAndSwapPointer
+--- PASS: TestCompareAndSwapPointer (0.00s)
+=== RUN   TestCompareAndSwapPointerMethod
+--- PASS: TestCompareAndSwapPointerMethod (0.00s)
+=== RUN   TestLoadInt32
+--- PASS: TestLoadInt32 (0.00s)
+=== RUN   TestLoadInt32Method
+--- PASS: TestLoadInt32Method (0.00s)
+=== RUN   TestLoadUint32
+--- PASS: TestLoadUint32 (0.00s)
+=== RUN   TestLoadUint32Method
+--- PASS: TestLoadUint32Method (0.00s)
+=== RUN   TestLoadInt64
+--- PASS: TestLoadInt64 (0.00s)
+=== RUN   TestLoadInt64Method
+--- PASS: TestLoadInt64Method (0.00s)
+=== RUN   TestLoadUint64
+--- PASS: TestLoadUint64 (0.00s)
+=== RUN   TestLoadUint64Method
+--- PASS: TestLoadUint64Method (0.00s)
+=== RUN   TestLoadUintptr
+--- PASS: TestLoadUintptr (0.00s)
+=== RUN   TestLoadUintptrMethod
+--- PASS: TestLoadUintptrMethod (0.00s)
+=== RUN   TestLoadPointer
+--- PASS: TestLoadPointer (0.00s)
+=== RUN   TestLoadPointerMethod
+--- PASS: TestLoadPointerMethod (0.00s)
+=== RUN   TestStoreInt32
+--- PASS: TestStoreInt32 (0.00s)
+=== RUN   TestStoreInt32Method
+--- PASS: TestStoreInt32Method (0.00s)
+=== RUN   TestStoreUint32
+--- PASS: TestStoreUint32 (0.00s)
+=== RUN   TestStoreUint32Method
+--- PASS: TestStoreUint32Method (0.00s)
+=== RUN   TestStoreInt64
+--- PASS: TestStoreInt64 (0.00s)
+=== RUN   TestStoreInt64Method
+--- PASS: TestStoreInt64Method (0.00s)
+=== RUN   TestStoreUint64
+--- PASS: TestStoreUint64 (0.00s)
+=== RUN   TestStoreUint64Method
+--- PASS: TestStoreUint64Method (0.00s)
+=== RUN   TestStoreUintptr
+--- PASS: TestStoreUintptr (0.00s)
+=== RUN   TestStoreUintptrMethod
+--- PASS: TestStoreUintptrMethod (0.00s)
+=== RUN   TestStorePointer
+--- PASS: TestStorePointer (0.00s)
+=== RUN   TestStorePointerMethod
+--- PASS: TestStorePointerMethod (0.00s)
+=== RUN   TestHammer32
+--- PASS: TestHammer32 (0.04s)
+=== RUN   TestHammer64
+--- PASS: TestHammer64 (0.02s)
+=== RUN   TestHammerStoreLoad
+--- PASS: TestHammerStoreLoad (0.14s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadRelAcq32
+--- PASS: TestStoreLoadRelAcq32 (0.00s)
+=== RUN   TestStoreLoadRelAcq64
+--- PASS: TestStoreLoadRelAcq64 (0.01s)
+=== RUN   TestUnaligned64
+    atomic_test.go:2884: test only runs on 32-bit systems
+--- SKIP: TestUnaligned64 (0.02s)
+=== RUN   TestAutoAligned64
+--- PASS: TestAutoAligned64 (0.00s)
+=== RUN   TestNilDeref
+--- PASS: TestNilDeref (0.36s)
+=== RUN   TestValue
+--- PASS: TestValue (0.00s)
+=== RUN   TestValueLarge
+--- PASS: TestValueLarge (0.00s)
+=== RUN   TestValuePanic
+--- PASS: TestValuePanic (0.00s)
+=== RUN   TestValueConcurrent
+--- PASS: TestValueConcurrent (0.02s)
+=== RUN   TestValue_Swap
+=== RUN   TestValue_Swap/0
+=== RUN   TestValue_Swap/1
+=== RUN   TestValue_Swap/2
+=== RUN   TestValue_Swap/3
+--- PASS: TestValue_Swap (0.02s)
+    --- PASS: TestValue_Swap/0 (0.00s)
+    --- PASS: TestValue_Swap/1 (0.00s)
+    --- PASS: TestValue_Swap/2 (0.00s)
+    --- PASS: TestValue_Swap/3 (0.00s)
+=== RUN   TestValueSwapConcurrent
+--- PASS: TestValueSwapConcurrent (0.32s)
+=== RUN   TestValue_CompareAndSwap
+=== RUN   TestValue_CompareAndSwap/0
+=== RUN   TestValue_CompareAndSwap/1
+=== RUN   TestValue_CompareAndSwap/2
+=== RUN   TestValue_CompareAndSwap/3
+=== RUN   TestValue_CompareAndSwap/4
+=== RUN   TestValue_CompareAndSwap/5
+=== RUN   TestValue_CompareAndSwap/6
+=== RUN   TestValue_CompareAndSwap/7
+--- PASS: TestValue_CompareAndSwap (0.02s)
+    --- PASS: TestValue_CompareAndSwap/0 (0.00s)
+    --- PASS: TestValue_CompareAndSwap/1 (0.00s)
+    --- PASS: TestValue_CompareAndSwap/2 (0.00s)
+    --- PASS: TestValue_CompareAndSwap/3 (0.00s)
+    --- PASS: TestValue_CompareAndSwap/4 (0.00s)
+    --- PASS: TestValue_CompareAndSwap/5 (0.00s)
+    --- PASS: TestValue_CompareAndSwap/6 (0.00s)
+    --- PASS: TestValue_CompareAndSwap/7 (0.00s)
+=== RUN   TestValueCompareAndSwapConcurrent
+--- PASS: TestValueCompareAndSwapConcurrent (2.28s)
+PASS
+
+== os/signal ==
+df41af96732f39d80c5a0d130a3d8d20cb001ad2d119b46ea0ecdb2f1ce87911  signal.test
+=== RUN   TestSignal
+    signal_test.go:128: sighup...
+    signal_test.go:142: sigwinch...
+    signal_test.go:149: sighup...
+    signal_test.go:152: sighup...
+--- PASS: TestSignal (0.07s)
+=== RUN   TestStress
+--- PASS: TestStress (0.22s)
+=== RUN   TestReset
+--- PASS: TestReset (0.23s)
+=== RUN   TestIgnore
+--- PASS: TestIgnore (0.23s)
+=== RUN   TestIgnored
+--- PASS: TestIgnored (0.02s)
+=== RUN   TestDetectNohup
+    signal_test.go:316: cannot find nohup; skipping second half of test
+--- SKIP: TestDetectNohup (0.37s)
+=== RUN   TestStop
+=== RUN   TestStop/window_changed
+=== PAUSE TestStop/window_changed
+=== RUN   TestStop/hangup
+=== PAUSE TestStop/hangup
+=== RUN   TestStop/user_defined_signal_1
+=== PAUSE TestStop/user_defined_signal_1
+=== CONT  TestStop/window_changed
+=== CONT  TestStop/user_defined_signal_1
+=== CONT  TestStop/hangup
+--- PASS: TestStop (0.01s)
+    --- PASS: TestStop/window_changed (0.23s)
+    --- PASS: TestStop/hangup (0.01s)
+    --- PASS: TestStop/user_defined_signal_1 (0.42s)
+=== RUN   TestNohup
+=== RUN   TestNohup/uncaught
+=== RUN   TestNohup/uncaught/1
+=== PAUSE TestNohup/uncaught/1
+=== RUN   TestNohup/uncaught/2
+=== PAUSE TestNohup/uncaught/2
+=== CONT  TestNohup/uncaught/1
+=== CONT  TestNohup/uncaught/2
+    signal_test.go:461: test with -send_uncaught_sighup=2 failed as expected.
+        Error: signal: hangup
+        Output:
+        === RUN   TestStop
+        === RUN   TestStop/window_changed
+        === PAUSE TestStop/window_changed
+        === RUN   TestStop/hangup
+        === PAUSE TestStop/hangup
+        === RUN   TestStop/user_defined_signal_1
+        === PAUSE TestStop/user_defined_signal_1
+        === CONT  TestStop/window_changed
+        === CONT  TestStop/user_defined_signal_1
+        === CONT  TestStop/hangup
+=== NAME  TestNohup/uncaught/1
+    signal_test.go:461: test with -send_uncaught_sighup=1 failed as expected.
+        Error: signal: hangup
+        Output:
+        === RUN   TestStop
+        === RUN   TestStop/window_changed
+        === PAUSE TestStop/window_changed
+        === RUN   TestStop/hangup
+        === PAUSE TestStop/hangup
+        === RUN   TestStop/user_defined_signal_1
+        === PAUSE TestStop/user_defined_signal_1
+        === CONT  TestStop/window_changed
+        === CONT  TestStop/user_defined_signal_1
+        === CONT  TestStop/hangup
+=== RUN   TestNohup/nohup
+=== RUN   TestNohup/nohup/1
+=== PAUSE TestNohup/nohup/1
+=== RUN   TestNohup/nohup/2
+=== PAUSE TestNohup/nohup/2
+=== CONT  TestNohup/nohup/1
+=== CONT  TestNohup/nohup/2
+=== NAME  TestNohup/nohup/1
+    signal_test.go:519: ran test with -send_uncaught_sighup=1 under nohup.
+        Output:
+        === RUN   TestStop
+        === RUN   TestStop/window_changed
+        === PAUSE TestStop/window_changed
+        === RUN   TestStop/hangup
+        === PAUSE TestStop/hangup
+        === RUN   TestStop/user_defined_signal_1
+        === PAUSE TestStop/user_defined_signal_1
+        === CONT  TestStop/window_changed
+        === CONT  TestStop/user_defined_signal_1
+        === CONT  TestStop/hangup
+        --- PASS: TestStop (0.01s)
+            --- PASS: TestStop/window_changed (0.42s)
+            --- PASS: TestStop/hangup (0.00s)
+            --- PASS: TestStop/user_defined_signal_1 (0.42s)
+        PASS
+=== NAME  TestNohup/nohup/2
+    signal_test.go:519: ran test with -send_uncaught_sighup=2 under nohup.
+        Output:
+        === RUN   TestStop
+        === RUN   TestStop/window_changed
+        === PAUSE TestStop/window_changed
+        === RUN   TestStop/hangup
+        === PAUSE TestStop/hangup
+        === RUN   TestStop/user_defined_signal_1
+        === PAUSE TestStop/user_defined_signal_1
+        === CONT  TestStop/window_changed
+        === CONT  TestStop/user_defined_signal_1
+        === CONT  TestStop/hangup
+        --- PASS: TestStop (0.02s)
+            --- PASS: TestStop/window_changed (0.43s)
+            --- PASS: TestStop/user_defined_signal_1 (0.44s)
+            --- PASS: TestStop/hangup (0.21s)
+        PASS
+--- PASS: TestNohup (1.96s)
+    --- PASS: TestNohup/uncaught (0.01s)
+        --- PASS: TestNohup/uncaught/2 (0.76s)
+        --- PASS: TestNohup/uncaught/1 (0.81s)
+    --- PASS: TestNohup/nohup (0.02s)
+        --- PASS: TestNohup/nohup/1 (0.92s)
+        --- PASS: TestNohup/nohup/2 (1.12s)
+=== RUN   TestSIGCONT
+--- PASS: TestSIGCONT (0.01s)
+=== RUN   TestAtomicStop
+--- PASS: TestAtomicStop (2.63s)
+=== RUN   TestTime
+--- PASS: TestTime (0.22s)
+=== RUN   TestNotifyContextNotifications
+=== PAUSE TestNotifyContextNotifications
+=== RUN   TestNotifyContextStop
+--- PASS: TestNotifyContextStop (0.01s)
+=== RUN   TestNotifyContextCancelParent
+--- PASS: TestNotifyContextCancelParent (0.00s)
+=== RUN   TestNotifyContextPrematureCancelParent
+--- PASS: TestNotifyContextPrematureCancelParent (0.00s)
+=== RUN   TestNotifyContextSimultaneousStop
+--- PASS: TestNotifyContextSimultaneousStop (0.00s)
+=== RUN   TestNotifyContextStringer
+--- PASS: TestNotifyContextStringer (0.01s)
+=== RUN   TestSignalTrace
+--- PASS: TestSignalTrace (3.13s)
+=== RUN   TestNotifyContextCause
+--- PASS: TestNotifyContextCause (0.01s)
+=== CONT  TestNotifyContextNotifications
+=== RUN   TestNotifyContextNotifications/once
+=== PAUSE TestNotifyContextNotifications/once
+=== RUN   TestNotifyContextNotifications/multiple
+=== PAUSE TestNotifyContextNotifications/multiple
+=== CONT  TestNotifyContextNotifications/once
+=== CONT  TestNotifyContextNotifications/multiple
+--- PASS: TestNotifyContextNotifications (0.01s)
+    --- PASS: TestNotifyContextNotifications/multiple (0.40s)
+    --- PASS: TestNotifyContextNotifications/once (0.44s)
+=== RUN   ExampleNotifyContext
+--- PASS: ExampleNotifyContext (0.01s)
+PASS
+
+== sync/atomic ordering, ten repetitions per width ==
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.02s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.01s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.01s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.01s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.01s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.01s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.01s)
+PASS
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+
+== hello ==
+206f9b7a2562356a4655c6c68e217e9a4bbb975518e2a268ee4f7ff1e49d807a  out/qnx-arm64/demo/hello
+Hello from Go on QNX
+
+== runtime ==
+056c580b11ca179ca297138099e3cb92191b01ae3387d3d57afb456dc1ccc788  out/qnx-arm64/demo/runtime
+PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/arm64)
+
+== os ==
+9088f612db1e70ed029f7819782cf5bec2fae9df96175e65f4e12ca1cc87a879  out/qnx-arm64/demo/os
+PASS temporary file, environment, os/exec and SIGUSR1
+
+== http ==
+2b5f39d2de6f359c93555138fb04bbabb0549089596e4a55fece64c0cc0e3663  out/qnx-arm64/demo/http
+{"arch": "arm64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 17
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 163408
+
+== netpoll ==
+90efa52ffc5b508534e210024e683c62963c60411b458b8a1c6ed53d2309ac46  out/qnx-arm64/demo/netpoll
+PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse

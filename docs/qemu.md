@@ -116,7 +116,8 @@ export GOQNX_VM_DIR="$HOME/.cache/go-on-qnx/std-guest"
 export GOQNX_VM_SSH_PORT=12232 GOQNX_VM_HTTP_PORT=none
 export GOQNX_VM_DATA_MB=3072 GOQNX_VM_MEM_MB=3072 GOQNX_VM_CPUS=2
 scripts/qnx-vm up
-GOMAXPROCS=4 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TIMEOUT=12m bash scripts/verify-std
+GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 bash scripts/verify-std
+GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TAGS=qnxpulse bash scripts/verify-std
 ```
 
 The disk-size options apply when the image is first built; the script does not resize an existing guest. Use the complete GOROOT produced by `scripts/build-host`, including `src/time/tzdata/zzipdata.go` for `-tags=timetzdata`.
