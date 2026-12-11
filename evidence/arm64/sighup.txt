@@ -1,0 +1,7 @@
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+55e6a0493b809ab06686c247893baf53af901c631ca866d9f81e65068a0b587d  signal.test
+Inherit ignored SIGHUP from a shell using trap '' HUP
+=== RUN   TestDetectNohup
+    signal_test.go:299: SIGHUP is ignored.
+--- PASS: TestDetectNohup (0.03s)
+PASS

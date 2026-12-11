@@ -7,8 +7,8 @@ import (
 )
 
 func main() {
-	if runtime.GOOS != "qnx" || runtime.GOARCH != "amd64" {
-		panic("expected qnx/amd64")
+	if runtime.GOOS != "qnx" || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
+		panic("expected qnx/amd64 or qnx/arm64")
 	}
 
 	const workers = 10_000

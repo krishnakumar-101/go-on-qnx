@@ -1,0 +1,24 @@
+# Source from the QNX build and guest scripts. Keep each target's files
+# and forwarded ports separate when both guests run on the same host.
+qnx_arch=${GOQNX_ARCH:-amd64}
+case $qnx_arch in
+    amd64)
+        qnx_cpu=x86_64
+        qnx_machine='Advanced Micro Devices X86-64'
+        qnx_guest=guest
+        qnx_ssh_port=12222
+        qnx_http_port=18080
+        ;;
+    arm64)
+        qnx_cpu=aarch64le
+        qnx_machine=AArch64
+        qnx_guest=guest-arm64
+        qnx_ssh_port=12272
+        qnx_http_port=18082
+        ;;
+    *)
+        printf 'Unsupported GOQNX_ARCH: %s\n' "$qnx_arch" >&2
+        return 2
+        ;;
+esac
+export GOQNX_VM_DIR=${GOQNX_VM_DIR:-"${XDG_CACHE_HOME:-$HOME/.cache}/go-on-qnx/$qnx_guest"}

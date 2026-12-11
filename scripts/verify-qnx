@@ -2,14 +2,15 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/qnx-target"
 vm="$root/scripts/qnx-vm"
-vm_dir=${GOQNX_VM_DIR:-"${XDG_CACHE_HOME:-$HOME/.cache}/go-on-qnx/guest"}
+vm_dir=$GOQNX_VM_DIR
 out=${GO_QNX_OUTPUT:-"$root/out"}
 
 check_binary() {
     local path=$1 headers
     headers=$(LC_ALL=C readelf -h -l "$path")
-    grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64' <<< "$headers"
+    grep -Eq "Machine:[[:space:]]+$qnx_machine" <<< "$headers"
     grep -Eq 'Requesting program interpreter: [^]]*/ldqnx-64\.so\.2\]' <<< "$headers"
     sha256sum "$path"
 }
@@ -67,10 +68,10 @@ import json
 import sys
 
 value = json.load(sys.stdin)
-if value.get("os") != "qnx" or value.get("arch") != "amd64":
+if value.get("os") != "qnx" or value.get("arch") != sys.argv[1]:
     sys.exit(f"Unexpected target in health response: {value}")
 print(json.dumps(value, sort_keys=True))
-' <<< "$health"
+' "$qnx_arch" <<< "$health"
     metrics=$(curl --noproxy '*' -fsS --max-time 5 "$endpoint/metrics")
     grep -Eq '^goqnx_proc_processes [1-9][0-9]*$' <<< "$metrics"
     printf '%s\n' "$metrics"
@@ -106,7 +107,7 @@ for sample; do
         printf '%s\n' "$result"
         case $sample in
             hello) grep -Fxq 'Hello from Go on QNX' <<< "$result" ;;
-            runtime) grep -Fxq 'PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/amd64)' <<< "$result" ;;
+            runtime) grep -Fxq "PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/$qnx_arch)" <<< "$result" ;;
             os) grep -Fxq 'PASS temporary file, environment, os/exec and SIGUSR1' <<< "$result" ;;
             netpoll) grep -Fxq 'PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse' <<< "$result" ;;
         esac

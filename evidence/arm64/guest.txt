@@ -1,0 +1,159 @@
+b8dab670fbcbfa7236fbbd2cc2e6d6fe34554d4765a30d03c03733020c9985c4  patches/0001-qnx-amd64.patch
+QNX aarch64le executable: arm-probe/probe
+ELF headers: arm-probe/elf.txt
+sysname=QNX release=8.0.0 machine=QEMU_virt
+void * size=8 align=8
+off_t size=8 align=8
+pthread_t size=4 align=4
+pthread_attr_t size=104 align=8
+sem_t size=8 align=4
+sigset_t size=8 align=8
+siginfo_t size=48 align=8
+struct sigaction size=24 align=8
+ucontext_t size=848 align=16
+mcontext_t size=800 align=16
+struct timespec size=16 align=8
+struct stat size=120 align=8
+struct sockaddr_storage size=128 align=8
+struct pollfd size=8 align=4
+ucontext_t.uc_mcontext offset=48
+struct timespec.tv_sec offset=0
+struct timespec.tv_nsec offset=8
+struct pollfd.fd offset=0
+struct pollfd.events offset=4
+struct pollfd.revents offset=6
+CLOCK_MONOTONIC=2
+CLOCK_REALTIME=0
+PROT_NONE=0
+PROT_READ=256
+PROT_WRITE=512
+MAP_ANON=524288
+MAP_PRIVATE=2
+MAP_FIXED=16
+EAGAIN=11
+EINTR=4
+ENOMEM=12
+ETIMEDOUT=260
+SIGURG=21
+SIGSEGV=11
+POLLIN=5
+POLLOUT=2
+page_size=4096 online_cpus=2
+PASS pthread, semaphore and monotonic clock
+PASS poll and wakeup pipe
+PASS sigaction and alternate signal stack
+PASS anonymous memory mapping
+== pure Go ==
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+
+== hello ==
+206f9b7a2562356a4655c6c68e217e9a4bbb975518e2a268ee4f7ff1e49d807a  host-arm/hello
+Hello from Go on QNX
+
+== runtime ==
+056c580b11ca179ca297138099e3cb92191b01ae3387d3d57afb456dc1ccc788  host-arm/runtime
+PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/arm64)
+
+== os ==
+9088f612db1e70ed029f7819782cf5bec2fae9df96175e65f4e12ca1cc87a879  host-arm/os
+PASS temporary file, environment, os/exec and SIGUSR1
+
+== http ==
+2b5f39d2de6f359c93555138fb04bbabb0549089596e4a55fece64c0cc0e3663  host-arm/http
+{"arch": "arm64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 17
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 160696
+
+== netpoll ==
+90efa52ffc5b508534e210024e683c62963c60411b458b8a1c6ed53d2309ac46  host-arm/netpoll
+PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse
+== SDK ==
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+
+== hello ==
+d6eda6324476fa42e6cc4c49633cdca045b515eb96e741b74a51fe2e6810e44a  release/hello
+Hello from Go on QNX
+
+== runtime ==
+827fe9b03af5e90e64f018362c5330c9b784e9cbc374ba42121c3d9eae9b3549  release/runtime
+PASS 10000 goroutines, channel results, Sleep, After, explicit GC (qnx/arm64)
+
+== os ==
+31b9ce9266d8790cd008ff86f93b2068755404dcfb08e8dd8e1643d477748b73  release/os
+PASS temporary file, environment, os/exec and SIGUSR1
+
+== http ==
+31e43ca2e2bbaed73951e9514412922ee035b4bb9609f300f1e3d12ba34a16d0  release/http
+{"arch": "arm64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 21
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 178880
+
+== netpoll ==
+ec6e08734643e063e5a81d4aa409d76fda52b397b9b0a0053bc7f64efd643729  release/netpoll
+PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse
+== SDK with qnxpulse ==
+QEMU guest running
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+
+== http ==
+4ea6a653d87c8a9fc0bef0965a13db4b815a38373cb8b3e175a175f419632293  pulse/http
+{"arch": "arm64", "go": "go1.27.5", "os": "qnx"}
+# HELP goqnx_proc_processes Visible numeric process directories in /proc.
+# TYPE goqnx_proc_processes gauge
+goqnx_proc_processes 17
+# HELP goqnx_goroutines Goroutines in the exporter process.
+# TYPE goqnx_goroutines gauge
+goqnx_goroutines 3
+# HELP goqnx_heap_alloc_bytes Live and unswept heap allocations in bytes.
+# TYPE goqnx_heap_alloc_bytes gauge
+goqnx_heap_alloc_bytes 169104
+
+== netpoll ==
+60280ac8e802b940015a3f499aa7e39d52d91ec5e1328fab61d52447bbb57542  pulse/netpoll
+PASS TCP deadlines, read/write readiness, EOF and repeated descriptor reuse
+Go source: go1.27.5 f5502b774a978526436e7e00b1ddcdd37467d183
+b8dab670fbcbfa7236fbbd2cc2e6d6fe34554d4765a30d03c03733020c9985c4  patches/0001-qnx-amd64.patch
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+9af8336a16f078e564a7e6a3343da12ad001261382d06e17ae01732bb8f52a92  qnx.test
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+=== RUN   TestSendReceiveReply
+--- PASS: TestSendReceiveReply (0.01s)
+=== RUN   TestFail
+--- PASS: TestFail (0.00s)
+=== RUN   TestPulse
+--- PASS: TestPulse (0.00s)
+=== RUN   TestPriorityInheritance
+    qnx_test.go:154: server priority: 10 before, 30 while serving a priority-30 client, 30 after reply
+--- PASS: TestPriorityInheritance (0.03s)
+=== RUN   TestLockThread
+--- PASS: TestLockThread (0.00s)
+=== RUN   TestListenDial
+--- PASS: TestListenDial (0.02s)
+=== RUN   TestTicker
+    qnx_test.go:254: 100 ticks of 2ms in 204.376096ms, 0 overruns
+--- PASS: TestTicker (0.21s)
+=== RUN   TestClock
+--- PASS: TestClock (0.01s)
+=== RUN   TestLockMemory
+--- PASS: TestLockMemory (0.00s)
+PASS
+8f1f5016157b994ca4ffa79621e4c3dddb2490643c4ca686c6636ab0397780d0  priority
+server thread 3 ran at priority 10 for "a client at priority 10"
+server thread 3 ran at priority 21 for "a client at priority 21"
+server thread 3 ran at priority 40 for "a client at priority 40"

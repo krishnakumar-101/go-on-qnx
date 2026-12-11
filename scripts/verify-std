@@ -29,7 +29,7 @@ tags=timetzdata${GOQNX_TEST_TAGS:+,$GOQNX_TEST_TAGS}
 runner="bash \"$root/scripts/qnx-test-exec\""
 vm=$root/scripts/qnx-vm
 "$go_bin" version > "$out/go-version.txt"
-"$go_bin" env GOOS GOARCH CGO_ENABLED CC GOAMD64 GOEXPERIMENT > "$out/go-env.txt"
+"$go_bin" env GOOS GOARCH CGO_ENABLED CC GO${qnx_arch^^} GOEXPERIMENT > "$out/go-env.txt"
 (
     cd -- "$root"
     sha256sum patches/0001-qnx-amd64.patch > "$out/repository-patch.sha256"
@@ -40,7 +40,7 @@ if [[ -e $goroot/.git ]]; then
 fi
 "$vm" ssh uname -a </dev/null > "$out/target.txt"
 "$vm" ssh pidin info </dev/null > "$out/target-memory.txt"
-[[ $(< "$out/target.txt") == QNX*' 8.0.'*' x86_64' ]] || { cat "$out/target.txt" >&2; exit 1; }
+[[ $(< "$out/target.txt") == QNX*' 8.0.'*" $qnx_cpu" ]] || { cat "$out/target.txt" >&2; exit 1; }
 free_kb=$("$vm" ssh df -k /data </dev/null | awk '$NF ~ /^\/data\/?$/ {print $4}')
 if [[ ! $free_kb =~ ^[0-9]+$ ]] || (( free_kb < 512 * 1024 )); then
     printf 'At least 512 MiB free under guest /data is required. Start a fresh guest with GOQNX_VM_DATA_MB=1024 or more.\n' >&2
@@ -97,9 +97,9 @@ stage_runtime_fixture() {
 if (( stage_status == 0 )); then
     tools=$(mktemp -d)
     {
-        mkdir -p "$tools/bin" "$tools/pkg/tool/qnx_amd64" &&
+        mkdir -p "$tools/bin" "$tools/pkg/tool/qnx_${qnx_arch}" &&
             CGO_ENABLED=0 "$go_bin" build -o "$tools/bin/" cmd/go cmd/gofmt &&
-            CGO_ENABLED=0 "$go_bin" build -o "$tools/pkg/tool/qnx_amd64/" \
+            CGO_ENABLED=0 "$go_bin" build -o "$tools/pkg/tool/qnx_${qnx_arch}/" \
                 cmd/asm cmd/cgo cmd/compile cmd/covdata cmd/cover cmd/dist cmd/link cmd/objdump cmd/vet &&
             cp -r "$goroot/pkg/include" "$tools/pkg/" &&
             stage_runtime_fixture &&

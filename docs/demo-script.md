@@ -33,3 +33,14 @@ scripts/build-qnx http
 | 2:10–2:45 | `scripts/verify-qnx http`. Leave the terminal on the response and exported metrics. | The health request reports QNX and amd64. The exporter reads the process count from the guest's `/proc`. |
 
 Record the terminal at a size that is readable at 720p. Upload the finished video as public on YouTube, then add its URL to the Devpost submission.
+
+## Optional ARM64 shot
+
+Prepare the [ARM64 guest](qemu.md#arm64-guest) and `out/qnx-arm64/runtime` before recording. To show both architectures, replace the first hello-only segment with these commands. Run them from the repository root with no VM directory override.
+
+```sh
+GOQNX_ARCH=arm64 scripts/qnx-vm ssh uname -a
+GOQNX_ARCH=arm64 scripts/qnx-vm run out/qnx-arm64/runtime
+```
+
+Show `aarch64le` in the QNX identification and `qnx/arm64` in the 10,000-goroutine result. Identify the guest as emulated. The inline environment assignments keep the rest of the recording on x86-64.

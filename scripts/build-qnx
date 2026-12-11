@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/qnx-target"
 checkout=${GO_QNX_GOROOT:-"$root/work/go"}
 out=${GO_QNX_OUTPUT:-"$root/out"}
 checkout=$(realpath -m -- "$checkout")
-export GOROOT=$checkout
+export GOROOT=$checkout GOARCH=$qnx_arch
 go_bin="$checkout/bin/go"
 if [[ ! -x "$go_bin" ]]; then
     printf 'Build the patched host toolchain with scripts/build-host first.\n' >&2
@@ -14,10 +15,10 @@ if [[ ! -f "$checkout/src/runtime/os_qnx.go" ]]; then
     printf 'The QNX runtime patches must be applied to %s.\n' "$checkout" >&2
     exit 1
 fi
-"$root/scripts/gen-runtime-abi" "$checkout/src/runtime/defs_qnx_amd64.go"
+"$root/scripts/gen-runtime-abi" "$checkout/src/runtime/defs_qnx_$qnx_arch.go"
 mkdir -p -- "$out"
 export PATH="$root/scripts:$PATH"
-export GOOS=qnx GOARCH=amd64 CGO_ENABLED=1 CC=qnx-cc
+export GOOS=qnx CGO_ENABLED=1 CC=qnx-cc
 tags=()
 if [[ -n ${GOQNX_BUILD_TAGS:-} ]]; then
     tags=(-tags "$GOQNX_BUILD_TAGS")
@@ -32,7 +33,7 @@ for sample in "$@"; do
     esac
     "$go_bin" build "${tags[@]}" -o "$out/$sample" "$root/smoke/$sample/main.go"
     LC_ALL=C readelf -h -l -d "$out/$sample" > "$out/$sample.elf.txt"
-    grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64' "$out/$sample.elf.txt"
+    grep -Eq "Machine:[[:space:]]+$qnx_machine" "$out/$sample.elf.txt"
     grep -Eq 'Requesting program interpreter: [^]]*/ldqnx-64\.so\.2\]' "$out/$sample.elf.txt"
     printf 'Built %s\n' "$out/$sample"
 done

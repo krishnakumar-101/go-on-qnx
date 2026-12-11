@@ -4,4 +4,10 @@ if ! command -v qcc >/dev/null || [[ -z ${QNX_HOST:-} || -z ${QNX_TARGET:-} ]]; 
     printf 'Source the QNX SDP 8.0 qnxsdp-env.sh before building.\n' >&2
     exit 1
 fi
-exec qcc -Vgcc_ntox86_64 "$@"
+arch=${GOARCH:-${GOQNX_ARCH:-amd64}}
+case $arch in
+    amd64) target=gcc_ntox86_64 ;;
+    arm64) target=gcc_ntoaarch64le ;;
+    *) echo "Unsupported QNX architecture: $arch" >&2; exit 2 ;;
+esac
+exec qcc -V"$target" "$@"

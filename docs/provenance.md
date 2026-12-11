@@ -2,7 +2,9 @@
 
 The port is a patch against the [pinned Go revision](../upstream.env). Its original QNX support is based on [XIAZY/go-qnx](https://github.com/XIAZY/go-qnx/tree/b390164129b49f29ddc3daccf17c426d413a2073), which targeted QNX Neutrino 6.5 on x86 and BlackBerry 10 on ARM. The libc assembly trampolines follow Go's OpenBSD port, and the default `poll` backend follows Go's AIX poller. The opt-in `ionotify` backend adapts the earlier QNX port's pulse-channel and descriptor-generation design.
 
-The QNX 8.0 work adds the amd64 startup and ABI, updated syscall bindings, QNX 8.0 loader and linker support, guest-native Go tooling, QNX 8.0 poller fixes, and the QNX IPC and scheduling examples. See [the QNX behavior notes](qnx-behaviour.md) for the test-driven changes and their probes.
+The QNX 8.0 work adds the amd64 and arm64 startup code and ABIs, updated syscall bindings, QNX 8.0 loader and linker support, guest-native Go tooling, QNX 8.0 poller fixes, and the QNX IPC and scheduling examples. See [the QNX behavior notes](qnx-behaviour.md) for the test-driven changes and their probes.
+
+The AArch64 port adapts the ARM64 libc call sequences from Go’s OpenBSD port. It initializes QNX libc before entering Go, accesses the thread pointer through `TPIDR_EL0`, and uses register and signal layouts from the SDP AArch64 headers. Both 64-bit targets share the Go syscall and time helpers. Moving a helper to a shared filename changes its same-path match count.
 
 ## Line comparison
 
@@ -14,9 +16,9 @@ For each handwritten file, the script compares nonblank lines with the same path
 
 Reference: XIAZY/go-qnx at `b390164129b4`. Non-blank lines in files the patch adds.
 
-- Handwritten: **4962** lines in 48 files, of which **2140 (43.1%)** match the reference.
+- Handwritten: **5644** lines in 53 files, of which **2140 (37.9%)** match the reference.
 - Byte-identical handwritten files at the same path: **5**.
-- Generated: 3801 lines in 6 files.
+- Generated: 7560 lines in 11 files.
 
 | File | Lines | Matching XIAZY | Share |
 | --- | ---: | ---: | ---: |
@@ -39,7 +41,7 @@ Reference: XIAZY/go-qnx at `b390164129b4`. Non-blank lines in files the patch ad
 | `src/syscall/syscall_qnx.go` | 751 | 614 | 82% |
 | `src/runtime/os_qnx.go` | 344 | 243 | 71% |
 | `src/os/dir_qnx.go` | 182 | 121 | 66% |
-| `src/runtime/sys_qnx.go` | 373 | 244 | 65% |
+| `src/runtime/sys_qnx.go` | 375 | 244 | 65% |
 | `src/syscall/exec_qnx.go` | 240 | 138 | 57% |
 | `src/internal/syscall/unix/ifaddrs_qnx.go` | 47 | 26 | 55% |
 | `src/syscall/linkname_qnx.go` | 13 | 7 | 54% |
@@ -60,20 +62,30 @@ Reference: XIAZY/go-qnx at `b390164129b4`. Non-blank lines in files the patch ad
 | `src/runtime/cgo/qnxpulse_qnx.go` | 11 | 0 | 0% |
 | `src/runtime/mem_qnx.go` | 59 | 0 | 0% |
 | `src/runtime/netpoll_pulse_qnx.go` | 296 | 0 | 0% |
+| `src/runtime/os_qnx_arm64.go` | 9 | 0 | 0% |
 | `src/runtime/rt0_qnx_amd64.s` | 32 | 0 | 0% |
+| `src/runtime/rt0_qnx_arm64.s` | 24 | 0 | 0% |
 | `src/runtime/signal_qnx_amd64.go` | 43 | 0 | 0% |
+| `src/runtime/signal_qnx_arm64.go` | 66 | 0 | 0% |
 | `src/runtime/sys_qnx_amd64.s` | 455 | 0 | 0% |
-| `src/runtime/syscall_qnx_amd64.go` | 145 | 0 | 0% |
+| `src/runtime/sys_qnx_arm64.s` | 401 | 0 | 0% |
+| `src/runtime/syscall_qnx.go` | 145 | 0 | 0% |
 | `src/runtime/syscall_qnx_amd64.s` | 301 | 0 | 0% |
-| `src/syscall/mkqnx.sh` | 38 | 0 | 0% |
-| `src/syscall/syscall_qnx_amd64.go` | 19 | 0 | 0% |
+| `src/runtime/syscall_qnx_arm64.s` | 173 | 0 | 0% |
+| `src/syscall/mkqnx.sh` | 45 | 0 | 0% |
 | `src/syscall/syscall_qnx_test.go` | 16 | 0 | 0% |
+| `src/syscall/time_qnx.go` | 19 | 0 | 0% |
 
 | Generated file | Lines |
 | --- | ---: |
 | `src/internal/goos/zgoos_qnx.go` | 23 |
 | `src/runtime/defs_qnx_amd64.go` | 149 |
+| `src/runtime/defs_qnx_arm64.go` | 130 |
 | `src/syscall/zerrors_qnx_amd64.go` | 1560 |
+| `src/syscall/zerrors_qnx_arm64.go` | 1560 |
 | `src/syscall/zsyscall_qnx_amd64.go` | 1507 |
 | `src/syscall/zsyscall_qnx_amd64.s` | 219 |
+| `src/syscall/zsyscall_qnx_arm64.go` | 1507 |
+| `src/syscall/zsyscall_qnx_arm64.s` | 219 |
 | `src/syscall/ztypes_qnx_amd64.go` | 343 |
+| `src/syscall/ztypes_qnx_arm64.go` | 343 |

@@ -1,0 +1,12 @@
+ok  	internal/platform	(cached)
+ok  	cmd/internal/objabi	(cached)
+PASS compiler emitted a qnx/arm64 object
+PASS assembler encoded the arm64 thread pointer access for QNX
+206f9b7a2562356a4655c6c68e217e9a4bbb975518e2a268ee4f7ff1e49d807a  hello
+056c580b11ca179ca297138099e3cb92191b01ae3387d3d57afb456dc1ccc788  runtime
+9088f612db1e70ed029f7819782cf5bec2fae9df96175e65f4e12ca1cc87a879  os
+2b5f39d2de6f359c93555138fb04bbabb0549089596e4a55fece64c0cc0e3663  http
+90efa52ffc5b508534e210024e683c62963c60411b458b8a1c6ed53d2309ac46  netpoll
+a572d717cf7df4d4609add83f184c7ffe38375b84fa984ed12ec9d387853e2fc  servo-load
+834ef6230389f3898109230d419bf5ea6017b987749813e223a99a8f6178d555  go/bin/go
+PASS linked QNX executables for the samples and for the Go toolchain itself, without the QNX SDP

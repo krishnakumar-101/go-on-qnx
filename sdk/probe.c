@@ -20,8 +20,8 @@
 #include <ucontext.h>
 #include <unistd.h>
 
-#if !defined(__QNXNTO__) || !defined(__x86_64__)
-#error "Compile this probe with the QNX SDP x86_64 target."
+#if !defined(__QNXNTO__) || (!defined(__x86_64__) && !defined(__aarch64__))
+#error "Compile this probe with the QNX SDP x86_64 or aarch64le target."
 #endif
 
 #define TYPE(T) printf(#T " size=%zu align=%zu\n", sizeof(T), _Alignof(T))

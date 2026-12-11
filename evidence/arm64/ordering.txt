@@ -1,0 +1,128 @@
+== Ubuntu QEMU 8.2.2, two vCPUs ==
+05ea750ef87c3fd16d36e4a84b4fc4980fced5e2f57a240264516f49a059fa8f  atomic.test
+=== RUN   TestStoreLoadSeqCst32
+    atomic_test.go:2717: store/load are not sequentially consistent: 63/63 (64)
+    atomic_test.go:2717: store/load are not sequentially consistent: 63/63 (64)
+--- FAIL: TestStoreLoadSeqCst32 (0.14s)
+=== RUN   TestStoreLoadSeqCst64
+    atomic_test.go:2759: store/load are not sequentially consistent: 488/488 (489)
+    atomic_test.go:2759: store/load are not sequentially consistent: 488/488 (489)
+--- FAIL: TestStoreLoadSeqCst64 (0.04s)
+=== RUN   TestStoreLoadSeqCst32
+    atomic_test.go:2717: store/load are not sequentially consistent: 138/138 (139)
+    atomic_test.go:2717: store/load are not sequentially consistent: 138/138 (139)
+--- FAIL: TestStoreLoadSeqCst32 (0.03s)
+=== RUN   TestStoreLoadSeqCst64
+    atomic_test.go:2759: store/load are not sequentially consistent: 158/158 (159)
+    atomic_test.go:2759: store/load are not sequentially consistent: 158/158 (159)
+--- FAIL: TestStoreLoadSeqCst64 (0.01s)
+=== RUN   TestStoreLoadSeqCst32
+    atomic_test.go:2717: store/load are not sequentially consistent: 320/320 (321)
+    atomic_test.go:2717: store/load are not sequentially consistent: 320/320 (321)
+--- FAIL: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+    atomic_test.go:2759: store/load are not sequentially consistent: 37/37 (38)
+    atomic_test.go:2759: store/load are not sequentially consistent: 37/37 (38)
+--- FAIL: TestStoreLoadSeqCst64 (0.03s)
+=== RUN   TestStoreLoadSeqCst32
+    atomic_test.go:2717: store/load are not sequentially consistent: 315/315 (316)
+    atomic_test.go:2717: store/load are not sequentially consistent: 315/315 (316)
+--- FAIL: TestStoreLoadSeqCst32 (0.11s)
+=== RUN   TestStoreLoadSeqCst64
+    atomic_test.go:2759: store/load are not sequentially consistent: 243/243 (244)
+    atomic_test.go:2759: store/load are not sequentially consistent: 243/243 (244)
+--- FAIL: TestStoreLoadSeqCst64 (0.01s)
+=== RUN   TestStoreLoadSeqCst32
+    atomic_test.go:2717: store/load are not sequentially consistent: 151/151 (152)
+    atomic_test.go:2717: store/load are not sequentially consistent: 151/151 (152)
+--- FAIL: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+    atomic_test.go:2759: store/load are not sequentially consistent: 64/64 (65)
+    atomic_test.go:2759: store/load are not sequentially consistent: 64/64 (65)
+--- FAIL: TestStoreLoadSeqCst64 (0.01s)
+=== RUN   TestStoreLoadSeqCst32
+    atomic_test.go:2717: store/load are not sequentially consistent: 29/29 (30)
+    atomic_test.go:2717: store/load are not sequentially consistent: 29/29 (30)
+--- FAIL: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+    atomic_test.go:2759: store/load are not sequentially consistent: 77/77 (78)
+    atomic_test.go:2759: store/load are not sequentially consistent: 77/77 (78)
+--- FAIL: TestStoreLoadSeqCst64 (0.03s)
+=== RUN   TestStoreLoadSeqCst32
+    atomic_test.go:2717: store/load are not sequentially consistent: 119/119 (120)
+    atomic_test.go:2717: store/load are not sequentially consistent: 119/119 (120)
+--- FAIL: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+    atomic_test.go:2759: store/load are not sequentially consistent: 33/33 (34)
+    atomic_test.go:2759: store/load are not sequentially consistent: 33/33 (34)
+--- FAIL: TestStoreLoadSeqCst64 (0.02s)
+=== RUN   TestStoreLoadSeqCst32
+    atomic_test.go:2717: store/load are not sequentially consistent: 316/316 (317)
+    atomic_test.go:2717: store/load are not sequentially consistent: 316/316 (317)
+--- FAIL: TestStoreLoadSeqCst32 (0.02s)
+=== RUN   TestStoreLoadSeqCst64
+    atomic_test.go:2759: store/load are not sequentially consistent: 149/149 (150)
+    atomic_test.go:2759: store/load are not sequentially consistent: 149/149 (150)
+--- FAIL: TestStoreLoadSeqCst64 (0.03s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+    atomic_test.go:2759: store/load are not sequentially consistent: 31/31 (32)
+    atomic_test.go:2759: store/load are not sequentially consistent: 31/31 (32)
+--- FAIL: TestStoreLoadSeqCst64 (0.01s)
+=== RUN   TestStoreLoadSeqCst32
+    atomic_test.go:2717: store/load are not sequentially consistent: 33/33 (34)
+    atomic_test.go:2717: store/load are not sequentially consistent: 33/33 (34)
+--- FAIL: TestStoreLoadSeqCst32 (0.02s)
+=== RUN   TestStoreLoadSeqCst64
+    atomic_test.go:2759: store/load are not sequentially consistent: 17/17 (18)
+    atomic_test.go:2759: store/load are not sequentially consistent: 17/17 (18)
+--- FAIL: TestStoreLoadSeqCst64 (0.01s)
+FAIL
+
+== QEMU 8.2.2 with the AArch64 changes from 9567b4d2c38c, two vCPUs ==
+QEMU emulator version 8.2.2
+Copyright (c) 2003-2023 Fabrice Bellard and the QEMU Project developers
+05ea750ef87c3fd16d36e4a84b4fc4980fced5e2f57a240264516f49a059fa8f  atomic.test
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.01s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.01s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.01s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+=== RUN   TestStoreLoadSeqCst32
+--- PASS: TestStoreLoadSeqCst32 (0.00s)
+=== RUN   TestStoreLoadSeqCst64
+--- PASS: TestStoreLoadSeqCst64 (0.00s)
+PASS

@@ -13,7 +13,7 @@ mkdir -p -- "$out"
 
 "$vm" ssh uname -a </dev/null
 for probe in at rebind rename utimens cputimer; do
-    qcc -Vgcc_ntox86_64 -D_QNX_SOURCE -Wall -o "$out/$probe" "$root/sdk/probes/$probe.c"
+    qnx-cc -D_QNX_SOURCE -Wall -o "$out/$probe" "$root/sdk/probes/$probe.c"
 done
 run() {
     printf '\n== %s ==\n' "$*"

@@ -3,8 +3,8 @@
 package runtime
 
 /*
-#if !defined(__QNXNTO__) || !defined(__x86_64__)
-#error "Generate ABI definitions with the QNX SDP x86_64 target."
+#if !defined(__QNXNTO__)
+#error "Generate ABI definitions with the QNX SDP."
 #endif
 
 #include <errno.h>
@@ -12,7 +12,15 @@ package runtime
 #include <stddef.h>
 #include <stdint.h>
 #include <sys/time.h>
+#if defined(__aarch64__)
+#include <aarch64/context.h>
+typedef AARCH64_CPU_REGISTERS qnx_cpu_regs;
+#elif defined(__x86_64__)
 #include <x86_64/context.h>
+typedef X86_64_CPU_REGISTERS qnx_cpu_regs;
+#else
+#error "Unsupported QNX architecture"
+#endif
 #include <poll.h>
 #include <pthread.h>
 #include <semaphore.h>
@@ -135,7 +143,7 @@ type sigset C.sigset_t
 type siginfo C.siginfo_t
 type sigactiont C.struct_sigaction
 
-type x86regs C.X86_64_CPU_REGISTERS
+type cpuRegs C.qnx_cpu_regs
 type stackt C.stack_t
 type timeval C.struct_timeval
 type itimerval C.struct_itimerval

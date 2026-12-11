@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/scripts/qnx-target"
+export GOARCH=$qnx_arch
 out=${1:-"$root/out/sdk-probe"}
 mkdir -p -- "$out"
 "$root/scripts/qnx-cc" -Wall -Wextra -Werror -std=c11 -o "$out/probe" "$root/sdk/probe.c"
 LC_ALL=C readelf -h -l -d "$out/probe" > "$out/elf.txt"
-grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64' "$out/elf.txt"
+grep -Eq "Machine:[[:space:]]+$qnx_machine" "$out/elf.txt"
 grep -Eq 'Requesting program interpreter: [^]]*/ldqnx-64\.so\.2\]' "$out/elf.txt"
-printf 'QNX x86-64 executable: %s\nELF headers: %s\n' "$out/probe" "$out/elf.txt"
+printf 'QNX %s executable: %s\nELF headers: %s\n' "$qnx_cpu" "$out/probe" "$out/elf.txt"

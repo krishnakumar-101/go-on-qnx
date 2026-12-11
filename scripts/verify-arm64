@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Cross-build unmodified Go test binaries. Run them on the ARM64 guest.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd -- "$root"
+export GOQNX_ARCH=arm64 GOOS=qnx GOARCH=arm64 CGO_ENABLED=0 GOTOOLCHAIN=local
+GOROOT=$(realpath -- "${GO_QNX_GOROOT:-$root/work/go}")
+export GOROOT
+vm=$root/scripts/qnx-vm
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+target=$("$vm" ssh uname -a </dev/null)
+printf '%s\n' "$target"
+[[ $target == QNX*" 8.0."*" aarch64le" ]]
+sha256sum patches/0001-qnx-amd64.patch
+for pkg in cmp container/heap sync/atomic os/signal; do
+    printf '\n== %s ==\n' "$pkg"
+    name=${pkg##*/}.test
+    "$GOROOT/bin/go" test -c -o "$tmp/$name" "$pkg"
+    (cd "$tmp" && sha256sum "$name")
+    "$vm" run "$tmp/$name" -test.short -test.v -test.timeout=5m </dev/null
+done
+
+# Both tests skip on a single CPU. Require every repetition to execute.
+printf '\n== sync/atomic ordering, ten repetitions per width ==\n'
+"$vm" run "$tmp/atomic.test" '-test.run=^TestStoreLoadSeqCst(32|64)$' \
+    -test.count=10 -test.v -test.timeout=3m </dev/null | tee "$tmp/order.log"
+for width in 32 64; do
+    if [[ $(grep -c "^--- PASS: TestStoreLoadSeqCst$width " "$tmp/order.log") != 10 ]]; then
+        echo "Expected ten $width-bit ordering passes. Check guest CPU count and QEMU version." >&2
+        exit 1
+    fi
+done
