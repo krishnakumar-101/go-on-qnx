@@ -38,7 +38,7 @@ With the controller and gateway on one virtual CPU, raising the controller's pri
 
 ## Results
 
-The [full x86-64 short suite](evidence/std-amd64/summary.md) on QNX 8.0.0 recorded **7,849 passes, zero failures and 344 skips**. All 381 packages had a terminal result. Of those, 251 passed tests, ten had no passing tests and 120 had no test files. The [runner](docs/qemu.md#run-the-standard-library-suite) cross-builds the test binaries and stages fixtures and a native Go toolchain on the guest.
+The full x86-64 short suite on QNX 8.0.0 recorded **7,849 passes, zero failures and 344 skips per run** with both the [default poller](evidence/std-amd64/summary.md) and [QNX pulses](evidence/std-amd64-pulse/summary.md). All 381 packages had a terminal result in each run. Of those, 251 passed tests, ten had no passing tests and 120 had no test files. The [runner](docs/qemu.md#run-the-standard-library-suite) cross-builds the test binaries and stages fixtures and a native Go toolchain on the guest.
 
 | Focused QNX 8.0 run | Packages passed | Tests passed | Failed | Skipped |
 | --- | ---: | ---: | ---: | ---: |
