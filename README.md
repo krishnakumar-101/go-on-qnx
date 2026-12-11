@@ -31,14 +31,15 @@ The [servo example](examples/servo) runs a simulated axis at 1 kHz in C and expo
 
 Go's standard-library tests (`go test -short std`) were cross-built and run natively on a QNX 8.0.0 x86-64 guest, with fixtures and a QNX-built Go toolchain staged on the target.
 
-| Retest on the current patch | Packages passed | Tests passed | Failed | Skipped |
+| Focused QNX 8.0 run | Packages passed | Tests passed | Failed | Skipped |
 | --- | ---: | ---: | ---: | ---: |
 | [Default, previously failing packages](evidence/std-retest-default/summary.md) | 5 | 786 | 0 | 73 |
 | [Pulse, I/O and profiling](evidence/std-retest-pulse/summary.md) | 5 | 951 | 0 | 73 |
+| [Default, compatibility](evidence/std-compat-default/summary.md) | 5 | 543 | 0 | 70 |
 
-The earlier default baseline reproduced 78 failures in `os`. The current pulse retest passed all 249 `os` tests it executed and all 396 executed HTTP/2 tests. The [baseline event log](evidence/std-default/os-reproduction/results.jsonl.gz) contains the complete failure list and the individual subtest diagnostics.
+These runs overlap. Both pollers passed 249 `os` tests after an earlier baseline reproduced 78 failures. The pulse run also passed 396 HTTP/2 tests. The [baseline event log](evidence/std-default/os-reproduction/results.jsonl.gz) contains the complete failure list and the individual subtest diagnostics.
 
-Every run uses the patch whose SHA-256 is recorded beside it. [How the runs were made and what each file is](evidence/README.md).
+The three runs used patch `929d3c21`. Subsequent changes to the Go patch only updated comments. [How the runs were made and what each file is](evidence/README.md).
 
 Beyond the standard library:
 
@@ -93,6 +94,6 @@ bash scripts/verify-std            # Go's standard-library tests, natively
 
 ## Prior work and license
 
-The port builds on [XIAZY/go-qnx](https://github.com/XIAZY/go-qnx/tree/b390164129b49f29ddc3daccf17c426d413a2073), a Go port for QNX Neutrino 6.5 on x86 and BlackBerry 10 on ARM, and on the OpenBSD and AIX ports in upstream Go. [docs/provenance.md](docs/provenance.md) says, file by file, what came from where.
+This QNX 8.0 x86-64 port builds on [XIAZY/go-qnx](https://github.com/XIAZY/go-qnx/tree/b390164129b49f29ddc3daccf17c426d413a2073) and Go's OpenBSD and AIX ports. The [provenance report](docs/provenance.md) identifies inherited designs, QNX 8.0 changes, and measured source overlap by file.
 
 Go's [BSD license](LICENSE) and [patent grant](PATENTS) apply.

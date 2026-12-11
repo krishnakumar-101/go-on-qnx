@@ -2,9 +2,9 @@
 
 The [Go source pin](../upstream.env) and the SHA-256 of `patches/0001-qnx-amd64.patch` identify the code in each run. Results from different Go patches or pollers are independent. Only guest execution counts as native coverage; host bootstrap, cross-link checks and staged fixtures are prerequisites, not test results.
 
-## Current QNX 8.0 validation
+## QNX 8.0 validation
 
-Patch `929d3c21…` passed three focused runs on QNX 8.0 x86-64:
+Patch `929d3c21…` passed three focused runs on QNX 8.0 x86-64. Patch `c982d941` changes only comments in Go source and the Perl syscall generator. Its QNX 8.0 smoke run covered hello, file operations, process execution, signals and HTTP. [Guest output](qnx8-comment-smoke.txt). The archived runs retain their original hashes.
 
 | Mode | Selection | Packages | Top-level passes / failures / skips |
 | --- | --- | ---: | ---: |
