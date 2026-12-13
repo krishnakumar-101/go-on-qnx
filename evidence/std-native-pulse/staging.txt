@@ -1,2 +1,0 @@
-Staged the QNX-native go command and compiler.
-Fixture staging: 488s, exit 0.

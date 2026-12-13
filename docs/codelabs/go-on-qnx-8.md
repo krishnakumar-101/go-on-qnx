@@ -26,7 +26,7 @@ Go is a memory-safe language with a large standard library and a fast compiler. 
 
 - A Linux x86-64 host or Ubuntu on WSL2, with Git, Go 1.27.2, binutils, Python 3, QEMU, OpenSSH and `curl`.
 - A copy of the [Go on QNX port](https://github.com/krishnakumar-101/go-on-qnx). Run the commands below from its root directory.
-- From "Boot the QNX guest" onward, a [QNX SDP 8.0 installation](https://qnx.software/en/developers/get-started/qnx-everywhere) with `qcc`, `mkqnximage` and the x86-64 target. The SDP and guest images are not part of the port.
+- From "Boot the QNX guest" onward, a [QNX SDP 8.0 installation](https://qnx.software/en/developers/get-started/qnx-everywhere) with `qcc`, `mkqnximage` and the x86-64 target.
 
 ## Build the toolchain
 Duration: 8:00

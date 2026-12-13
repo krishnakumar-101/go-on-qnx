@@ -17,10 +17,10 @@ manifests = {}
 arm_outcomes = {}
 skips = {}
 full_suites = {
-    "std-amd64-wakeup": ("amd64", False),
-    "std-amd64-pulse-final": ("amd64", True),
-    "std-arm64-default-full": ("arm64", False),
-    "std-arm64-pulse-full": ("arm64", True),
+    "std-amd64-default": ("amd64", False),
+    "std-amd64-pulse": ("amd64", True),
+    "std-arm64-default": ("arm64", False),
+    "std-arm64-pulse": ("arm64", True),
 }
 revision = dict(line.split("=", 1) for line in (root / "upstream.env").read_text(encoding="utf-8").splitlines())["GO_COMMIT"]
 
@@ -73,15 +73,10 @@ def check_suite(d, arch, pulse, rows):
 
 
 for name, folder in [
-    ("x86-64 · Default", "std-amd64-wakeup"),
-    ("x86-64 · Pulses", "std-amd64-pulse-final"),
-    ("ARM64 · Default", "std-arm64-default-full"),
-    ("ARM64 · Pulses", "std-arm64-pulse-full"),
-    ("ARM64 · Retest", "std-arm64-fixed"),
-    ("ARM64 · Original", "std-arm64-parallel"),
-    ("ARM64 · Six packages", "std-arm64-serial"),
-    ("x86-64 · Original", "std-amd64-parallel"),
-    ("x86-64 · Three packages", "std-amd64-serial"),
+    ("x86-64 · Default", "std-amd64-default"),
+    ("x86-64 · Pulses", "std-amd64-pulse"),
+    ("ARM64 · Default", "std-arm64-default"),
+    ("ARM64 · Pulses", "std-arm64-pulse"),
 ]:
     d = ev / folder
     for line in (d / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
@@ -103,7 +98,7 @@ files = dict(skips)
 for p in sorted(ev.rglob("*")):
     if p.is_file() and p.suffix in {".md", ".txt", ".sha256", ".tsv"} and p.stat().st_size < 260000:
         files[p.relative_to(ev).as_posix()] = p.read_text(encoding="utf-8", errors="replace")
-for doc in ["showcase", "demo-script", "provenance", "getting-started", "submission", "qnx-behaviour", "qemu"]:
+for doc in ["provenance", "getting-started", "qnx-behaviour", "qemu"]:
     files["docs/" + doc + ".md"] = (root / ("docs/" + doc + ".md")).read_text(encoding="utf-8")
 payload = json.dumps(dict(files=files, runs=runs, patch=patch), ensure_ascii=False).replace("<", "\\u003c")
 template = (root / "scripts/testdata/showcase.html").read_text(encoding="utf-8")

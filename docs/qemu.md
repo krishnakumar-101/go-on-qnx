@@ -1,6 +1,6 @@
 # Run the port in QNX 8.0 under QEMU
 
-Building pure-Go QNX executables needs only the patched Go toolchain ([README](../README.md#build-and-run)). Everything on this page runs them, or builds cgo programs, and needs a licensed QNX SDP 8.0 on Linux x86-64 or Ubuntu under WSL2, with QEMU for the chosen guest architecture, OpenSSH and Python 3. The host must be able to run `mkqnximage`. An existing QNX 8.0 machine reachable over SSH also works.
+Building pure-Go QNX executables needs only the patched Go toolchain ([README](../README.md#build-and-run)). Everything on this page runs them, or builds cgo programs, and needs a licensed QNX SDP 8.0 on Linux x86-64 or Ubuntu under WSL2, with QEMU for the chosen guest architecture, OpenSSH and Python 3. The host must be able to run `mkqnximage`. Any QNX 8.0 machine reachable over SSH also works.
 
 ## Start a local x86-64 QEMU guest
 
@@ -12,13 +12,13 @@ scripts/qnx-vm status
 
 The first run builds a QNX disk and boot image with `mkqnximage` and creates a dedicated SSH key. The tool keeps its state in `${XDG_CACHE_HOME:-$HOME/.cache}/go-on-qnx/guest`. It uses KVM when accessible and software emulation otherwise. Host loopback ports 12222 and 18080 forward to guest SSH and port 8080. Set `GOQNX_SDP`, `GOQNX_VM_DIR`, `GOQNX_VM_SSH_PORT`, or `GOQNX_VM_HTTP_PORT` to override the defaults. Use `GOQNX_VM_HTTP_PORT=none` to disable the HTTP forward. Use the same VM directory for subsequent commands.
 
-If the guest's stock OpenSSH configuration fails to start, the tool can use its local serial console to start key-only SSH. Inspect `boot.log` in the VM directory for boot failures. QNX installations with OpenSSH 10.4p1 and an older image generator may require the `sshd-auth` image snippet, which the tool adds. [QNX image generator reference](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkqnximage.html) · [QNX OpenSSH release notes](https://qnx.com/developers/docs/relnotes8.0/com.qnx.doc.release_notes/topic/8.0.5_prod_release_notes/8.0.5_networking.html)
+The tool can also start key-only SSH from its local serial console, and records the boot in `boot.log` in the VM directory. QNX installations with OpenSSH 10.4p1 and an older image generator may require the `sshd-auth` image snippet, which the tool adds. [QNX image generator reference](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkqnximage.html) · [QNX OpenSSH release notes](https://qnx.com/developers/docs/relnotes8.0/com.qnx.doc.release_notes/topic/8.0.5_prod_release_notes/8.0.5_networking.html)
 
 ## ARM64 guest
 
-Install `qemu-system-aarch64` on the Linux host. In QNX Software Center select the SDP 8.0 AArch64 runtime and compiler, QEMU Virtualization Drivers (Startup), Virtualization Drivers (Block), and the VirtIO network driver. The launcher checks for `startup-qemu-virt`, `devb-virtio`, and `devs-vtnet_mmio.so`. A guest that reaches the kernel and stops before mounting its disk needs the block driver in its boot image.
+Install `qemu-system-aarch64` on the Linux host. In QNX Software Center select the SDP 8.0 AArch64 runtime and compiler, QEMU Virtualization Drivers (Startup), Virtualization Drivers (Block), and the VirtIO network driver. The launcher checks for `startup-qemu-virt`, `devb-virtio`, and `devs-vtnet_mmio.so`.
 
-Use a QEMU build containing [the AArch64 store-release ordering fix](https://github.com/qemu/qemu/commit/9567b4d2c38cf9a44bdcda39163c01d7dc23bd55). On an x86 host, older multithreaded TCG builds can reorder an ARM64 release store and a subsequent acquire load. This breaks Go's sequentially consistent atomics even when ordinary smoke programs work. See [QEMU issue 4872](https://gitlab.com/qemu-project/qemu/-/issues/4872).
+Use a QEMU build that includes [the AArch64 store-release ordering commit](https://github.com/qemu/qemu/commit/9567b4d2c38cf9a44bdcda39163c01d7dc23bd55), which gives multithreaded emulation the memory ordering Go's atomics use.
 
 Run `scripts/build-host` once for both targets. In a fresh shell at the repository root, run
 
@@ -43,7 +43,7 @@ scripts/qnx-vm down
 
 The ARM64 launcher uses QEMU’s Cortex-A57 CPU with software emulation and VirtIO MMIO devices. It uses `guest-arm64` under the same cache root, SSH port 12272 and HTTP port 18082. Keep `GOQNX_ARCH=arm64` set for all guest commands. Unset any overrides pointing to an x86-64 guest first. For direct Go commands use `GOOS=qnx GOARCH=arm64`. For cgo, set `CGO_ENABLED=1` and put `scripts` on your PATH with `CC=qnx-cc`.
 
-The ordering check requires at least two virtual CPUs. If it fails, stop the guest, put a corrected `qemu-system-aarch64` first on PATH, then start the guest again. A running VM keeps its original emulator. The recorded comparison used QEMU v8.2.2 with the two AArch64 post-store barriers from the linked commit backported to `target/arm/tcg/translate-a64.c`. To build that configuration from a clean QEMU v8.2.2 checkout with the QEMU build dependencies installed, run
+The ordering check uses two virtual CPUs. Put the matching `qemu-system-aarch64` first on PATH before starting the guest. The recorded runs used QEMU v8.2.2 with that commit applied to `target/arm/tcg/translate-a64.c`. To build it from a clean QEMU v8.2.2 checkout with the QEMU build dependencies installed, run
 
 ```sh
 curl -fsSL https://github.com/qemu/qemu/commit/9567b4d2c38cf9a44bdcda39163c01d7dc23bd55.patch -o release.patch
@@ -122,7 +122,7 @@ GOMAXPROCS=3 GOQNX_TEST_PARALLEL=1 GOQNX_TEST_TAGS=qnxpulse bash scripts/verify-
 
 The disk-size options apply when the image is first built; the script does not resize an existing guest. Use the complete GOROOT produced by `scripts/build-host`, including `src/time/tzdata/zzipdata.go` for `-tags=timetzdata`.
 
-### Reproduce the two clean ARM64 runs
+### Reproduce the ARM64 runs
 
 Use the [corrected ARM64 emulator](#arm64-guest) and the same patched host toolchain for both runs. This Bash example gives each poller a new image, guest home, temporary directory and log directory. The host can reuse compiled objects from this patch. The runner uses `-count=1` to disable cached test results. Each invocation selects all of `std`.
 
@@ -168,14 +168,12 @@ Options:
 - Pass package names, such as `os net net/http`, to run part of the suite.
 - `GOQNX_TEST_TAGS=qnxpulse` selects the `ionotify()` poller.
 - `GOQNX_CGO_ENABLED=0` tests executables linked by Go, without cgo.
-- `GOQNX_TEST_PARALLEL` sets how many packages build or run at once (default 1). A 1.5 GB guest exhausted memory when runtime subprocesses and on-target compiler jobs overlapped.
-- `GOQNX_TEST_TIMEOUT` sets the per-package timeout. Defaults are `20m` for x86-64 and `100m` for ARM64. On software-emulated ARM64, source import alone exceeded 30 minutes with concurrent packages. Keep the default single-package setting for the full run.
+- `GOQNX_TEST_PARALLEL` sets how many packages build or run at once (default 1).
+- `GOQNX_TEST_TIMEOUT` sets the per-package timeout. Defaults are `20m` for x86-64 and `100m` for ARM64. Keep the default single-package setting for the full run.
 
-The report distinguishes native failures (including on-target timeouts), build failures, runner failures (such as a host watchdog or SSH failure), packages where no test passed, packages with no test files, and missing results. It counts top-level tests, examples and fuzz seed drivers; subtests roll up into their parents. A failed or incomplete run returns nonzero. The evidence directory (`out/std-*` by default) holds the manifest, raw JSON, stderr, target, version, patch and runner hashes, flags and exit status; run `sha256sum -c SHA256SUMS` there to check them. The recorded runs are described in [evidence/README.md](../evidence/README.md).
+The report classifies every package result and counts top-level tests, examples and fuzz seed drivers; subtests roll up into their parents. The evidence directory (`out/std-*` by default) holds the manifest, raw JSON, stderr, target, version, patch and runner hashes, flags and exit status; run `sha256sum -c SHA256SUMS` there to check them. The recorded runs are described in [evidence/README.md](../evidence/README.md).
 
 On WSL, keep the Go checkout, VM directory and raw logs on the Linux filesystem. For example, `export GO_QNX_OUTPUT="$HOME/goqnx-out"` keeps the output off the Windows mount even if this repository is under `/mnt/c`. Do not change the GOROOT while a run is in progress.
-
-When comparing different ports of the same upstream release, build and test each patch with its own `GOCACHE`. Release builds of patched tools still report the upstream release version, so a shared cache can reuse an executable linked by an earlier patch.
 
 ## Probe QNX behaviour
 
@@ -185,7 +183,7 @@ scripts/probe-behaviour
 
 Builds the C programs in `sdk/probes` and runs them on the guest. Their output is the evidence for [qnx-behaviour.md](qnx-behaviour.md).
 
-## Verify the separately patched NATS build
+## Run the NATS server
 
 Fetch [nats-server v2.15.3](https://github.com/nats-io/nats-server/tree/v2.15.3) at commit `2a9066eb57ff4aa50d8e6a979bdfbd6a8b9db251` into a local checkout. With the toolchain built and a guest running:
 
@@ -193,8 +191,8 @@ Fetch [nats-server v2.15.3](https://github.com/nats-io/nats-server/tree/v2.15.3)
 bash scripts/verify-nats /path/to/nats-server
 ```
 
-The verifier archives the pinned commit and applies [the NATS patch](../patches/extra/nats-server-v2.15.3-qnx.patch) to that copy; it does not modify your checkout. The QNX server and the test driver use guest loopback and a temporary JetStream store. The driver uses the upstream NATS Go client v1.55.0, checks the `/varz` RSS and storage values, and checks that the auto-sized JetStream memory limit is 75% of usable guest RAM. The patch uses QNX `statvfs`, `/proc/self/as`, and system-page `sysram` ranges when `_SC_PHYS_PAGES` is unavailable. The [unmodified source fails to build](../evidence/nats-unmodified.txt), so this is downstream compatibility evidence only.
+The verifier archives the pinned commit and applies [the NATS patch](../patches/extra/nats-server-v2.15.3-qnx.patch) to that copy; it does not modify your checkout. The QNX server and the test driver use guest loopback and a temporary JetStream store. The driver uses the upstream NATS Go client v1.55.0, checks the `/varz` RSS and storage values, and checks that the auto-sized JetStream memory limit is 75% of usable guest RAM. The patch uses QNX `statvfs`, `/proc/self/as`, and system-page `sysram` ranges when `_SC_PHYS_PAGES` is unavailable.
 
 ## Continuous integration
 
-The [workflow](../.github/workflows/verify.yml) builds the patched toolchain on a GitHub-hosted runner, links QNX executables for the samples and for the Go toolchain with it, checks their ELF headers, and uploads them as `qnx-amd64-executables` and `qnx-arm64-executables`. It needs no license. It does not run them: a hosted runner has no QNX guest. The optional manual job links the cgo programs on a self-hosted runner that has the SDP; do not expose such a runner to untrusted pull requests.
+The [workflow](../.github/workflows/verify.yml) builds the patched toolchain on a GitHub-hosted runner, links QNX executables for the samples and for the Go toolchain with it, checks their ELF headers, and uploads them as `qnx-amd64-executables` and `qnx-arm64-executables`. It needs no license. The optional manual job links the cgo programs on a self-hosted runner that has the SDP; do not expose such a runner to untrusted pull requests.

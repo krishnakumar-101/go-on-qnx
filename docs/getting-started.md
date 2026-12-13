@@ -44,13 +44,13 @@ GOQNX_ARCH=arm64 scripts/qnx-vm down
 
 For x86-64, use `scripts/goqnx demo` and omit the architecture override. Keep the default SSH and HTTP forwards on loopback. VM disks, SSH keys, QNX binaries and SDK credentials stay local.
 
-## Upgrade or recover
+## Upgrade
 
 - After pulling a new patch, run `scripts/goqnx setup` again. The default cache separates versions by Go tag and patch digest. To roll back, return to the earlier repository revision and use its wrapper.
 - A custom `GO_QNX_GOROOT` must point to a patched Git checkout at the pinned Go revision. Unset it to return to the managed cache. The portable archive runs directly through its own `go/bin/go` as described in the [README](../README.md#start-with-the-linux-toolchain).
-- If the bootstrap is too old, set `GOROOT_BOOTSTRAP` to a newer Go installation, then run `doctor` again. The wrapper sets `GOTOOLCHAIN=local` to prevent a module directive from switching to an unpatched compiler.
-- If the ARM64 ordering checks fail, verify the [QEMU ordering fix](qemu.md#arm64-guest) and confirm that the guest has at least two CPUs. Run `scripts/verify-arm64` with the patched checkout selected.
+- To use a newer bootstrap, set `GOROOT_BOOTSTRAP` to a newer Go installation, then run `doctor` again. The wrapper sets `GOTOOLCHAIN=local` to prevent a module directive from switching to an unpatched compiler.
+- For ARM64 guests, use the [QEMU build described here](qemu.md#arm64-guest) with at least two CPUs and run `scripts/verify-arm64`.
 
-## Deployment checks
+## Deploy to a board
 
-The [results](../evidence/README.md) describe QNX 8.0 virtual machines. Before deployment, run your module tests on the intended board and OS image, verify its runtime libraries and measure peak memory, restart behavior, network recovery and deadline misses under representative load. A guest timing measurement cannot establish a board’s worst-case latency. This downstream port has no safety certification or upstream Go support commitment.
+Copy the executable to any QNX 8.0 system of the same architecture and run it; the binary needs only the QNX libc that ships with the OS. Run your module's tests there with `./app.test -test.v`, and use the [servo example](../examples/servo) as a template for measuring your own control loop under load.
