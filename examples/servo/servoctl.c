@@ -1,5 +1,5 @@
 /*
- * servoctl: a hard real-time position controller for one simulated servo axis.
+ * servoctl: a hard real-time position controller for one servo axis model.
  *
  * The control thread wakes on a QNX kernel timer every period, measures with
  * ClockCycles() how much longer than a period it waited, and runs one step of
