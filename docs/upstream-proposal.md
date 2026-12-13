@@ -1,6 +1,6 @@
 # proposal: cmd/go, runtime: add a qnx/amd64 port for QNX OS 8.0
 
-The Go project closed [golang/go#83946](https://github.com/golang/go/issues/83946) as not planned. The [review comment](https://github.com/golang/go/issues/83946#issuecomment-7598389929) questioned prospective maintainership.
+[golang/go#83946](https://github.com/golang/go/issues/83946) was closed on 2026-12-10 after a [review comment](https://github.com/golang/go/issues/83946#issuecomment-7598389929) questioned prospective maintainership, and reopened on 2026-12-12. The Go team [will not proceed](https://github.com/golang/go/issues/83946#issuecomment-7640533298) until the port has two maintainers and a dedicated, reliable builder.
 
 A renewed proposal needs two named maintainers who can review QNX changes and investigate test regressions, plus an operator for a licensed QNX builder. The operator would run the [guest checks](../evidence/README.md) on new Go revisions, retain the failing events and reproduce failures on a dedicated guest. Those roles are unfilled. The original proposal follows.
 

@@ -6,7 +6,7 @@ Category: **Open-Source Contribution & Ports**.
 | --- | --- |
 | Repository | https://github.com/krishnakumar-101/go-on-qnx |
 | Upstream project | https://go.googlesource.com/go (mirror: https://github.com/golang/go) |
-| Go proposal (closed as not planned) | https://github.com/golang/go/issues/83946 |
+| Go proposal (open; needs two maintainers and a builder) | https://github.com/golang/go/issues/83946 |
 | ARM64 implementation PR | https://github.com/krishnakumar-101/go-on-qnx/pull/9 |
 | Portable toolchain, guest validation and evidence | https://github.com/krishnakumar-101/go-on-qnx/pull/10 |
 | Judge’s guide | https://github.com/krishnakumar-101/go-on-qnx/blob/main/docs/showcase.md |

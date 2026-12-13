@@ -149,7 +149,7 @@ bash scripts/verify-std            # Go's standard-library tests, natively
 
 - **QNX OS 8.0 on x86-64 and ARM64.** The full short suites and servo timing trials ran on QEMU guests. Physical boards remain untested.
 - **`os.Root`** detects a rebound directory name but cannot exclude one rebound between its check and the operation; QNX has no descriptor-relative lookup. See [the note](docs/qnx-behaviour.md#a-directory-descriptor-stands-for-a-name).
-- The port is maintained downstream. The Go project closed [golang/go#83946](https://github.com/golang/go/issues/83946) as not planned. [Maintainer and builder requirements](docs/upstream-proposal.md) remain open.
+- The port is maintained downstream. [golang/go#83946](https://github.com/golang/go/issues/83946) is open. The Go team [will not proceed](https://github.com/golang/go/issues/83946#issuecomment-7640533298) until the port has two maintainers and a dedicated, reliable builder; [those requirements](docs/upstream-proposal.md) are unfilled.
 
 ## Prior work and license
 
