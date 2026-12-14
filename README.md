@@ -8,9 +8,11 @@
 ![x86-64 | ARM64](https://img.shields.io/badge/arch-x86--64%20%7C%20ARM64-555)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
 
+**▶ [Watch the 2:40 demo video](https://youtu.be/PfbchVOI8t0)**: a 1 kHz C controller and a Go gateway talking through QNX messages and pulses, live on QNX 8.0.
+
 ![Go on QNX 8.0 results](docs/images/results.png)
 
-[Quick start](#quick-start) · [Codelab](docs/codelabs/go-on-qnx-8.md) · [Results](evidence/README.md) · [Engineering notes](docs/qnx-behaviour.md)
+[Demo video](https://youtu.be/PfbchVOI8t0) · [Quick start](#quick-start) · [Codelab](docs/codelabs/go-on-qnx-8.md) · [Results](evidence/README.md) · [Engineering notes](docs/qnx-behaviour.md)
 
 ## Highlights
 
@@ -116,7 +118,7 @@ Every report includes the guest's `uname -a` and checksums. The CI artifact **go
 
 ## QNX Global Hackathon 2026
 
-**Category:** Open-Source Contribution & Ports.
+**Category:** Open-Source Contribution & Ports. **Demo video:** [youtu.be/PfbchVOI8t0](https://youtu.be/PfbchVOI8t0).
 
 | Criterion | Where to look |
 | --- | --- |
