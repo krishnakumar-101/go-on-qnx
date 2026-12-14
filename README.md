@@ -8,8 +8,6 @@
 ![x86-64 | ARM64](https://img.shields.io/badge/arch-x86--64%20%7C%20ARM64-555)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
 
-[![Watch the demo video: Go on QNX 8.0](docs/images/demo-video.jpg)](https://youtu.be/PfbchVOI8t0)
-
 **▶ [Watch the 2:40 demo video](https://youtu.be/PfbchVOI8t0)**: a 1 kHz C controller and a Go gateway talking through QNX messages and pulses, live on QNX 8.0.
 
 ![Go on QNX 8.0 results](docs/images/results.png)
